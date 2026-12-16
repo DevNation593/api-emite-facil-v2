@@ -14,31 +14,32 @@
 | Tipo emisión | 1 | 1 (normal; verificar catálogo ficha vigente) |
 | Dígito verificador | 1 | cálculo módulo 11 |
 
-8+2+13+1+3+3+9+8+1 = 48; agregar DV produce 49. Conservar ceros iniciales: todo es `String`. Código numérico de 8 dígitos generado con `SecureRandom` y persistido una sola vez.
+8+2+13+1+3+3+9+8+1 = 48; agregar DV produce 49. Conservar ceros iniciales: todo es texto. Código numérico de 8 dígitos generado con `randomInt` de `node:crypto` y persistido una sola vez.
 
 ## Algoritmo
 Multiplicar cada dígito de los **48 dígitos base** de derecha a izquierda por factores cíclicos `2,3,4,5,6,7`; sumar; `11 - (suma % 11)`; si resultado es 11 => 0; si resultado es 10 => 1; de lo contrario usar resultado. Validar implementación con ejemplos oficiales y pruebas de vectores conocidos antes de certificación.
 
-```java
-public final class AccessKey {
-  private AccessKey() {}
-  public static String build(String base48) {
-    if (base48 == null || !base48.matches("[0-9]{48}"))
-      throw new IllegalArgumentException("Se requieren exactamente 48 dígitos");
-    int sum = 0, factor = 2;
-    for (int i = base48.length() - 1; i >= 0; i--) {
-      sum += (base48.charAt(i) - '0') * factor;
-      factor = factor == 7 ? 2 : factor + 1;
-    }
-    int dv = 11 - (sum % 11);
-    if (dv == 11) dv = 0;
-    else if (dv == 10) dv = 1;
-    return base48 + dv;
+Implementación en `src/sequence/access-key.ts`:
+
+```ts
+export function buildAccessKey(base48: string): string {
+  if (typeof base48 !== 'string' || !/^[0-9]{48}$/.test(base48)) {
+    throw new Error('Se requieren exactamente 48 dígitos');
   }
-  public static boolean valid(String key) {
-    return key != null && key.matches("[0-9]{49}")
-        && build(key.substring(0,48)).equals(key);
+  let sum = 0;
+  let factor = 2;
+  for (let i = base48.length - 1; i >= 0; i--) {
+    sum += (base48.charCodeAt(i) - 48) * factor;
+    factor = factor === 7 ? 2 : factor + 1;
   }
+  let dv = 11 - (sum % 11);
+  if (dv === 11) dv = 0;
+  else if (dv === 10) dv = 1;
+  return `${base48}${dv}`;
+}
+
+export function isValidAccessKey(key: string | null | undefined): boolean {
+  return typeof key === 'string' && /^[0-9]{49}$/.test(key) && buildAccessKey(key.slice(0, 48)) === key;
 }
 ```
 

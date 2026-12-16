@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 
-/** Las que impiden guardar la respuesta. Spring Security no las pone en un 304. */
+/** Las que impiden guardar la respuesta. No van en un 304. */
 export const CACHE_HEADERS: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-cache, no-store, max-age=0, must-revalidate',
   Pragma: 'no-cache',
@@ -15,7 +15,7 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Las cabeceras que Spring Security añade por defecto a toda respuesta de Java, también a los errores y a
+ * Las cabeceras de seguridad de toda respuesta, también de los errores y de
  * health (sin HSTS: el TLS termina en el proxy). Van primero, para que las lleve quien responda.
  */
 export function securityHeadersMiddleware(_req: Request, res: Response, next: NextFunction): void {

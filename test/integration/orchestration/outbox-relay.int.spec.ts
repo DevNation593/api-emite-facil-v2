@@ -11,7 +11,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { billingScenario, invoiceJson, issueInvoice, type BillingScenario } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de orchestration/OutboxRelayIT.java más el Review Focus: RabbitMQ caído mientras se publica, un
+// Relay del outbox, con RabbitMQ caído mientras se publica, un
 // error del canal y dos relays a la vez. El worker está apagado: nadie consume la cola.
 let stack: StackHandle;
 let testApp: TestApp;

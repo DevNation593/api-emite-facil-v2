@@ -1,6 +1,6 @@
 # 01 — Requisitos de producto (PRD)
 
-**Producto:** plataforma SaaS de emisión de comprobantes electrónicos para Ecuador. **Estado:** diseño inicial, octubre 2026. **Stack:** Java/Spring Boot; PostgreSQL/JPA/Flyway; RabbitMQ; Redis; S3/MinIO; Next.js; Docker.
+**Producto:** plataforma SaaS de emisión de comprobantes electrónicos para Ecuador. **Estado:** diseño inicial, octubre 2026. **Stack:** Node/TypeScript con NestJS; PostgreSQL con Kysely y Flyway; RabbitMQ; Redis; Next.js; Docker.
 
 ## Problema, objetivo y usuarios
 Emisores necesitan emitir, firmar, transmitir, verificar, entregar y conservar comprobantes de manera segura, auditable y multiempresa. Usuarios: propietario/administrador, facturador/cajero, contador/auditor, operador de soporte, integrador API.

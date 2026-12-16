@@ -8,7 +8,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { billingScenario, invoiceJson, issueInvoice } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de orchestration/DueDocumentSchedulerIT.java: los documentos con un intento vencido vuelven a la
+// Los documentos con un intento vencido vuelven a la
 // cola a través del outbox.
 let stack: StackHandle;
 let testApp: TestApp;

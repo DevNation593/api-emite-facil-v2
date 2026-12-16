@@ -25,7 +25,6 @@ import {
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de orchestration/DocumentProcessingIT.java.
 const PROVIDER_RUC = '1790099999001';
 let stack: StackHandle;
 let testApp: TestApp;

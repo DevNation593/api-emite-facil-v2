@@ -1,7 +1,6 @@
 /*
- * Lectura de UUID con las dos reglas de la API Java. En la ruta y en la consulta, Spring usa
- * UUID.fromString, que admite tramos cortos o con signo ("1-2-3-4-5"). En el cuerpo, Jackson exige
- * la forma de 36 caracteres (o 24 en Base64). Las dos devuelven la forma canónica en minúsculas.
+ * Lectura de UUID con dos reglas. En la ruta y en la consulta se admiten tramos cortos o con signo
+ * ("1-2-3-4-5"). En el cuerpo se exige la forma de 36 caracteres (o 24 en Base64). Las dos devuelven la forma canónica en minúsculas.
  */
 
 const CANONICAL = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -14,7 +13,7 @@ function hex(value: bigint, digits: number): string {
   return value.toString(16).padStart(digits, '0');
 }
 
-/** `Long.parseLong(text, 16)`; null si Java lanzaría NumberFormatException. */
+/** Entero de 64 bits con signo en hexadecimal; null si no lo es o se desborda. */
 function parseHexLong(text: string): bigint | null {
   if (!HEX_LONG.test(text)) return null;
   const negative = text.startsWith('-');
@@ -23,8 +22,8 @@ function parseHexLong(text: string): bigint | null {
   return value > LONG_MAX || value < LONG_MIN ? null : value;
 }
 
-/** Como `UUID.fromString`: la forma canónica en minúsculas, o null si Java lanzaría una excepción. */
-export function javaUuidFromString(text: string): string | null {
+/** La forma canónica en minúsculas, o null si el texto no es un UUID. */
+export function parseLenientUuid(text: string): string | null {
   if (text.length === 36 && CANONICAL.test(text)) return text.toLowerCase();
   // fromString1: cinco tramos separados por guiones, cada uno leído como long y enmascarado.
   if (text.length > 36) return null;
@@ -43,8 +42,8 @@ export function javaUuidFromString(text: string): string | null {
   ].join('-');
 }
 
-/** Como `UUIDDeserializer` de Jackson (el texto ya recortado): forma canónica o 16 bytes en Base64. */
-export function jacksonUuid(text: string): string | null {
+/** UUID del cuerpo (el texto ya recortado): forma canónica o 16 bytes en Base64. */
+export function parseStrictUuid(text: string): string | null {
   if (text.length === 24) {
     if (!/^[A-Za-z0-9+/]{22}==$/.test(text)) return null;
     const bytes = Buffer.from(text, 'base64');

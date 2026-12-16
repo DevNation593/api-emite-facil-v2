@@ -2,7 +2,7 @@ import { createDecipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { AesGcmSecretCipher } from '../../src/certificate/secret-cipher.js';
 
-// Secretos cifrados por AesGcmSecretCipher de Java (tools/golden-generator, familia aes-gcm).
+// Secretos cifrados de referencia (aes-gcm.json), en el formato de secret-cipher.ts.
 interface Case {
   context: string;
   plaintext: string;
@@ -24,11 +24,11 @@ describe.each(golden.cases.map((c, i) => [i, c.context.split('|').pop(), c] as c
   const ciphertext = Buffer.from(c.ciphertext, 'base64');
   const plaintext = Buffer.from(c.plaintext, 'base64');
 
-  it('NestJS descifra lo que cifró Java', () => {
+  it('descifra los secretos de referencia', () => {
     expect(new AesGcmSecretCipher(masterKey).decrypt(ciphertext, context)).toEqual(plaintext);
   });
 
-  it('con la misma clave de datos y los mismos IV, NestJS cifra los mismos bytes que Java', () => {
+  it('con la misma clave de datos y los mismos IV, cifra los mismos bytes', () => {
     // Formato: versión (1) | IV de envoltura (12) | clave envuelta (48) | IV de datos (12) | datos.
     const wrapIv = ciphertext.subarray(1, 13);
     const wrapped = ciphertext.subarray(13, 61);
@@ -37,7 +37,7 @@ describe.each(golden.cases.map((c, i) => [i, c.context.split('|').pop(), c] as c
     unwrap.setAAD(context);
     unwrap.setAuthTag(wrapped.subarray(32));
     const dataKey = Buffer.concat([unwrap.update(wrapped.subarray(0, 32)), unwrap.final()]);
-    // El orden en que Java pide los aleatorios: clave de datos, IV de envoltura, IV de datos.
+    // El orden en que se piden los aleatorios: clave de datos, IV de envoltura, IV de datos.
     const draws = [dataKey, wrapIv, dataIv];
     const cipher = new AesGcmSecretCipher(masterKey, (length) => {
       const next = draws.shift()!;

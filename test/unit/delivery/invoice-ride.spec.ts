@@ -3,7 +3,7 @@ import type { InvoiceXmlData } from '../../../src/xml/invoice-xml.js';
 import { inspectPdf, pdfText } from '../../support/pdf-inspect.js';
 import { ACCESS_KEY, d, invoiceData } from '../xml/invoice-fixtures.js';
 
-// Traducción de delivery/RidePdfBuilderTest.java. El aspecto lo compara test/golden/ride.spec.ts.
+// RIDE de la factura. El aspecto lo compara test/golden/ride.spec.ts.
 const PAYMENT_NAMES = new Map([
   ['20', 'OTROS CON UTILIZACIÓN DEL SISTEMA FINANCIERO'],
   ['01', 'SIN UTILIZACION DEL SISTEMA FINANCIERO'],

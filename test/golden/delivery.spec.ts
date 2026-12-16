@@ -7,7 +7,7 @@ import { buildDeliveryEmail, headerSafe } from '../../src/delivery/delivery-emai
 import type { SriEnvironment } from '../../src/sri/sri-environment.js';
 import { documentTypeOf } from '../../src/xml/document-type.js';
 
-// Lo que la entrega escribe o decide, generado con el código Java (tools/golden-generator, familia delivery). La
+// Lo que la entrega escribe o decide, según los casos de referencia (delivery.json). La
 // parte `mailer` la comprueba test/integration/delivery/smtp-delivery-mailer.int.spec.ts.
 interface EmailCase {
   fileStem: string;
@@ -108,8 +108,8 @@ it.each(golden.emails.map((c, i) => [i, c] as const))('correo %i', (_i, c) => {
 
 describe('XML autorizado', () => {
   const decoded = golden.authorizedXml.map((c, i) => [i, c] as const);
-  // Un XML firmado que no fuera UTF-8 no existe: lo escribe el propio firmador. Java sustituiría sus bytes y
-  // NestJS los conserva.
+  // Un XML firmado que no fuera UTF-8 no existe: lo escribe el propio firmador. Si llegara, sus
+  // bytes se conservan.
   const valid = decoded.filter(
     ([, c]) => c.signed === null || Buffer.from(Buffer.from(c.signed, 'base64').toString('utf8')).equals(Buffer.from(c.signed, 'base64')),
   );

@@ -1,16 +1,10 @@
-# Facturación electrónica Ecuador — API NestJS (api-emite-facil-v2)
+# Facturación electrónica Ecuador — API (api-emite-facil-v2)
 
-Reemplazo 1:1 de la API Java/Spring Boot de facturación electrónica del SRI de Ecuador, reescrita en NestJS 12 (Express 5) con TypeScript estricto. Mantiene el mismo contrato HTTP (`contracts/openapi.yaml`), el mismo esquema de base de datos (`db/migration`, V1–V19 copiadas de Java), las mismas variables de entorno y el mismo comportamiento: manda el código Java.
+API y worker de facturación electrónica del SRI de Ecuador, en NestJS 12 (Express 5) con TypeScript estricto. El contrato HTTP está en `contracts/openapi.yaml` y el esquema de base de datos en las migraciones Flyway de `db/migration`.
 
-> **Estado: etapa E5 (RIDE, archivo y entrega) del plan.** Sobre la fundación de E0, la identidad y multiempresa de E1 (cuentas, sesiones, autenticación por token o API key, empresas, roles, API keys, auditoría y worker) y los emisores y catálogos de E2 (establecimientos y puntos de emisión, catálogos del SRI, clientes y productos, secuenciales con la clave de acceso y custodia cifrada de certificados de firma), ya se emiten la factura y las notas de crédito y débito: cada emisión calcula, numera, genera el XML y lo valida contra el XSD del SRI en una sola transacción con su `Idempotency-Key`, deja el comprobante en `RESERVED` con un evento `DOCUMENT_RESERVED` en el outbox, y los comprobantes se listan y se consultan. Desde E4 el worker los lleva hasta `AUTHORIZED`: relay del outbox a RabbitMQ con confirmaciones, generación y firma XAdES-BES byte a byte como Java, verificación con el perfil del SRI, envío a la recepción, conciliación de envíos inciertos consultando antes de reenviar, consulta de la autorización con reintentos crecientes, cola de mensajes muertos y recogida de atrasados; `POST /documents/{id}/retry` y `GET /documents/{id}/sri-attempts` son las rutas de E4. Desde E5 un comprobante autorizado se archiva (XML autorizado con el comprobante firmado byte a byte y RIDE en PDF con la misma maquetación que el de Java) y se entrega por correo, con su propio estado, reintentos crecientes y rechazos definitivos; `GET /documents/{id}/artifacts/{kind}` y `GET`/`POST /documents/{id}/deliveries` completan 50 de las 60 rutas (ver [docs/route-inventory.md](docs/route-inventory.md)). La transmisión real sigue apagada mientras `SRI_ENABLED_ENVIRONMENTS` esté vacío. El correo de entrega está apagado mientras `DELIVERY_EMAIL_ENABLED` no sea `true`. Los webhooks, la activación de producción, la auditoría y las métricas llegan en E6. Dos herramientas comparan con la API Java: [tools/java-dump](tools/java-dump/README.md) vuelca datos que escribió Java (incluidos una factura autorizada y sus notas) y una prueba comprueba que NestJS los lee igual, descifra su certificado y reconoce el reintento de sus emisiones, y [tools/java-probe](tools/java-probe/README.md) guarda lo que Java responde a 236 peticiones de E2, 555 de E3, 74 de E4 y 174 de E5 para que NestJS responda lo mismo. Con los datos de Java, NestJS firma con el certificado que cargó Java y lleva sus comprobantes hasta `AUTHORIZED`, los archiva y los entrega. **La API Java sigue siendo la que está en producción hasta el cambio definitivo (etapa E7).**
+Emite la factura y las notas de crédito y débito. Cada emisión calcula, numera, genera el XML y lo valida contra el XSD del SRI en una sola transacción con su `Idempotency-Key`, y deja el comprobante en `RESERVED` con un evento `DOCUMENT_RESERVED` en el outbox. El worker lo lleva hasta `AUTHORIZED`: relay del outbox a RabbitMQ con confirmaciones, firma XAdES-BES verificada con el perfil del SRI, envío a la recepción, conciliación de envíos inciertos consultando antes de reenviar, consulta de la autorización con reintentos crecientes, cola de mensajes muertos y recogida de atrasados. Un comprobante autorizado se archiva (XML autorizado y RIDE en PDF) y se entrega por correo, con su propio estado, reintentos crecientes y rechazos definitivos. Completan la API la identidad y multiempresa (cuentas, sesiones, autenticación por token o API key, empresas, roles y auditoría), los emisores y catálogos (establecimientos, puntos de emisión, catálogos del SRI, clientes, productos, secuenciales y custodia cifrada de certificados), los webhooks, la activación de producción y las métricas; ver [docs/route-inventory.md](docs/route-inventory.md).
 
-- Diseño: [docs/superpowers/specs/2026-10-29-api-nestjs-design.md](docs/superpowers/specs/2026-10-29-api-nestjs-design.md)
-- Plan de la etapa E0: [docs/superpowers/plans/2026-10-29-e0-fundacion.md](docs/superpowers/plans/2026-10-29-e0-fundacion.md)
-- Plan de la etapa E1: [docs/superpowers/plans/2026-10-30-e1-identidad-multiempresa.md](docs/superpowers/plans/2026-10-30-e1-identidad-multiempresa.md)
-- Plan de la etapa E2: [docs/superpowers/plans/2026-11-01-e2-emisores-catalogos.md](docs/superpowers/plans/2026-11-01-e2-emisores-catalogos.md)
-- Plan de la etapa E3: [docs/superpowers/plans/2026-11-02-e3-comprobantes.md](docs/superpowers/plans/2026-11-02-e3-comprobantes.md)
-- Plan de la etapa E4: [docs/superpowers/plans/2026-11-07-e4-firma-sri.md](docs/superpowers/plans/2026-11-07-e4-firma-sri.md)
-- Plan de la etapa E5: [docs/superpowers/plans/2026-11-23-e5-ride-entrega.md](docs/superpowers/plans/2026-11-23-e5-ride-entrega.md)
+La transmisión real sigue apagada mientras `SRI_ENABLED_ENVIRONMENTS` esté vacío. El correo de entrega está apagado mientras `DELIVERY_EMAIL_ENABLED` no sea `true`.
 
 ## Requisitos
 
@@ -50,7 +44,7 @@ Reemplazo 1:1 de la API Java/Spring Boot de facturación electrónica del SRI de
 ### Notas de operación
 
 - **Readiness:** `/actuator/health/readiness` responde 200 solo cuando el servidor ya está escuchando (`main.ts` lo marca como listo); antes responde 503.
-- **`DB_POOL_MIN_IDLE`** se acepta por compatibilidad con Java pero se ignora: `pg` no mantiene un mínimo de conexiones inactivas.
+- **`DB_POOL_MIN_IDLE`** se acepta pero se ignora: `pg` no mantiene un mínimo de conexiones inactivas.
 - La configuración es solo por variables de entorno (sin archivos). Nunca se registran contraseñas, tokens, claves ni certificados.
 
 ## Pruebas
@@ -59,11 +53,11 @@ Reemplazo 1:1 de la API Java/Spring Boot de facturación electrónica del SRI de
 | --- | --- |
 | `npm run lint` / `npm run typecheck` | oxlint (con tipos) y `tsc --noEmit` |
 | `npm run test:unit` | pruebas unitarias |
-| `npm run test:golden` | casos de referencia versionados en `test/golden` (no necesitan Java) |
+| `npm run test:golden` | casos de referencia versionados en `test/golden` |
 | `npm test` | unitarias y golden |
 | `npm run test:integration` | PostgreSQL, RabbitMQ y Redis reales con Testcontainers: **necesita Docker en marcha**. Compilar antes (`npm run build`): la prueba de SIGTERM arranca `dist/main.js` (se omite en Windows) |
 
-Los casos golden se regeneran solo con el repo Java presente: `node tools/golden-generator/run.mjs --java-repo <ruta>`. El CI no los regenera.
+Los casos golden son archivos versionados que fijan el comportamiento observable (respuestas, XML, firma, RIDE y cálculos). Un cambio de comportamiento los actualiza a mano y se justifica en el pull request.
 
 ## Imagen
 

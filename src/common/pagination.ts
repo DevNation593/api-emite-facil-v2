@@ -1,6 +1,6 @@
 import { ApiException } from './api-exception.js';
 
-/** Página de resultados de un listado, como PageResponse.java. */
+/** Página de resultados de un listado. */
 export interface PageResponse<T> {
   items: T[];
   page: number;

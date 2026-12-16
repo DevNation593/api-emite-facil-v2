@@ -32,12 +32,12 @@ export async function startTestApp(
     DATABASE_URL: stack.databaseUrl,
     RABBITMQ_URL: stack.rabbitUrl,
     REDIS_URL: stack.redisUrl,
-    SPRING_MAIL_HOST: '127.0.0.1',
-    SPRING_MAIL_PORT: String(smtp.port),
+    MAIL_HOST: '127.0.0.1',
+    MAIL_PORT: String(smtp.port),
     SMTP_STARTTLS: 'false',
     DELIVERY_EMAIL_FROM: 'facturas@example.test',
     EINVOICE_WEB_URL: 'http://web.test',
-    // Como AbstractIntegrationTest de Java: sin worker salvo que la prueba lo pida, para que nadie consuma la
+    // Sin worker salvo que la prueba lo pida, para que nadie consuma la
     // cola ni avance comprobantes mientras la prueba llama al pipeline a mano.
     EINVOICE_WORKER_ENABLED: 'false',
     ...env,

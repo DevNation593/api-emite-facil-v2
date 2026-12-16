@@ -12,7 +12,7 @@ import {
 import { authorizationRequest, InvalidAccessKeyError, receptionRequest } from './sri-soap-requests.js';
 
 /*
- * Cliente SOAP de los servicios del SRI, como sri/HttpSriGateway.java. No sigue redirecciones, no reintenta
+ * Cliente SOAP de los servicios del SRI. No sigue redirecciones, no reintenta
  * por su cuenta y acota tanto el tiempo total de cada llamada como el tamaño de la respuesta. Ninguna
  * operación lanza por fallos de red o respuestas ilegibles: devuelven FAILED, que quien llama trata como
  * "no se sabe".
@@ -40,7 +40,7 @@ interface Exchange {
 }
 
 /**
- * Nombre del fallo como el de la excepción de Java: solo el tipo, nunca el mensaje, que puede llevar la
+ * Nombre del tipo de fallo: solo el tipo, nunca el mensaje, que puede llevar la
  * dirección.
  */
 type FailureKind =
@@ -113,7 +113,7 @@ export class HttpSriGateway implements SriGateway {
   }
 
   /**
-   * Un POST HTTP/1.1 sin redirecciones ni conexiones reutilizadas. Plazos como el cliente del JDK: conexión
+   * Un POST HTTP/1.1 sin redirecciones ni conexiones reutilizadas. Plazos: conexión
    * (`connectTimeoutMs`), cabeceras de respuesta (`readTimeoutMs` desde que sale la petición) y un plazo total
    * de conexión + lectura que cubre también la lectura del cuerpo.
    */

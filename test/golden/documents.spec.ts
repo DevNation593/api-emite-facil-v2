@@ -17,8 +17,8 @@ import {
   type InvoiceXmlData,
 } from '../../src/xml/invoice-xml.js';
 
-// XML de factura y notas, y JSON del contenido de las notas, generados con el código Java
-// (tools/golden-generator, familia documents). Los decimales llegan como cadenas con su escala.
+// XML de factura y notas, y JSON del contenido de las notas, de referencia (documents.json).
+// Los decimales llegan como cadenas con su escala.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Case {
   name: string;

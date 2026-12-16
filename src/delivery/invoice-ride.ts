@@ -4,7 +4,7 @@ import { type PdfTable, renderDocument } from './pdf-table.js';
 import * as layout from './ride-layout.js';
 
 /*
- * Representación impresa (RIDE) de una factura autorizada, como delivery/RidePdfBuilder.java. El RIDE no sustituye
+ * Representación impresa (RIDE) de una factura autorizada. El RIDE no sustituye
  * al XML firmado: lo representa. Las piezas comunes con las notas están en ride-layout.ts.
  */
 

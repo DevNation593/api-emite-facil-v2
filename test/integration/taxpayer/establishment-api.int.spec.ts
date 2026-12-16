@@ -4,7 +4,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, createEstablishment, createTaxpayer, memberToken, newOwner } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de EstablishmentApiIT.
+// Establecimientos por la API.
 let stack: StackHandle;
 let testApp: TestApp;
 let db: pg.Client;

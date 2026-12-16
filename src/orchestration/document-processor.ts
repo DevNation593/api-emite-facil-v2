@@ -16,7 +16,7 @@ import { XmlCharacterError } from '../xml/xml-writer.js';
 import type { DocumentEnvelope } from '../billing/document-envelope.js';
 
 /*
- * Lleva un comprobante de RESERVED a SIGNED, como orchestration/DocumentProcessor.java: genera el XML con la
+ * Lleva un comprobante de RESERVED a SIGNED: genera el XML con la
  * pieza de su tipo, lo valida, lo firma y guarda ambos XML como artefactos. Es reentrante: se puede llamar de
  * nuevo sobre el mismo documento sin repetir trabajo ni duplicar artefactos, y reintenta la firma si antes no
  * fue posible.
@@ -131,7 +131,7 @@ export class DocumentProcessor {
     // pasa a SIGNATURE_FAILED con su motivo y se puede reintentar.
     let signed: Buffer;
     try {
-      // El .p12 se descifra y se lee en cada firma, como en Java: el material no se guarda en memoria.
+      // El .p12 se descifra y se lee en cada firma: el material no se guarda en memoria.
       const material: SigningMaterial = await this.certificates.signingMaterial(tenantId, taxpayerId, now, trx);
       signed = this.signer.sign(unsigned.content, material, now);
     } catch (error) {

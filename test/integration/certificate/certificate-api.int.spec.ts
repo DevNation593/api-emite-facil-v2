@@ -9,7 +9,7 @@ import { bearer, createTaxpayer, memberToken, newOwner } from '../../support/sce
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de CertificateApiIT. CertificateRotationIT llega en E4: necesita firmar.
+// Certificados de firma por la API. La renovación está en certificate-rotation.int.spec.ts.
 const CERTIFICATES = '/api/v1/certificates';
 let stack: StackHandle;
 let testApp: TestApp;
@@ -240,7 +240,7 @@ it('el material de firma se recupera y firma', async () => {
   });
 });
 
-it('el p12 se decodifica con las reglas del decodificador de Java', async () => {
+it('el p12 se decodifica con Base64 estricto', async () => {
   // Sin relleno vale (y el contenido no es un PKCS#12); con espacios, saltos o Base64 URL, no.
   expect((await upload(owner, { taxpayerId: taxpayer, p12: 'QUI', password: 'x' }).expect(422)).body.errorCode).toBe(
     'CERTIFICATE_UNREADABLE',

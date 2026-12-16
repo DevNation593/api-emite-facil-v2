@@ -4,7 +4,7 @@ import { WEBHOOK_DUE, WEBHOOK_TEST } from '../../../src/webhook/due-webhook-sche
 import type { WebhookDeliveryService } from '../../../src/webhook/webhook-delivery.service.js';
 import { WebhookWorker } from '../../../src/webhook/webhook-worker.js';
 
-// webhook/WebhookWorker.java: el evento de un comprobante envía sus avisos; uno de prueba, los de la suscripción.
+// Consumidor de avisos: el evento de un comprobante envía sus avisos; uno de prueba, los de la suscripción.
 const TENANT = '0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c';
 const AGGREGATE = '1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d';
 

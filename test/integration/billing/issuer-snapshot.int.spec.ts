@@ -22,7 +22,7 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de IssuerSnapshotIT: el XML se generará de lo que el documento guardó al emitirse, no de las tablas vivas.
+// El XML se generará de lo que el documento guardó al emitirse, no de las tablas vivas.
 let stack: StackHandle;
 let testApp: TestApp;
 let db: pg.Client;
@@ -31,7 +31,7 @@ const documents = new FiscalDocumentRepository();
 
 beforeAll(async () => {
   stack = await startStack();
-  // RUC del proveedor de las pruebas de Java (einvoice.provider.ruc).
+  // RUC del proveedor en las pruebas (EINVOICE_PROVIDER_RUC).
   testApp = await startTestApp(stack, { EINVOICE_PROVIDER_RUC: '1790099999001' });
   db = new pg.Client({ connectionString: stack.databaseUrl });
   await db.connect();

@@ -1,8 +1,8 @@
-import { ecuadorOffsetDateTime } from '../common/java-time.js';
+import { ecuadorOffsetDateTime } from '../common/date-time.js';
 import type { SriEnvironment } from '../sri/sri-environment.js';
 
 /*
- * XML autorizado que se entrega al receptor, como delivery/AuthorizedXmlBuilder.java: los datos de la autorización
+ * XML autorizado que se entrega al receptor: los datos de la autorización
  * del SRI y, dentro, el comprobante firmado tal cual se envió. El comprobante va en una sección CDATA para que sus
  * bytes —y con ellos su firma— no cambien.
  */

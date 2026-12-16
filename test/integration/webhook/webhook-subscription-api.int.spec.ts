@@ -13,9 +13,8 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, memberToken, newOwner } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de webhook/WebhookSubscriptionApiIT.java, más lo que añade el plan de E6 (secreto ligado a su
-// suscripción, altas y pruebas simultáneas, resolución fuera de la transacción). Con los interruptores de desarrollo
-// encendidos, como AbstractIntegrationTest de Java.
+// Suscripciones a los avisos por la API: secreto ligado a su suscripción, altas y pruebas simultáneas, resolución
+// fuera de la transacción. Con los interruptores de desarrollo encendidos.
 const BASE = '/api/v1/webhooks/subscriptions';
 /** Con una ficha en la consulta, como es habitual: no debe salir de la tabla de suscripciones. */
 const URL = 'https://93.184.216.34/facturas?ficha=ficha-del-receptor';

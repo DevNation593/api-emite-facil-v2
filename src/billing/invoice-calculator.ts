@@ -3,12 +3,12 @@ import { IVA_TAX_CODE } from '../catalog/catalog.repository.js';
 import { money, percentage } from './tax-math.js';
 
 /*
- * Cálculo de una factura según la ficha técnica v2.34 (InvoiceCalculator.java). Los importes llevan
+ * Cálculo de una factura según la ficha técnica v2.34. Los importes llevan
  * dos decimales (9.17); el IVA de cada tarifa se calcula sobre la suma de las bases de esa tarifa, no
  * sumando el IVA de cada línea (9.16, tabla 21), así que ambos pueden diferir en centavos.
  */
 
-/** Entrada rechazada por el cálculo (IllegalArgumentException de Java). */
+/** Entrada rechazada por el cálculo. */
 export class InvalidLineError extends Error {
   constructor(message: string) {
     super(message);

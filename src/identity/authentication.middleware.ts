@@ -23,7 +23,7 @@ export const PUBLIC_AUTH: ReadonlySet<string> = new Set([
 
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-// Resolutor de Spring (DefaultBearerTokenResolver): el esquema sin distinguir mayúsculas y un
+// Token Bearer: el esquema sin distinguir mayúsculas y un
 // token de ese alfabeto; algo que empieza por "bearer" y no encaja es un token mal formado.
 const BEARER = /^Bearer (?<token>[a-zA-Z0-9\-._~+/]+=*)$/i;
 
@@ -45,8 +45,7 @@ function errorName(error: unknown): string {
 }
 
 /**
- * Sustituye a la cadena de filtros de Spring Security (SecurityConfig, ApiKeyAuthenticationFilter
- * y RateLimitFilter). Va antes de leer el cuerpo: una petición sin credenciales no cuesta ni
+ * Autenticación por token o API key y límite de peticiones. Va antes de leer el cuerpo: una petición sin credenciales no cuesta ni
  * parseo ni base de datos. Todo fallo sale por next(error) para que responda el filtro de errores.
  */
 export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandler {
@@ -80,7 +79,7 @@ export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandl
   }
 
   async function identify(req: Request): Promise<RequestIdentity | null> {
-    // Repetida, vale la primera, como getHeader de Java (req.headers las juntaría con ", ").
+    // Repetida, vale la primera (req.headers las juntaría con ", ").
     const apiKey = req.headersDistinct['x-api-key']?.[0];
     const authorization = req.headers.authorization;
     if (apiKey !== undefined) {

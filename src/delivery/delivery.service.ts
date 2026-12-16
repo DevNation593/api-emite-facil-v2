@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import type { DocumentKinds } from '../billing/document-kind.js';
 import type { FiscalDocumentRepository } from '../billing/fiscal-document.repository.js';
 import type { RideEnvelope } from '../billing/ride-envelope.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import type { DB } from '../database/schema.js';
 import { retryDelayMs } from '../orchestration/retry-policy.js';
 import type { WebhookRecorder } from '../orchestration/webhook-recorder.js';
@@ -27,7 +27,7 @@ export function hasAutomaticDelivery(customerEmail: string | null): customerEmai
 const errorName = (error: unknown): string => (error instanceof Error ? error.constructor.name : typeof error);
 
 /**
- * Archiva un comprobante autorizado y lo entrega a su receptor, como delivery/DeliveryService.java. La entrega tiene
+ * Archiva un comprobante autorizado y lo entrega a su receptor. La entrega tiene
  * su propio estado: pase lo que pase con el correo, el comprobante sigue autorizado.
  *
  * El envío se hace fuera de toda transacción. La entrega se reserva antes de enviar, de modo que dos procesos no
@@ -52,7 +52,7 @@ export class DeliveryService {
     if (config.email.enabled && mailer === null) {
       // Sin esto las peticiones de entrega se aceptarían y ningún correo saldría nunca.
       throw new Error(
-        'El envío de correo está habilitado (einvoice.delivery.email.enabled)' +
+        'El envío de correo está habilitado (DELIVERY_EMAIL_ENABLED)' +
           ' pero no hay con qué enviar: revise la configuración del servidor SMTP',
       );
     }
@@ -75,7 +75,7 @@ export class DeliveryService {
 
   /**
    * Crea la entrega automática si falta y cabe. El bloqueo del comprobante la ordena con las peticiones de reenvío,
-   * que le reservan su sitio en el tope; solo no cabe si ya había tantos reenvíos como el tope (datos de Java).
+   * que le reservan su sitio en el tope; solo no cabe si ya había tantos reenvíos como el tope (datos anteriores al tope).
    */
   private ensureAutomatic(tenantId: string, documentId: string, recipient: string): Promise<void> {
     return this.db.transaction().execute(async (trx) => {

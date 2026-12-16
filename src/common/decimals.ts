@@ -2,7 +2,7 @@ import { Decimal } from 'decimal.js';
 
 /**
  * Importes y cantidades viajan en JSON como cadenas decimales para no perder precisión
- * (docs/11-api-specification.md). Aquí se convierten desde y hacia Decimal, como Decimals.java.
+ * (docs/11-api-specification.md). Aquí se convierten desde y hacia Decimal.
  */
 
 /** Para `@Pattern`: cantidad o precio unitario, hasta 12 enteros y 6 decimales. */

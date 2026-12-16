@@ -8,11 +8,11 @@ import { describeError } from './fixed-delay-scheduler.js';
 import { declareTopology } from './messaging.js';
 
 /*
- * Consumidor de una cola de eventos de comprobantes: lo que el contenedor de Spring hace por los @RabbitListener de
- * Java (reapertura del canal, reintentos, cola de mensajes muertos y cierre ordenado).
+ * Consumidor de una cola de eventos de comprobantes: reapertura del canal, reintentos, cola de mensajes muertos
+ * y cierre ordenado.
  */
 
-/** Esperas entre reintentos de un mensaje que falló: 2, 4 y 8 s (el retry de Spring, con máximo de 10 s). */
+/** Esperas entre reintentos de un mensaje que falló: 2, 4 y 8 s (cada uno el doble del anterior, con máximo de 10 s). */
 export const RETRY_DELAYS_MS: readonly number[] = [2_000, 4_000, 8_000];
 
 const MIN_RESTART_MS = 1_000;

@@ -17,7 +17,7 @@ import {
 } from '../../../src/xml/invoice-xml.js';
 import { invoiceData } from '../xml/invoice-fixtures.js';
 
-// Traducción de InvoiceKindTest: la factura delega en el generador de siempre sin cambiar un byte.
+// La factura delega en el generador de siempre sin cambiar un byte.
 const kind = new InvoiceKind(null as unknown as FiscalDocumentRepository);
 
 function envelope(data: InvoiceXmlData): DocumentEnvelope {

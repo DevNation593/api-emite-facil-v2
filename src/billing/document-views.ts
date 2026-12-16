@@ -6,7 +6,7 @@ import type { DocumentRow, LineRow, Links, PaymentRow } from './fiscal-document.
 import type { TaxTotal } from './invoice-calculator.js';
 
 /*
- * Vistas JSON de la consulta de comprobantes (records de billing/DocumentController.java). Las
+ * Vistas JSON de la consulta de comprobantes. Las
  * propiedades van en el orden de los componentes del record; los `null` se serializan.
  */
 

@@ -26,8 +26,7 @@ import { WORKER_TICK, WorkerSchedule } from './worker-schedule.js';
 
 /**
  * El trabajo en segundo plano de la instancia (EINVOICE_WORKER_ENABLED, por defecto true). Con
- * false la instancia solo atiende la API y sus tareas no existen, como los
- * `@ConditionalOnProperty(einvoice.worker.enabled)` de Java: los consumidores de comprobantes, de
+ * false la instancia solo atiende la API y sus tareas no existen: los consumidores de comprobantes, de
  * entregas y de avisos, el latido que encola los vencidos y publica el outbox, y las purgas de la cuenta y del
  * historial de avisos.
  */
@@ -90,14 +89,14 @@ export class WorkerModule {
                 run: () => schedule.tick(),
               },
               {
-                // El historial de avisos, cada hora (WebhookPurgeSchedule de Java): la primera pasada tras un intervalo.
+                // El historial de avisos, cada hora: la primera pasada tras un intervalo.
                 name: WEBHOOK_PURGE,
                 initialDelayMs: config.webhooks.purgeIntervalMs,
                 intervalMs: config.webhooks.purgeIntervalMs,
                 run: () => webhookPurge.scheduled(),
               },
               {
-                // La huella de los artefactos, por lotes (IntegritySchedule de Java). Una pasada larga solo retrasa
+                // La huella de los artefactos, por lotes. Una pasada larga solo retrasa
                 // su propia siguiente: cada tarea lleva su propio temporizador.
                 name: ARTIFACT_INTEGRITY,
                 initialDelayMs: config.integrity.initialDelayMs,

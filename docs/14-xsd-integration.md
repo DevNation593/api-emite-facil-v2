@@ -42,7 +42,7 @@ Todos los XSD del SRI importan `xmldsig-core-schema.xsd` con ruta relativa (`sch
 
 `xmldsig-core-schema.xsd` declara un `DOCTYPE` que referencia `http://www.w3.org/2001/XMLSchema.dtd` (identificador público `-//W3C//DTD XMLSchema 200102//EN`). Un libxml2 sin restricciones intentaría descargar ese DTD desde w3.org (prohibido en producción).
 
-NestJS valida con libxml2 compilado a WebAssembly (`xmllint-wasm`), que corre en un worker con un sistema de archivos **en memoria**: no ve el disco ni la red. `validateWithSchema` en `src/xml/xsd-validator.ts` le entrega solo tres archivos, una lista cerrada equivalente a la `ClasspathSchemaResolver` de Java:
+La API valida con libxml2 compilado a WebAssembly (`xmllint-wasm`), que corre en un worker con un sistema de archivos **en memoria**: no ve el disco ni la red. `validateWithSchema` en `src/xml/xsd-validator.ts` le entrega solo tres archivos, una lista cerrada:
 
 1. El XSD del comprobante, como `schema.xsd`.
 2. `xmldsig-core-schema.xsd`, la copia única de `common/`, sea cual sea el comprobante o la versión que lo importa.
@@ -69,7 +69,7 @@ Lo cubren pruebas automatizadas que corren con `npm test`:
 - `test/unit/xml/xsd-validator.spec.ts`: cada XML de ejemplo contra su XSD, con la excepción de la factura 2.0.0 esperada; la lista cerrada de recursos (un `import` por `http`, una ruta absoluta o relativa o un DTD externo no validan ni abren conexiones); el límite de 4 validaciones simultáneas y el plazo; y que un fallo del motor no copie su texto al error.
 - `test/unit/xml/document-schemas.spec.ts`: el inventario de `DocumentSchema` y sus archivos.
 - `test/unit/xml/secure-sax.spec.ts`: el lector `saxes` que rechaza `DOCTYPE` y entidades no predefinidas.
-- `test/golden/xsd.spec.ts`: casos generados con el código Java contra el validador de NestJS.
+- `test/golden/xsd.spec.ts`: casos de referencia versionados (XML válidos e inválidos con el resultado esperado) contra el validador.
 
 La integridad de los archivos (cada fila del registro existe y su SHA-256 coincide, y no hay archivos sin registrar) la comprueba `scripts/verify_xsd_assets.py`, que corre en CI.
 

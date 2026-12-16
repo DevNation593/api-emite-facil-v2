@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import type { ErrorCode } from '../common/error-codes.js';
-import { offsetDateTimeJsonUtc } from '../common/java-time.js';
-import { strip } from '../common/java-text.js';
+import { offsetDateTimeJsonUtc } from '../common/date-time.js';
+import { strip } from '../common/text.js';
 import { type PageResponse, pageRequest } from '../common/pagination.js';
 import type { AesGcmSecretCipher } from '../certificate/secret-cipher.js';
 import type { AuditLog } from '../compliance/audit-log.js';
@@ -14,7 +14,7 @@ import { newWebhookSecret } from './webhook-signer.js';
 import { WebhookUrlException, type WebhookUrlPolicy } from './webhook-url-policy.js';
 
 /*
- * Suscripciones de una empresa a los avisos de sus comprobantes, como webhook/WebhookSubscriptionService.java. El
+ * Suscripciones de una empresa a los avisos de sus comprobantes. El
  * secreto con que se firman lo genera la aplicación, se entrega una vez y se guarda cifrado; ni él ni la dirección
  * (que suele llevar una ficha) salen de aquí hacia registros o auditoría.
  */

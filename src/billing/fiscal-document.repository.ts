@@ -1,14 +1,14 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { BigDecimal } from '../common/big-decimal.js';
-import { isoInstant } from '../common/java-time.js';
+import { isoInstant } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
 import { documentTypeOf } from '../xml/document-type.js';
 import type { TaxTotal } from './invoice-calculator.js';
 import type { DocumentEnvelope } from './document-envelope.js';
 import type { RideEnvelope } from './ride-envelope.js';
 
-// Port de billing/FiscalDocumentRepository.java. Toda consulta filtra por `tenant_id`; las escrituras
-// exigen una transacción abierta (Propagation.MANDATORY en Java no aplica a todas, pero una escritura
+// Toda consulta filtra por `tenant_id`; las escrituras
+// exigen una transacción abierta (una escritura
 // del ciclo de vida del comprobante nunca debe confirmarse sola).
 
 type Db = Kysely<DB> | Transaction<DB>;
@@ -77,7 +77,7 @@ export interface DocumentRow {
   totalTax: BigDecimal | null;
   total: BigDecimal | null;
   authorizationNumber: string | null;
-  /** ISO_INSTANT como lo escribe Jackson. */
+  /** Instante ISO 8601 en UTC con la fracción sin ceros finales. */
   authorizedAt: string | null;
 }
 
@@ -472,7 +472,7 @@ export class FiscalDocumentRepository {
         FROM fiscal_documents d JOIN taxpayers t ON t.tenant_id = d.tenant_id AND t.id = d.taxpayer_id
        WHERE d.id = ${documentId} AND d.tenant_id = ${tenantId}`.execute(db);
     const row = result.rows[0];
-    // `single()` en Java: el documento existe siempre que se pregunta por su emisor.
+    // Exactamente una fila: el documento existe siempre que se pregunta por su emisor.
     if (row === undefined) throw new Error('El comprobante no existe en esa empresa');
     return row.enabled;
   }
@@ -499,8 +499,8 @@ export class FiscalDocumentRepository {
   }
 
   /**
-   * Anota el número y la fecha de autorización que devolvió el SRI. `authorizedAt` es el texto de
-   * `OffsetDateTime.toString()` que deja el lector de respuestas.
+   * Anota el número y la fecha de autorización que devolvió el SRI. `authorizedAt` es el texto
+   * ISO con desplazamiento que deja el lector de respuestas (formatOffsetDateTime).
    */
   async markAuthorized(
     trx: Transaction<DB>,

@@ -1,6 +1,6 @@
 import type { AppConfig } from '../config/app-config.js';
 
-/** Plazos de la conexión y de cada respuesta del servidor (spring.mail.properties de application.yml). */
+/** Plazos de la conexión y de cada respuesta del servidor. */
 export interface SmtpTimeouts {
   connectionMs: number;
   socketMs: number;

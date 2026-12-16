@@ -7,7 +7,7 @@ import { TenantAccess } from '../../../src/tenancy/tenant-access.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import { registerAndLogin, startTestApp, type TestApp } from '../../support/test-app.js';
 
-/** Gestión de las API keys de la empresa (ApiKeyApiIT y parte de ApiKeyAuthenticationIT). */
+/** Gestión de las API keys de la empresa y autenticación con ellas. */
 const BASE = '/api/v1/api-keys';
 const TENANT_HEADER = 'X-Tenant-Id';
 const KEY_HEADER = 'X-Api-Key';
@@ -72,7 +72,7 @@ const create = (token: string, name: string) =>
     .set('Authorization', bearer(token))
     .set(TENANT_HEADER, tenant)
     .set('Content-Type', 'application/json')
-    // El cuerpo se escribe a mano, como en Java: así un escape JSON llega tal cual.
+    // El cuerpo se escribe a mano: así un escape JSON llega tal cual.
     .send(`{"name":"${name}"}`);
 const list = (token: string) =>
   http().get(BASE).set('Authorization', bearer(token)).set(TENANT_HEADER, tenant);
@@ -101,7 +101,7 @@ const active = async () =>
     ).rows[0]!.n,
   );
 
-describe('ApiKeyApiIT', () => {
+describe('API keys de la empresa', () => {
   it('el propietario crea, lista y revoca', async () => {
     const res = await create(owner, 'ERP Contable').expect(201);
     expect(res.headers['content-type']).toMatch(/^application\/json/);
@@ -203,7 +203,7 @@ describe('ApiKeyApiIT', () => {
       const res = await create(owner, bad).expect(400);
       expect(res.body.errorCode).toBe('VALIDATION_FAILED');
     }
-    // Espacios Unicode que @NotBlank de Java no ve: al recortar, el nombre queda vacío o largo.
+    // Espacios Unicode que @NotBlank no ve: al recortar, el nombre queda vacío o largo.
     for (const bad of ['　', '　 　', `  ${'a'.repeat(81)}　`]) {
       const res = await create(owner, bad).expect(400);
       expect(res.body.errorCode).toBe('VALIDATION_FAILED');
@@ -229,7 +229,7 @@ describe('ApiKeyApiIT', () => {
   });
 
   it('un nombre ausente, nulo o que no es texto es 400', async () => {
-    // Un número sí vale: Jackson lo convierte en texto.
+    // Un número sí vale: se convierte en texto.
     for (const body of ['{}', '{"name":null}', '{"name":["ERP"]}', '{"name":{}}']) {
       const res = await http()
         .post(BASE)
@@ -321,7 +321,7 @@ describe('ApiKeyApiIT', () => {
   });
 });
 
-describe('ApiKeyAuthenticationIT con keys creadas por la API', () => {
+describe('autenticación con keys creadas por la API', () => {
   const currentTenant = (value: string) =>
     http().get('/api/v1/tenants/current').set(KEY_HEADER, value);
 

@@ -1,12 +1,12 @@
 /**
  * Tipos de comprobante electrónico con XSD empacado (ficha técnica, tabla 3) y cada XSD en una versión
- * publicada por el SRI. Port de xml/DocumentType.java y xml/DocumentSchema.java.
+ * publicada por el SRI.
  */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export interface DocumentType {
-  /** Nombre del enum de Java. */
+  /** Nombre estable del tipo. */
   readonly name: string;
   /** Código `codDoc` del SRI. */
   readonly code: string;
@@ -104,7 +104,7 @@ export function documentTypeOf(code: string): DocumentType {
 }
 
 export interface DocumentSchema {
-  /** Nombre del enum de Java, por ejemplo `INVOICE_1_1_0`. */
+  /** Nombre estable del esquema, por ejemplo `INVOICE_1_1_0`. */
   readonly name: string;
   readonly type: DocumentType;
   readonly version: string;

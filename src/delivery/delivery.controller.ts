@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import { FiscalDocumentRepository } from '../billing/fiscal-document.repository.js';
 import { OutboxWriter } from '../billing/outbox-writer.js';
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import { UuidPipe } from '../common/uuid.pipe.js';
 import { AuditLog } from '../compliance/audit-log.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
@@ -47,7 +47,7 @@ function viewOf(row: DeliveryRow): DeliveryView {
 }
 
 /**
- * Entregas de un comprobante al receptor, como delivery/DeliveryController.java: consulta de lo enviado y petición
+ * Entregas de un comprobante al receptor: consulta de lo enviado y petición
  * de un nuevo envío, a la dirección del cliente o a otra. El envío lo hace el worker; aquí solo se registra la
  * petición.
  */

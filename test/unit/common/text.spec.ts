@@ -1,4 +1,4 @@
-import { codePointLength, strip } from '../../../src/common/java-text.js';
+import { codePointLength, strip } from '../../../src/common/text.js';
 
 // Por código, para que el fuente no lleve caracteres invisibles.
 const chr = (code: number) => String.fromCharCode(code);

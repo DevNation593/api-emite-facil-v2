@@ -12,16 +12,15 @@ import {
   Pattern,
   Size,
   Valid,
-} from '../common/bean-validation.js';
+} from '../common/constraints.js';
 import { BigDecimal } from '../common/big-decimal.js';
 import { AMOUNT, QUANTITY_OR_PRICE } from '../common/decimals.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import type { IssueCreditNoteCommand } from './credit-note.service.js';
 
 /*
- * Cuerpo de POST /credit-notes: los records IssueCreditNoteRequest, ModifiedDocumentRequest y
- * CreditLineRequest de notes/CreditNoteController.java, con las coerciones de Jackson y las
- * restricciones de Bean Validation. ModifiedDocumentDto lo reutiliza la nota de débito.
+ * Cuerpo de POST /credit-notes: la petición, el comprobante modificado y las líneas, con las
+ * coerciones y restricciones de constraints.ts. ModifiedDocumentDto lo reutiliza la nota de débito.
  */
 
 /** La factura escrita a mano que modifica la nota: siempre una factura (código 01). */
@@ -104,14 +103,14 @@ export class IssueCreditNoteDto {
   lines!: CreditLineDto[];
 }
 
-/** Lo que Jackson escribe de ModifiedDocumentRequest: code, number e issueDate, en ese orden. */
+/** La vista del comprobante modificado: code, number e issueDate, en ese orden. */
 export function modifiedDocumentView(dto: ModifiedDocumentDto | null | undefined): object | null {
   return dto === null || dto === undefined ? null : { code: dto.code, number: dto.number, issueDate: dto.issueDate };
 }
 
 /**
- * Lo que serializa Jackson en InvoiceController.requestHash para la nota de crédito: los componentes de
- * los records en su orden, con los null, el texto recibido de cada importe y el motivo sin recortar.
+ * La vista de la petición de nota de crédito de la que sale su huella (request-hash.ts): las propiedades
+ * en su orden, con los null, el texto recibido de cada importe y el motivo sin recortar.
  */
 export function creditNoteRequestView(dto: IssueCreditNoteDto): object {
   return {
@@ -136,7 +135,7 @@ export function creditNoteRequestView(dto: IssueCreditNoteDto): object {
 const parseOrNull = (value: string | null | undefined, integerDigits: number, fractionDigits: number) =>
   value === null || value === undefined ? null : BigDecimal.parse(value, integerDigits, fractionDigits);
 
-/** IssueCreditNoteRequest.toCommand de Java: el motivo recortado y los importes como BigDecimal. */
+/** La petición como orden de emisión: el motivo recortado y los importes como BigDecimal. */
 export function creditNoteCommand(dto: IssueCreditNoteDto): IssueCreditNoteCommand {
   const modified = dto.modifiedDocument ?? null;
   return {

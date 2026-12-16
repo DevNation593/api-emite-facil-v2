@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { newWebhookSecret, signWebhook, webhookKey } from '../../src/webhook/webhook-signer.js';
 import {
-  javaInetLiteral,
+  inetLiteral,
   type Resolver,
   WebhookUrlException,
   WebhookUrlPolicy,
 } from '../../src/webhook/webhook-url-policy.js';
 
-// Lo que los avisos deciden sin red ni base, generado con el código Java (tools/golden-generator, familia webhooks).
+// Lo que los avisos deciden sin red ni base, según los casos de referencia (webhooks.json).
 // Los cuerpos (`bodies`) los comprueba test/unit/webhook/webhook-body.spec.ts.
 type Parsed = {
   scheme: string;
@@ -98,7 +98,7 @@ describe('direcciones de los avisos', () => {
 
 describe('direcciones IP', () => {
   it.each(golden.addresses.map((item) => [item.literal, item] as const))('%s', (_literal, item) => {
-    const address = javaInetLiteral(item.literal);
+    const address = inetLiteral(item.literal);
     expect(address).toBe(item.address);
     if (address !== null) expect(WebhookUrlPolicy.isPublic(address)).toBe(item.isPublic);
   });
@@ -122,7 +122,7 @@ describe('firma de los avisos', () => {
     },
   );
 
-  it('un secreto nuevo tiene la forma de los de Java', () => {
+  it('un secreto nuevo tiene la forma de los de referencia', () => {
     expect(newWebhookSecret().replace(/[A-Za-z0-9+/=]/g, 'x')).toBe(golden.signatures.newSecret);
   });
 });

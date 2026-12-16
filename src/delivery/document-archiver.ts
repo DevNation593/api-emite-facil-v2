@@ -10,7 +10,7 @@ import { buildAuthorizedXml } from './authorized-xml.js';
 const AUTHORIZED = 'AUTHORIZED';
 
 /**
- * Archiva un comprobante autorizado, como delivery/DocumentArchiver.java: guarda como artefactos el XML autorizado
+ * Archiva un comprobante autorizado: guarda como artefactos el XML autorizado
  * que se entrega al receptor y el RIDE en PDF. Se puede llamar las veces que haga falta; cada artefacto se crea una
  * sola vez y después no cambia.
  */

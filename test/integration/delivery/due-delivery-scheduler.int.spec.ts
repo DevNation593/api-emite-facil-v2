@@ -2,7 +2,7 @@ import { DueDeliveryScheduler } from '../../../src/delivery/due-delivery-schedul
 import { type AuthorizedInvoice, DeliveryHarness } from '../../support/delivery-scenario.js';
 import { SmtpReply } from '../../support/scripted-smtp.js';
 
-// Traducción de delivery/DueDeliverySchedulerIT.java: las entregas con un intento vencido vuelven a la cola de
+// Las entregas con un intento vencido vuelven a la cola de
 // entrega a través del outbox.
 let h: DeliveryHarness;
 let invoice: AuthorizedInvoice;

@@ -15,10 +15,10 @@ import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de recovery/RecoveryIT.java: respaldo y restauración con las mismas órdenes que infra/backup, sobre
+ * Respaldo y restauración con las mismas órdenes que infra/backup, sobre
  * comprobantes autorizados con el SRI simulado. Lo restaurado conserva los comprobantes, sus artefactos con su
- * huella, las defensas de la base y la numeración. Las órdenes corren dentro del contenedor de PostgreSQL, como
- * en Java. test/integration/database/restore.int.spec.ts cubre aparte el esquema propio (BACKUP_SCHEMA) y la
+ * huella, las defensas de la base y la numeración. Las órdenes corren dentro del contenedor de PostgreSQL.
+ * test/integration/database/restore.int.spec.ts cubre aparte el esquema propio (BACKUP_SCHEMA) y la
  * negativa a escribir sobre una base con tablas; aquí no se repite.
  */
 let stack: StackHandle;

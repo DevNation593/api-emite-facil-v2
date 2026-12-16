@@ -2,7 +2,7 @@ import type { Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import { BigDecimal } from '../common/big-decimal.js';
 import type { ErrorCode } from '../common/error-codes.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import { type CatalogRepository, IVA_TAX_CODE } from '../catalog/catalog.repository.js';
 import type { CustomerService } from '../catalog/customer.service.js';
 import type { DB } from '../database/schema.js';
@@ -17,7 +17,7 @@ export type { LineCommand } from './catalog-lines.js';
 
 /**
  * Una forma de pago con su plazo opcional: term y timeUnit (plazo y unidadTiempo del XML, como «30» y
- * «dias») van juntos o ninguno. Se crea con paymentCommand, que deja la unidad como Java.
+ * «dias») van juntos o ninguno. Se crea con paymentCommand, que normaliza la unidad.
  */
 export interface PaymentCommand {
   methodCode: string;
@@ -26,7 +26,7 @@ export interface PaymentCommand {
   timeUnit: string | null;
 }
 
-/** El constructor de PaymentCommand de Java: una unidad en blanco cuenta como ausente; si no, se recorta. */
+/** Una unidad en blanco cuenta como ausente; si no, se recorta. */
 export function paymentCommand(
   methodCode: string,
   amount: BigDecimal,
@@ -64,7 +64,7 @@ export interface IssueInvoiceCommand {
 }
 
 /**
- * Lo propio de la factura en la emisión (billing/InvoiceService.java): productos, cálculo, importes
+ * Lo propio de la factura en la emisión: productos, cálculo, importes
  * máximos, pagos y límite de consumidor final. Lo común (idempotencia, reemisión, emisor, punto,
  * secuencial, XML, outbox) lo hace DocumentIssuer, en una sola transacción con esta parte.
  */

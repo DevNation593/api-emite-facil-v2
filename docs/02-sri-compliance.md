@@ -42,13 +42,13 @@ Leídos del PDF oficial el 2026-10-10 y sembrados en la migración `V3__catalogs
 | Tabla 16 | Impuestos: IVA `2`, ICE `3`, IRBPNR `5` | solo el IVA está en uso |
 | Tabla 17 | Tarifa del IVA: `0` 0 %, `2` 12 %, `3` 14 %, `4` 15 %, `5` 5 %, `6` no objeto, `7` exento, `8` diferenciado (8 %), `10` 13 % | `tax_rates` |
 | Tabla 24 | Formas de pago `01`, `15`, `16`, `17`, `18`, `19`, `20`, `21` con su fecha de inicio | `payment_methods` |
-| 9.10 | Factura a consumidor final mayor a 50 USD exige identificar al adquirente | propiedad `einvoice.invoice.final-consumer-limit` |
+| 9.10 | Factura a consumidor final mayor a 50 USD exige identificar al adquirente | variable `EINVOICE_INVOICE_FINAL_CONSUMER_LIMIT` |
 | 9.16, 9.17 | IVA sobre la suma de bases por tarifa; dos decimales, seis en cantidad y precio | `InvoiceCalculator` |
 | 9.18 | Emisión en orden cronológico y secuencial, sin duplicados | `document_sequences` y restricciones únicas |
 | Sección 6, Anexo 14 | Firma XAdES-BES *enveloped*, RSA-SHA1, tres referencias | `XadesBesSigner`, `XadesVerifier` (doc 07) |
 | Anexo 3 | Formato XML de factura versión 1.1.0 | `InvoiceXmlBuilder` |
 | Anexos 21 y 22 | Leyendas `agenteRetencion` y `contribuyenteRimpe` | datos fiscales del emisor, congelados en el documento |
-| Anexo 26 | Campo adicional `RUC Proveedor` | propiedad `einvoice.provider.ruc` |
+| Anexo 26 | Campo adicional `RUC Proveedor` | variable `EINVOICE_PROVIDER_RUC` |
 
 La ficha da el porcentaje de cada código de IVA pero **no** qué código corresponde aplicar a cada producto ni desde cuándo: eso lo decide el emisor al registrar el producto. En consecuencia `tax_rates` no tiene fechas de vigencia y la plataforma **no impide** facturar hoy con un código histórico (por ejemplo `2`, 12 %); el requisito de "tasas efectivas por fecha" de DEVELOPMENT §3 sigue pendiente de una fuente normativa con esas fechas. De la ficha ya se tomaron los parámetros de firma (doc 07) y el campo del RUC del proveedor (doc 14); y los códigos de error y advertencia de su sección 11 (doc 08). El formato exigido a cada identificación (13 dígitos para RUC, 10 para cédula, etc.) es una decisión de la plataforma y no incluye dígito verificador.
 
@@ -69,7 +69,7 @@ Revisado el 2026-10-27 con la noticia del SRI y los resúmenes de varios despach
 
 Al 2026-10-27 los dos plazos están vencidos con cualquier cómputo. Esta plataforma todavía no ha emitido ningún comprobante real, así que lo pendiente es el registro del establecimiento: hecho antes del 31 de octubre, el proveedor aparecería en el listado de noviembre.
 
-**Cómo lo cumple la plataforma.** El RUC del proveedor sale de `EINVOICE_PROVIDER_RUC` (`einvoice.provider.ruc`), queda congelado en cada comprobante al emitirse y va en el XML y en el RIDE. Con la transmisión a producción abierta (`SRI_ENABLED_ENVIRONMENTS` con `2`) es obligatorio: la aplicación no arranca sin él (`ProviderRucTest`). En pruebas sigue siendo opcional.
+**Cómo lo cumple la plataforma.** El RUC del proveedor sale de `EINVOICE_PROVIDER_RUC`, queda congelado en cada comprobante al emitirse y va en el XML y en el RIDE. Con la transmisión a producción abierta (`SRI_ENABLED_ENVIRONMENTS` con `2`) es obligatorio: la aplicación no arranca sin él (`test/unit/config/app-config.spec.ts`). En pruebas sigue siendo opcional.
 
 **Sistemas que facturan a través de la API.** El emisor es el cliente de la plataforma, y el RUC que va en su comprobante es el de esta plataforma, aunque la petición la haga otro sistema (por ejemplo, un SaaS clínico que integra la API). Si ese sistema pertenece a otro RUC y vende la facturación como parte de su servicio, podría quedar en la categoría (b): es una consulta para el asesor tributario, no una decisión de la plataforma.
 

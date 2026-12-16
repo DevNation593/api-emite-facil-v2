@@ -22,7 +22,7 @@ import { retryDelayMs } from './retry-policy.js';
 import type { WebhookRecorder } from './webhook-recorder.js';
 
 /*
- * Único punto de avance de un comprobante, como orchestration/DocumentPipeline.java: genera y firma, lo envía
+ * Único punto de avance de un comprobante: genera y firma, lo envía
  * a la recepción del SRI y consulta su autorización. Se puede llamar cuantas veces haga falta y desde varios
  * procesos a la vez.
  *
@@ -33,7 +33,7 @@ import type { WebhookRecorder } from './webhook-recorder.js';
  * Un evento puede llegar repetido. La consulta de autorización se reserva con el comprobante bloqueado
  * (`reserveQuery`): los avances que la encuentran en curso, o que llegan antes de que pase la espera desde el
  * último resultado, se descartan sin llamar al SRI ni gastar un intento. También los que llegan con los reintentos
- * agotados: el comprobante solo vuelve a avanzar con un reintento manual. Java no lo hace (docs/route-inventory.md).
+ * agotados: el comprobante solo vuelve a avanzar con un reintento manual (docs/route-inventory.md).
  */
 
 export const SENDING = 'SENDING';

@@ -46,7 +46,7 @@ it('ruta inexistente', async () => {
     errorCode: 'NOT_FOUND',
     correlationId: 'abc-123',
   });
-  // Como Spring: sin "type", los campos de ProblemDetail en orden alfabético y luego los propios.
+  // Sin "type", los campos del problema en orden alfabético y luego los propios.
   expect(Object.keys(res.body)).toEqual(['detail', 'instance', 'status', 'title', 'errorCode', 'correlationId']);
 });
 
@@ -167,7 +167,7 @@ it('POST sin cuerpo no es 415', async () => {
   expect(res.status).not.toBe(415);
 });
 
-it('validación con rutas de campo de Spring', async () => {
+it('validación con rutas de campo (lines[0].quantity)', async () => {
   const res = await authed
     .post('/api/v1/test/echo')
     .send({ name: '', lines: [{ quantity: 1 }, { quantity: -1 }] });
@@ -251,7 +251,7 @@ it.each([undefined, '[]', '"x"', '5'])('cuerpo %j que no es un objeto', async (b
   expect(res.body).toMatchObject({ status: 400, errorCode: 'MALFORMED_REQUEST' });
 });
 
-it('objeto donde va un texto es JSON no legible, como Jackson', async () => {
+it('objeto donde va un texto es JSON no legible', async () => {
   const res = await authed.post('/api/v1/test/echo').send({ name: { a: 1 }, lines: [] });
   expect(res.body).toMatchObject({
     status: 400,
@@ -267,12 +267,12 @@ it('array donde va un texto anidado es JSON no legible', async () => {
   expect(res.body).toMatchObject({ status: 400, errorCode: 'MALFORMED_REQUEST' });
 });
 
-it('número donde va un texto se convierte, como Jackson', async () => {
+it('número donde va un texto se convierte', async () => {
   const res = await authed.post('/api/v1/test/echo').send({ name: 5, lines: [] }).expect(201);
   expect(res.body.name).toBe('5');
 });
 
-it('@NotBlank con el recorte de Java: NBSP no cuenta como blanco', async () => {
+it('@NotBlank con strip(): NBSP no cuenta como blanco', async () => {
   await authed.post('/api/v1/test/echo').send({ name: String.fromCharCode(0xa0), lines: [] }).expect(201);
   const res = await authed
     .post('/api/v1/test/echo')
@@ -281,7 +281,7 @@ it('@NotBlank con el recorte de Java: NBSP no cuenta como blanco', async () => {
   expect(res.body.errors).toEqual([{ field: 'name', message: 'must not be blank' }]);
 });
 
-describe('OPTIONS, como Spring MVC', () => {
+describe('OPTIONS', () => {
   it('sobre una ruta existente da 200 con Allow y sin cuerpo', async () => {
     const res = await http.options('/api/v1/test/boom').set('Authorization', await testAuthHeader());
     expect(res.status).toBe(200);
@@ -304,13 +304,13 @@ describe('OPTIONS, como Spring MVC', () => {
     expect(res.body).toEqual(problem(404, { errorCode: 'NOT_FOUND' }));
   });
 
-  it('sin credenciales da 401: Java no tiene CORS que lo deje pasar', async () => {
+  it('sin credenciales da 401: no hay CORS que lo deje pasar', async () => {
     const res = await http.options('/api/v1/test/boom');
     expect(res.status).toBe(401);
   });
 });
 
-it('un 405 lleva en Allow los métodos declarados, sin HEAD y separados por ", ", como Spring', async () => {
+it('un 405 lleva en Allow los métodos declarados, sin HEAD y separados por ", "', async () => {
   const res = await authed.delete('/api/v1/test/boom');
   expect(res.status).toBe(405);
   expect(res.headers.allow).toBe('GET');

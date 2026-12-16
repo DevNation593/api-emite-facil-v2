@@ -1,6 +1,5 @@
 import { newWebhookSecret, signWebhook, webhookKey } from '../../../src/webhook/webhook-signer.js';
 
-// Traducción de webhook/WebhookSignerTest.java.
 it('signsAsTheStandardWebhooksConventionSays', () => {
   const key = webhookKey('whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw');
   expect(signWebhook(key, 'msg_p5jXN8AQM9LWM0D4loKWxJek', 1614265330, Buffer.from('{"test": 2432232314}'))).toBe(

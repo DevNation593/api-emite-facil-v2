@@ -8,7 +8,7 @@ import {
 import type { CreditNoteContent } from '../../../src/notes/credit-note-content.js';
 import type { DebitNoteContent } from '../../../src/notes/debit-note-content.js';
 
-// Traducción de los ayudantes de CreditNoteXmlBuilderTest y DebitNoteXmlBuilderTest.
+// Ayudantes de las pruebas del XML de las notas de crédito y de débito.
 
 export const ISSUE = '2026-10-19';
 

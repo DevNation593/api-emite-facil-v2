@@ -27,8 +27,7 @@ import {
 import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de orchestration/AuthorizationPipelineIT.java :
-// consulta de autorización al SRI (simulado) y cierre del comprobante.
+// Consulta de autorización al SRI (simulado) y cierre del comprobante.
 let stack: StackHandle;
 let sri: SriStub;
 let testApp: TestApp;
@@ -334,7 +333,7 @@ it('concurrentAuthorizationStoresOneArtifact', async () => {
 
   const results = await Promise.all(Array.from({ length: 5 }, () => advance()));
 
-  // En Java las cinco consultan; aquí consulta una y las demás se descartan mientras está en curso.
+  // Consulta una y las demás se descartan mientras está en curso.
   expect(results).toContain('AUTHORIZED');
   for (const result of results) expect(['AUTHORIZED', 'RECEIVED']).toContain(result);
   expect(await state()).toBe('AUTHORIZED');

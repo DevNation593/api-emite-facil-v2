@@ -5,8 +5,8 @@ import { type AuthorizedInvoice, DeliveryHarness } from '../../support/delivery-
 import { bearer, billingScenario, invoiceJson, issueInvoice, memberToken } from '../../support/scenario.js';
 import { startTestApp } from '../../support/test-app.js';
 
-// Traducción de delivery/DeliveryApiIT.java: consulta y reenvío de las entregas de un comprobante. El resto de las
-// respuestas las fija el sondeo de Java (java-probes.int.spec.ts).
+// Consulta y reenvío de las entregas de un comprobante. El resto de las
+// respuestas las fija test/golden/http/e5.json.
 let h: DeliveryHarness;
 let invoice: AuthorizedInvoice;
 
@@ -146,7 +146,7 @@ it('notAuthorizedDocumentCannotBeDelivered', async () => {
   expect((await h.db.query('SELECT 1 FROM deliveries WHERE document_id = $1', [reserved])).rowCount).toBe(0);
 });
 
-/** Inserta por SQL entregas pedidas por el usuario, como las que pudo dejar Java. */
+/** Inserta por SQL entregas pedidas por el usuario, como las de datos anteriores al tope. */
 const insertManual = (count: number) =>
   h.db.query(
     `INSERT INTO deliveries (tenant_id, document_id, channel, recipient, status, next_attempt_at, requested_by)
@@ -157,8 +157,8 @@ const insertManual = (count: number) =>
 
 const automaticCount = async () => (await invoice.rows()).filter((row) => row.requested_by === null).length;
 
-// El tope por comprobante es 10, contando la entrega automática. Diferencia deliberada con DeliveryApiIT de Java, que
-// admite 10 reenvíos antes de que exista la automática y acaba enviando 11 (docs/route-inventory.md).
+// El tope por comprobante es 10, contando la entrega automática: 10 reenvíos antes de que exista la automática
+// no acaban enviando 11 (docs/route-inventory.md).
 it('limitPerDocument: el tope reserva sitio para la entrega automática que falta', async () => {
   for (let i = 0; i < 9; i++) await request().expect(202);
 
@@ -201,7 +201,7 @@ it('sin correo del cliente no hay entrega automática que reservar', async () =>
   expect(await automaticCount()).toBe(0);
 });
 
-it('con el tope ya alcanzado por reenvíos (datos de Java) no se añade la entrega automática', async () => {
+it('con el tope ya alcanzado por reenvíos (datos anteriores) no se añade la entrega automática', async () => {
   await insertManual(10);
 
   expect(await invoice.process()).toBe(10);

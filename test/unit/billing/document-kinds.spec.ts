@@ -3,7 +3,7 @@ import type { FiscalDocumentRepository } from '../../../src/billing/fiscal-docum
 import { InvoiceKind } from '../../../src/billing/invoice-kind.js';
 import { DOCUMENT_TYPES } from '../../../src/xml/document-type.js';
 
-// Traducción de DocumentKindsTest: el registro encuentra cada tipo y no admite dos piezas para el mismo.
+// El registro encuentra cada tipo y no admite dos piezas para el mismo.
 const noRepository = null as unknown as FiscalDocumentRepository;
 
 describe('DocumentKinds', () => {

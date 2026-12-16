@@ -28,7 +28,7 @@ import {
   type Subscribed,
 } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhookDeliveryIT.java, más lo que añade el plan de E6: un nombre que pasa a resolver a una
+// Envío de avisos: entre otros casos, un nombre que pasa a resolver a una
 // dirección local no recibe conexión, el cuerpo es el del golden y ningún registro lleva la dirección.
 let h: WebhookHarness;
 let smtp: ScriptedSmtp;

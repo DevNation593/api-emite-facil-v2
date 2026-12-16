@@ -15,7 +15,7 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de SequenceApiIT.
+// Secuencial de un punto de emisión por la API.
 let stack: StackHandle;
 let testApp: TestApp;
 let pgc: pg.Client;

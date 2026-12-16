@@ -1,12 +1,12 @@
 /**
- * Contenido propio de cada tipo de comprobante como JSON (billing/JsonContentKind.java). El mapper de Java es
+ * Contenido propio de cada tipo de comprobante como JSON. El formato es
  * fijo: todo `BigDecimal`, también el anidado, se escribe como cadena JSON con `toString()` para que vuelva con
  * la misma escala; las propiedades salen en el orden del record y los `null` se escriben; al leer, una
  * propiedad desconocida falla (un campo renombrado no se carga como nulo en silencio) y una que falta queda
  * `null`. Un solo códec dirigido por la forma del record sirve a los tres tipos.
  */
 import { BigDecimal } from '../common/big-decimal.js';
-import { jacksonUuid } from '../common/java-uuid.js';
+import { parseStrictUuid } from '../common/uuid-text.js';
 
 export type ContentType = 'string' | 'integer' | 'uuid' | 'decimal' | ListType;
 
@@ -16,7 +16,7 @@ export interface ListType {
   readonly shape: ContentShape;
 }
 
-/** Propiedades del record en el orden en que Java declara sus componentes. */
+/** Propiedades del contenido en su orden fijo. */
 export type ContentShape = readonly (readonly [
   name: string,
   type: ContentType,
@@ -48,7 +48,7 @@ const SHORT_ESCAPES: Record<string, string> = {
   '\t': '\\t',
 };
 
-/** Como el generador de Jackson: solo escapa comillas, barra invertida y controles (hex en mayúsculas). */
+/** Solo escapa comillas, barra invertida y controles (hex en mayúsculas). */
 export function quote(text: string): string {
   let out = '"';
   for (let i = 0; i < text.length; i++) {
@@ -131,7 +131,7 @@ function readValue(value: unknown, type: ContentType, name: string): unknown {
         throw new Error(`${name} debe ser un entero`);
       return value;
     case 'uuid': {
-      const uuid = typeof value === 'string' ? jacksonUuid(value) : null;
+      const uuid = typeof value === 'string' ? parseStrictUuid(value) : null;
       if (uuid === null) throw new Error(`${name} no es un UUID válido`);
       return uuid;
     }

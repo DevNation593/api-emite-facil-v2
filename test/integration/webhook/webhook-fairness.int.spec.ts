@@ -4,7 +4,7 @@ import { bearer, type BillingScenario } from '../../support/scenario.js';
 import { reply } from '../../support/webhook-receiver-stub.js';
 import { WebhookHarness } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhookFairnessIT.java: los avisos de una empresa no acaparan el envío, como mucho dos a la
+// Los avisos de una empresa no acaparan el envío, como mucho dos a la
 // vez por empresa.
 let h: WebhookHarness;
 let s: BillingScenario;

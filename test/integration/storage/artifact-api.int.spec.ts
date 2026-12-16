@@ -17,8 +17,8 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de storage/ArtifactStoreIT.java (la descarga; el almacén, en artifact-store.int.spec.ts). Las
-// cabeceras y las peticiones condicionales las fija además el sondeo de Java (java-probes.int.spec.ts).
+// Descarga de artefactos (el almacén, en artifact-store.int.spec.ts). Las cabeceras y las peticiones
+// condicionales las fija además test/golden/http/e5.json.
 const XML = Buffer.from('<factura id="comprobante">ñ</factura>', 'utf8');
 
 let stack: StackHandle;

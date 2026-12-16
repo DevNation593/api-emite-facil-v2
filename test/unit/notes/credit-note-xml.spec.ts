@@ -8,7 +8,7 @@ import type { DocumentEnvelope } from '../../../src/billing/document-envelope.js
 import type { CreditNoteContent } from '../../../src/notes/credit-note-content.js';
 import { accessKeyOf, creditContent, creditEnvelope } from './note-fixtures.js';
 
-// Traducción de CreditNoteXmlBuilderTest: formato de nota de crédito versión 1.1.0 (XSD NotaCredito_V1.1.0).
+// Formato de nota de crédito versión 1.1.0 (XSD NotaCredito_V1.1.0).
 const validator = new XsdValidator();
 const ACCESS_KEY_NOTE = accessKeyOf('04');
 const xml = (envelope: DocumentEnvelope, content: CreditNoteContent) =>

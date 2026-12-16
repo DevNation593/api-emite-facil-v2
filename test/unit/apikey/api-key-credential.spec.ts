@@ -44,10 +44,10 @@ describe('api-key-credential', () => {
     });
   });
 
-  it('parse recorta espacios alrededor, como trim() de Java', () => {
+  it('parse recorta los caracteres hasta U+0020 alrededor', () => {
     const g = generateApiKey();
     expect(parseApiKey('  ' + g.value + '\n')).not.toBeNull();
-    // trim() de Java solo quita hasta U+0020: un espacio de no ruptura no se recorta.
+    // Solo se quita hasta U+0020: un espacio de no ruptura no se recorta.
     expect(parseApiKey(' ' + g.value)).toBeNull();
   });
 

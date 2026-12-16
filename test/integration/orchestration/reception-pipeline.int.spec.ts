@@ -20,7 +20,7 @@ import { errorMsg, msg, notFound, emptyAuthorizationResponse, processing, receiv
 import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de orchestration/ReceptionPipelineIT.java: envío a la recepción del SRI (simulado) y conciliación
+// Envío a la recepción del SRI (simulado) y conciliación
 // de los envíos de resultado incierto.
 let stack: StackHandle;
 let sri: SriStub;

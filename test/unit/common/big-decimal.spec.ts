@@ -2,7 +2,7 @@ import { BigDecimal } from '../../../src/common/big-decimal.js';
 
 const bd = (text: string) => BigDecimal.of(text);
 
-describe('BigDecimal, como java.math.BigDecimal', () => {
+describe('BigDecimal', () => {
   it('of conserva la escala escrita, como new BigDecimal(String)', () => {
     expect(bd('2.50').toString()).toBe('2.50');
     expect(bd('2.50').scale).toBe(2);
@@ -34,7 +34,7 @@ describe('BigDecimal, como java.math.BigDecimal', () => {
     expect(bd('100').stripTrailingZeros().toString()).toBe('100');
   });
 
-  it('las operaciones fijan la escala como Java', () => {
+  it('las operaciones fijan la escala', () => {
     expect(bd('1.5').multiply(bd('9.333333')).toString()).toBe('13.9999995');
     expect(bd('13.9999995').setScale(2).toString()).toBe('14.00');
     expect(bd('1.00').multiply(bd('1')).divide(bd('3'), 2).toString()).toBe('0.33');
@@ -80,7 +80,7 @@ describe('BigDecimal, como java.math.BigDecimal', () => {
     expect(value.toString()).toBe('1.50');
   });
 
-  it('toString es el de Java hasta la escala 12, con exponente si el exponente ajustado baja de -6', () => {
+  it('toString es plano hasta la escala 12, con exponente si el exponente ajustado baja de -6', () => {
     expect(bd('0.000001').toString()).toBe('0.000001');
     expect(bd('0.0000001').toString()).toBe('1E-7');
     expect(bd('0.00000010').toString()).toBe('1.0E-7');

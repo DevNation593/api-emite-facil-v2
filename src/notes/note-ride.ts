@@ -1,7 +1,7 @@
 import { documentNumber, type DocumentEnvelope, requireModified, requireTotals } from '../billing/document-envelope.js';
 import type { RideEnvelope } from '../billing/ride-envelope.js';
 import { BigDecimal } from '../common/big-decimal.js';
-import { localDateText } from '../common/java-time.js';
+import { localDateText } from '../common/date-time.js';
 import { linesTable, requireAuthorization } from '../delivery/invoice-ride.js';
 import { type PdfTable, renderDocument } from '../delivery/pdf-table.js';
 import * as layout from '../delivery/ride-layout.js';
@@ -9,8 +9,7 @@ import type { CreditNoteContent } from './credit-note-content.js';
 import type { DebitNoteContent } from './debit-note-content.js';
 
 /*
- * RIDE de las notas autorizadas, como notes/CreditNoteRide.java, notes/DebitNoteRide.java y
- * notes/NoteRideSupport.java: la cabecera común, la factura que se modifica y el detalle y el pie de cada nota.
+ * RIDE de las notas autorizadas: la cabecera común, la factura que se modifica y el detalle y el pie de cada nota.
  */
 
 export function buildCreditNoteRide(ride: RideEnvelope, content: CreditNoteContent): Promise<Buffer> {

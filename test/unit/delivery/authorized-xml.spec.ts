@@ -1,7 +1,6 @@
 import { buildAuthorizedXml } from '../../../src/delivery/authorized-xml.js';
 import { parseSigned } from '../../../src/signature/xades-profile.js';
 
-// Traducción de delivery/AuthorizedXmlBuilderTest.java.
 const KEY = '1210202601179001234500110010010000000011234567813';
 const AUTHORIZED_AT = '2026-10-12T14:30:00.000000';
 const SIGNED =

@@ -1,6 +1,6 @@
 import { negotiateJson, UNPARSEABLE_ACCEPT } from '../../../src/common/json-response.interceptor.js';
 
-// Tipo de una respuesta JSON según Accept, como Jackson en Spring MVC (application/json y application/*+json).
+// Tipo de una respuesta JSON según Accept (application/json y application/*+json).
 it.each([
   [undefined, 'application/json'],
   ['', 'application/json'],
@@ -12,7 +12,7 @@ it.each([
   ['application/json;q=0.5, application/problem+json', 'application/problem+json'],
   ['application/xml', null],
   ['text/plain, application/json;q=0', null],
-  // El tipo aceptado es más concreto que el producible: Spring responde con él y sus parámetros, sin la calidad.
+  // El tipo aceptado es más concreto que el producible: se responde con él y sus parámetros, sin la calidad.
   ['application/json;charset=UTF-8', 'application/json;charset=UTF-8'],
   ['Application/JSON; charset=UTF-8; q=0.9', 'application/json;charset=UTF-8'],
   ['application/problem+json;v=2', 'application/problem+json;v=2'],

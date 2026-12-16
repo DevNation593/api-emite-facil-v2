@@ -5,7 +5,7 @@ import { delivered, requestHead, type SendResult, WebhookSender } from '../../..
 import { type ParsedWebhookUrl, WebhookUrlPolicy } from '../../../src/webhook/webhook-url-policy.js';
 import { localhostTls } from '../../support/test-certificates.js';
 
-// Traducción de webhook/WebhookSenderTest.java, más los casos del Review Focus de E6.
+// Envío de un aviso por HTTP.
 const LOCAL = '127.0.0.1';
 const HEADERS: ReadonlyArray<[string, string]> = [
   ['content-type', 'application/json'],
@@ -107,7 +107,7 @@ it('postsTheBodyAndHeadersAsGiven', async () => {
   expect(request.headers['content-length']).toBe(String(BODY.length));
 });
 
-it('la petición sale byte a byte como la escribe Java', async () => {
+it('la petición sale byte a byte como se espera', async () => {
   let written = Buffer.alloc(0);
   const { port } = await rawServer((socket) => {
     socket.on('data', (chunk: Buffer) => {
@@ -148,7 +148,7 @@ it.each([
   ['https://receptor.example:80/x', 80, 'POST /x HTTP/1.1\r\nHost: receptor.example:80\r\n'],
   ['HTTPS://Receptor.Example:8443?a=1', 8443, 'POST /?a=1 HTTP/1.1\r\nHost: Receptor.Example:8443\r\n'],
   ['https://[2606:4700::1111]/aviso', 443, 'POST /aviso HTTP/1.1\r\nHost: [2606:4700::1111]\r\n'],
-])('la cabecera de %s empieza como la de Java', (text, port, start) => {
+])('la cabecera de %s empieza como se espera', (text, port, start) => {
   expect(requestHead(url(text), port, [], 0).startsWith(start)).toBe(true);
 });
 
@@ -267,7 +267,7 @@ it('anEndlessAnswerIsNotRead', async () => {
   expect(delivered(withStatus)).toBe(true);
 });
 
-it('una línea de estado de 10 000 bytes sin salto se corta en 512, como Java', async () => {
+it('una línea de estado de 10 000 bytes sin salto se corta en 512', async () => {
   const { port: valid } = await rawServer((socket) => {
     socket.write(`HTTP/1.1 200 ${'x'.repeat(10_000)}`);
   });
@@ -275,7 +275,7 @@ it('una línea de estado de 10 000 bytes sin salto se corta en 512, como Java', 
     socket.write(`HTTP/1.1 2000${'x'.repeat(10_000)}`);
   });
 
-  // Java lee 512 caracteres y compara lo leído: si empieza como una línea de estado, vale; el resto no se lee.
+  // Se leen 512 caracteres y se compara lo leído: si empieza como una línea de estado, vale; el resto no se lee.
   const startedValid = await timed(sender.send(url(`http://127.0.0.1:${valid}/x`), LOCAL, HEADERS, BODY));
   const notHttp = await timed(sender.send(url(`http://127.0.0.1:${garbage}/x`), LOCAL, HEADERS, BODY));
 
@@ -313,6 +313,66 @@ it.each([
   });
   const result = await sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY);
   expect(result.status).toBe(code);
+});
+
+it('una respuesta informativa se descarta y cuenta la definitiva', async () => {
+  // Las dos respuestas en una misma escritura, y también en escrituras separadas.
+  const { port: together } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 103 Early Hints\r\nLink: </estilo.css>; rel=preload\r\n\r\nHTTP/1.1 200 OK\r\n\r\n');
+  });
+  const { port: apart } = await rawServer((socket) => {
+    socket.write('HTTP/1.1 100 Continue\r\n\r\n');
+    setTimeout(() => socket.write('HTTP/1.1 102 Processing\r\nX: 1\r\n\r\n'), 50);
+    setTimeout(() => socket.end('HTTP/1.1 500 Error\r\n\r\n'), 100);
+  });
+
+  expect(await sender.send(url(`http://127.0.0.1:${together}/x`), LOCAL, HEADERS, BODY)).toEqual({
+    status: 200,
+    error: null,
+  });
+  expect(await sender.send(url(`http://127.0.0.1:${apart}/x`), LOCAL, HEADERS, BODY)).toEqual({
+    status: 500,
+    error: null,
+  });
+});
+
+it('sin respuesta definitiva tras una informativa no hay respuesta', async () => {
+  const { port: onlyInformational } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 103 Early Hints\r\n\r\n');
+  });
+  const { port: cutHeaders } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 103 Early Hints\r\nLink: </a>');
+  });
+
+  for (const port of [onlyInformational, cutHeaders]) {
+    const { result, ms } = await timed(sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY));
+    expect(result).toEqual({ status: 0, error: 'El receptor respondió algo que no es HTTP' });
+    expect(ms).toBeLessThan(1_000);
+  }
+});
+
+it('las respuestas informativas sin fin se dejan de leer en el tope', async () => {
+  const { port } = await rawServer((socket) => {
+    const pump = (): void => {
+      while (!socket.destroyed && socket.write('HTTP/1.1 103 Early Hints\r\nLink: </a>\r\n\r\n'));
+      if (!socket.destroyed) socket.once('drain', pump);
+    };
+    pump();
+  });
+
+  const { result, ms } = await timed(sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY));
+
+  expect(result).toEqual({ status: 0, error: 'El receptor respondió algo que no es HTTP' });
+  expect(ms).toBeLessThan(1_000);
+});
+
+it('un 101 no es informativo: es la respuesta y no se entrega', async () => {
+  const { port } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\n\r\n');
+  });
+  const result = await sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY);
+  expect(result).toEqual({ status: 101, error: null });
+  expect(delivered(result)).toBe(false);
 });
 
 it('aDroppedConnectionOrAClosedPortIsReportedNotThrown', async () => {

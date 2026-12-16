@@ -3,7 +3,7 @@ import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 /*
  * Lee un PDF con pdfjs y devuelve lo que se ve: los tramos de texto con su posición, letra y color, los rectángulos
  * de color y las rayas. Las coordenadas son las del PDF (origen abajo a la izquierda). Sirve para comparar el RIDE
- * de NestJS con el de Java aunque sus flujos de contenido se escriban de otra forma.
+ * con el de referencia aunque sus flujos de contenido se escriban de otra forma.
  */
 
 export interface PdfText {
@@ -238,7 +238,7 @@ export async function inspectPdf(pdf: Buffer): Promise<{ title: string | null; p
   }
 }
 
-/** Todo el texto en orden de lectura, con los espacios normalizados, como el `text` de RidePdfBuilderTest. */
+/** Todo el texto en orden de lectura, con los espacios normalizados. */
 export async function pdfText(pdf: Buffer): Promise<string> {
   const { pages } = await inspectPdf(pdf);
   return pages

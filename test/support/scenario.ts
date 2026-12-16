@@ -7,7 +7,7 @@ import { TEST_P12_PASSWORD, testP12, type TestP12 } from './test-certificates.js
 import { registerAndLogin } from './test-app.js';
 
 /*
- * Ayudantes de las pruebas de E2, como los de AbstractIntegrationTest y TestData de Java: crean por
+ * Ayudantes de las pruebas de integración: crean por
  * la API lo que cada prueba necesita y siembran por SQL lo que la API no ofrece (miembros con rol).
  */
 
@@ -41,7 +41,7 @@ export async function newOwner(http: Http): Promise<{ token: string; userId: str
   return { token: user.accessToken, userId: user.userId, tenant: (res.body as { id: string }).id };
 }
 
-/** Una persona nueva con ese rol en la empresa (memberToken de Java). */
+/** Una persona nueva con ese rol en la empresa. */
 export async function memberToken(http: Http, db: pg.Client, tenant: string, role: string): Promise<string> {
   const user = await registerAndLogin(http);
   await db.query('INSERT INTO memberships (user_id, tenant_id, role) VALUES ($1, $2, $3)', [
@@ -79,7 +79,7 @@ export function createEmissionPoint(http: Http, token: string, establishment: st
   );
 }
 
-/** Lo que dos respuestas 404 deben tener igual (assertSameProblem de TenantIsolationIT). */
+/** Lo que dos respuestas 404 deben tener igual (aislamiento entre empresas). */
 export function sameProblem(first: Record<string, unknown>, second: Record<string, unknown>): void {
   for (const field of ['errorCode', 'detail', 'title', 'status']) {
     if (first[field] !== second[field]) {
@@ -123,7 +123,7 @@ export function createProduct(
 }
 
 /**
- * Empresa lista para facturar (BillingScenario de Java): emisor con establecimiento 001 y punto de
+ * Empresa lista para facturar: emisor con establecimiento 001 y punto de
  * emisión 001, un cliente con cédula y un producto de 10.00 con IVA del 15 % (código 4).
  */
 export interface BillingScenario {
@@ -137,7 +137,7 @@ export interface BillingScenario {
   product: string;
 }
 
-/** newBillingScenario de AbstractIntegrationTest: todo se crea por la API. */
+/** Empresa lista para facturar: todo se crea por la API. */
 export async function billingScenario(http: Http, _db: pg.Client): Promise<BillingScenario> {
   const { token: owner, tenant } = await newOwner(http);
   const ruc = randomRuc();
@@ -262,7 +262,7 @@ export async function issueCreditNote(
   return (res.body as { id: string }).id;
 }
 
-/** Los dos motivos de DebitNoteApiIT.REASONS: 10.00 al 15 % y 5.00 al 0 %, 15.00 más IVA 1.50. */
+/** Los dos motivos de las pruebas de nota de débito: 10.00 al 15 % y 5.00 al 0 %, 15.00 más IVA 1.50. */
 export const DEBIT_REASONS: Array<Record<string, unknown>> = [
   { reason: 'Intereses por mora', value: '10.00', ivaRateCode: '4' },
   { reason: 'Gastos de cobranza', value: '5.00', ivaRateCode: '0' },
@@ -271,7 +271,7 @@ export const DEBIT_REASONS: Array<Record<string, unknown>> = [
 /** Un pago (forma 20) por 16.50, el total de DEBIT_REASONS. */
 export const DEBIT_PAYMENT_16_50: Array<Record<string, unknown>> = [{ methodCode: '20', amount: '16.50' }];
 
-/** Cuerpo de POST /debit-notes sobre una factura de la plataforma (body de DebitNoteApiIT). */
+/** Cuerpo de POST /debit-notes sobre una factura de la plataforma. */
 export function debitNoteJson(
   s: BillingScenario,
   invoiceId: string,
@@ -307,7 +307,7 @@ export async function issueDebitNote(
   return (res.body as { id: string }).id;
 }
 
-/** Carga por la API un certificado de prueba del emisor (uploadCertificate de AbstractIntegrationTest). */
+/** Carga por la API un certificado de prueba del emisor. */
 export async function uploadTestCertificate(
   http: Http,
   token: string,

@@ -5,7 +5,7 @@ import type { OutboxRelay } from '../../../src/orchestration/outbox-relay.js';
 import { WorkerSchedule } from '../../../src/orchestration/worker-schedule.js';
 import type { DueWebhookScheduler } from '../../../src/webhook/due-webhook-scheduler.js';
 
-// De orchestration/WorkerScheduleTest.java.
+// Latido del worker.
 function parts() {
   const calls: string[] = [];
   const due = { enqueueDue: async () => calls.push('comprobantes') } as unknown as DueDocumentScheduler;

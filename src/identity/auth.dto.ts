@@ -1,4 +1,4 @@
-import { JsonString, Email, NotBlank, NotNull, Size } from '../common/bean-validation.js';
+import { JsonString, Email, NotBlank, NotNull, Size } from '../common/constraints.js';
 
 /** Límite generoso: las reglas de la contraseña las aplica el servicio, con un mensaje claro. */
 const MAX_PASSWORD = 1024;

@@ -23,7 +23,7 @@ import { DueDeliveryScheduler } from './due-delivery-scheduler.js';
 import { SmtpDeliveryMailer } from './smtp-delivery-mailer.js';
 
 /**
- * Archivo y entrega de los comprobantes autorizados. Existe también sin worker, como los @Service de Java: lo que
+ * Archivo y entrega de los comprobantes autorizados. Existe también sin worker: lo que
  * lo pone en marcha (el consumidor y el latido) está en WorkerModule.
  */
 @Module({

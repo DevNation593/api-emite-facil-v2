@@ -5,7 +5,7 @@ const { cases } = JSON.parse(readFileSync(new URL('./api-key.json', import.meta.
   cases: Array<{ value: string; publicId: string; secretHash: string }>;
 };
 
-describe('API keys generadas por Java', () => {
+describe('API keys de referencia', () => {
   it('hay casos', () => {
     expect(cases.length).toBeGreaterThan(0);
   });

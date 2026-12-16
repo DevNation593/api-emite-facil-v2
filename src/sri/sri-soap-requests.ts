@@ -1,7 +1,6 @@
 /*
  * Peticiones SOAP 1.1 a los servicios off-line del SRI, según sus WSDL (cotejados el 2026-10-11):
- * document/literal, elementos hijos sin espacio de nombres y soapAction vacío. Byte a byte como
- * sri/SriSoapRequests.java.
+ * document/literal, elementos hijos sin espacio de nombres y soapAction vacío.
  */
 
 export const RECEPTION_NS = 'http://ec.gob.sri.ws.recepcion';
@@ -13,7 +12,7 @@ const OPEN =
   '<?xml version="1.0" encoding="UTF-8"?>' +
   '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ec="';
 
-/** La clave no tiene 49 dígitos ASCII (el IllegalArgumentException de Java). */
+/** La clave no tiene 49 dígitos ASCII. */
 export class InvalidAccessKeyError extends Error {
   constructor() {
     super('La clave de acceso debe tener 49 dígitos');

@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { inspectPkcs12 } from '../../src/certificate/pkcs12-inspector.js';
-import { serializeLikeJdk } from '../../src/signature/jdk-serializer.js';
+import { serializeSignedXml } from '../../src/signature/xml-serializer.js';
 import { parseSigned } from '../../src/signature/xades-profile.js';
 import { XadesBesSigner } from '../../src/signature/xades-signer.js';
 
-// Firmas XAdES-BES de XadesBesSigner de Java (tools/golden-generator, familia xades). Con el mismo .p12, la
-// misma hora y los mismos números aleatorios, la firma de Node debe salir byte a byte igual: RSA-SHA1 con
+// Firmas XAdES-BES de referencia. Con el mismo .p12, la
+// misma hora y los mismos números aleatorios, la firma debe salir byte a byte igual: RSA-SHA1 con
 // PKCS#1 v1.5 es determinista.
 interface Meta {
   signingTime: string;
@@ -43,7 +43,7 @@ it('el golden cubre facturas, notas, caracteres especiales y una factura grande'
   );
 });
 
-it.each(cases)('%s: la firma sale byte a byte como la de Java', async (name) => {
+it.each(cases)('%s: la firma sale byte a byte como la de referencia', async (name) => {
   const meta = JSON.parse(read(`${name}/meta.json`).toString('utf8')) as Meta;
   expect(meta.numbers).toHaveLength(8);
   const signingTime = new Date(meta.signingTime);
@@ -58,10 +58,10 @@ it.each(cases)('%s: la firma sale byte a byte como la de Java', async (name) => 
 });
 
 it('el XML de borde se reescribe como el Transformer de XadesBesSigner.serialize', () => {
-  const input = read('serializacion-jdk/input.xml');
-  const expected = read('serializacion-jdk/output.xml');
+  const input = read('serializacion-xml/input.xml');
+  const expected = read('serializacion-xml/output.xml');
 
-  const output = serializeLikeJdk(parseSigned(input));
+  const output = serializeSignedXml(parseSigned(input));
 
   expect(output.toString('utf8')).toBe(expected.toString('utf8'));
   expect(output.equals(expected)).toBe(true);

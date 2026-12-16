@@ -12,7 +12,7 @@
 --
 -- Después, la aplicación arranca con:
 --   DATABASE_URL=postgresql://einvoice_app:<app_password>@<host>:5432/einvoice
---   SPRING_FLYWAY_USER=einvoice_migrator      SPRING_FLYWAY_PASSWORD=<migrator_password>
+--   MIGRATE_DB_USER=einvoice_migrator      MIGRATE_DB_PASSWORD=<migrator_password>
 --
 -- En desarrollo local no hace falta: un solo usuario migra y opera.
 

@@ -2,8 +2,8 @@ import { type Transaction, sql } from 'kysely';
 import type { DB } from '../database/schema.js';
 
 /**
- * Deja un evento por publicar en la misma transacción que el cambio de negocio
- * (billing/OutboxWriter.java). El payload lleva solo identificadores: nunca XML, certificados ni
+ * Deja un evento por publicar en la misma transacción que el cambio de negocio.
+ * El payload lleva solo identificadores: nunca XML, certificados ni
  * datos del cliente.
  */
 export class OutboxWriter {

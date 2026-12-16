@@ -1,27 +1,24 @@
 # AGENTS.md — API de facturación electrónica (api-emite-facil-v2)
 
-API y worker del SaaS de facturación electrónica para Ecuador, portados 1:1 desde Java/Spring Boot a Node 24, TypeScript 6 y NestJS 12 (ESM), con Kysely, PostgreSQL, RabbitMQ (`amqplib`), Redis (`ioredis`) y almacenamiento S3/MinIO. Emite la factura (código SRI `01`) y las notas de crédito y débito: calcula y numera, genera el XML, lo valida contra el XSD, lo firma en XAdES-BES, lo transmite al SRI (recepción y autorización), archiva XML y RIDE y los entrega por correo. La aplicación web vive en [client-factura-facil](https://github.com/DevNation593/client-factura-facil).
+API y worker del SaaS de facturación electrónica para Ecuador, en Node 24, TypeScript 6 y NestJS 12 (ESM), con Kysely, PostgreSQL, RabbitMQ (`amqplib`), Redis (`ioredis`); los artefactos (XML y RIDE) se guardan en PostgreSQL. Emite la factura (código SRI `01`) y las notas de crédito y débito: calcula y numera, genera el XML, lo valida contra el XSD, lo firma en XAdES-BES, lo transmite al SRI (recepción y autorización), archiva XML y RIDE y los entrega por correo. La aplicación web vive en [client-factura-facil](https://github.com/DevNation593/client-factura-facil).
 
-**Comportamiento de referencia:** hasta el corte, el comportamiento correcto es el del repo Java (`backend-emite-facil`). Ante cualquier duda manda el código Java; las pruebas golden en `test/golden/` se generan a partir de él.
+**Comportamiento de referencia:** el contrato `contracts/openapi.yaml` y los casos versionados en `test/golden/` fijan el comportamiento observable (respuestas, XML, firma, RIDE, cálculos). Un cambio que altere un caso golden es un cambio de comportamiento y se justifica en el pull request.
 
 ## Contexto que hay que leer
 
-- `docs/superpowers/specs/2026-10-29-api-nestjs-design.md`: diseño de la migración (arquitectura, errores, pruebas).
-- `docs/superpowers/plans/`: planes por etapa.
-- `README.md`, `docs/DEVELOPMENT.md`, `docs/10-security.md`, `docs/05-electronic-document-flow.md`, `docs/09-error-handling.md` y `docs/11-api-specification.md`: se copian y adaptan del repo Java a medida que avanzan las etapas.
-- `contracts/openapi.yaml`: el contrato HTTP; se copia sin cambios.
+- `README.md`, `docs/DEVELOPMENT.md`, `docs/03-software-architecture.md`, `docs/10-security.md`, `docs/05-electronic-document-flow.md`, `docs/09-error-handling.md` y `docs/11-api-specification.md`.
+- `docs/route-inventory.md`: rutas de la API frente al contrato y diferencias conocidas.
+- `contracts/openapi.yaml`: el contrato HTTP.
 
 ## Estructura
 
 - `src/<módulo>/`: código NestJS por módulo (`tenancy`, `identity`, `apikey`, `taxpayer`, `catalog`, `sequence`, `billing`, `notes`, `xml`, `signature`, `certificate`, `sri`, `orchestration`, `storage`, `delivery`, `webhook`, `compliance`, `observability` y `common`).
 - `src/main.ts`: arranque (API o API+worker); `src/bootstrap.ts` expone `createApp`, que crea la app sin escuchar.
-- `db/migration/`: migraciones `V1`…`V19` copiadas de Java sin cambios; lo nuevo como `V20+`. Una migración publicada no se edita: se añade otra.
+- `db/migration/`: migraciones Flyway `V1`, `V2`…; lo nuevo va como la siguiente versión. Una migración publicada no se edita: se añade otra.
 - `resources/xsd/`: XSD y XML de ejemplo del SRI, resueltos sin red.
 - `contracts/openapi.yaml`: contrato de la API.
-- `test/unit/`, `test/integration/` (Testcontainers), `test/golden/` (casos generados con Java).
-- `tools/golden-generator/`: programa Java que produce `test/golden/` a partir del código Java.
-- `e2e/`: pruebas con navegador del recorrido completo contra un SRI simulado.
-- `infra/`, `docs/`, `scripts/`: copiados y adaptados a Node.
+- `test/unit/`, `test/integration/` (Testcontainers), `test/golden/` (casos de referencia versionados).
+- `infra/`, `docs/`, `scripts/`: infraestructura local, documentación y utilidades.
 
 ## Comandos
 

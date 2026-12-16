@@ -4,8 +4,8 @@ import { REDELIVERY_LEASE_MS } from '../config/app-config.js';
 import type { DB } from '../database/schema.js';
 
 /*
- * Devuelve a la cola de entrega los comprobantes con una entrega cuyo siguiente intento ya venció, como
- * delivery/DueDeliveryScheduler.java: reintentos de correo y envíos que se quedaron sin resultado.
+ * Devuelve a la cola de entrega los comprobantes con una entrega cuyo siguiente intento ya venció:
+ * reintentos de correo y envíos que se quedaron sin resultado.
  */
 
 export const DELIVERY_DUE = 'DELIVERY_DUE';

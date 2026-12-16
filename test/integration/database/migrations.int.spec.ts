@@ -75,16 +75,16 @@ describe('migraciones con Flyway', () => {
     expect(await db.selectFrom('tenants').select('id').execute()).toEqual([]);
   });
 
-  it('migrate.sh sin credenciales en la URL usa SPRING_FLYWAY_USER y SPRING_FLYWAY_PASSWORD', async () => {
+  it('migrate.sh sin credenciales en la URL usa MIGRATE_DB_USER y MIGRATE_DB_PASSWORD', async () => {
     const pgc = await startPostgres();
     cleanups.push(() => pgc.stop());
     const bare = pgc.internalUrl.replace(/\/\/[^@]*@/, '//');
     const run = await runFlyway(bare, pgc.network, 'migrate', {
-      SPRING_FLYWAY_USER: 'test',
-      SPRING_FLYWAY_PASSWORD: 'test',
+      MIGRATE_DB_USER: 'test',
+      MIGRATE_DB_PASSWORD: 'test',
     });
     expect(run.exitCode, run.output).toBe(0);
-    expect(run.output).not.toContain('SPRING_FLYWAY_PASSWORD');
+    expect(run.output).not.toContain('MIGRATE_DB_PASSWORD');
   });
 
   it.each(['a,b', '', '%20', 'a%2Cb'])(

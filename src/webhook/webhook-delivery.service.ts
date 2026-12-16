@@ -12,7 +12,7 @@ import { webhookSecretContext } from './webhook-subscription.service.js';
 import { type ParsedWebhookUrl, WebhookUrlException, type WebhookUrlPolicy } from './webhook-url-policy.js';
 
 /*
- * Envía los avisos pendientes de un comprobante, como webhook/WebhookDeliveryService.java. Cada aviso se reserva antes
+ * Envía los avisos pendientes de un comprobante. Cada aviso se reserva antes
  * de enviarse, de modo que dos procesos no envían el mismo, y el envío se hace fuera de toda transacción. Si el
  * proceso muere después de que el receptor lo aceptó y antes de anotarlo, el aviso se repite al vencer el plazo de
  * envío, con el mismo identificador: entrega al menos una vez.

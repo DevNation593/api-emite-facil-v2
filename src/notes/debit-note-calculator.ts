@@ -4,7 +4,7 @@ import { groupTaxes, InvalidLineError, type TaxTotal } from '../billing/invoice-
 import { money, percentage } from '../billing/tax-math.js';
 
 /*
- * Cálculo de una nota de débito (DebitNoteCalculator.java). Redondea como la factura (dos decimales,
+ * Cálculo de una nota de débito. Redondea como la factura (dos decimales,
  * mitad hacia arriba): el IVA de cada tarifa se calcula sobre la suma de los valores de esa tarifa, no
  * sumando el de cada motivo.
  */

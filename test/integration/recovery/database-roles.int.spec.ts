@@ -4,9 +4,9 @@ import pg from 'pg';
 import { runFlyway, startPostgres, type PostgresHandle } from '../../support/containers.js';
 
 /*
- * Traducción de recovery/DatabaseRolesIT.java: con infra/postgres/roles.sql, quien migra es dueño de las tablas y
+ * Con infra/postgres/roles.sql, quien migra es dueño de las tablas y
  * la aplicación opera con un usuario que solo lee y escribe filas: no puede retirar las defensas de la base. Las
- * órdenes corren dentro del contenedor de PostgreSQL, como en Java.
+ * órdenes corren dentro del contenedor de PostgreSQL.
  */
 const MIGRATOR_PASSWORD = 'clave-del-migrador-de-prueba';
 const APP_PASSWORD = 'clave-de-la-aplicacion-de-prueba';

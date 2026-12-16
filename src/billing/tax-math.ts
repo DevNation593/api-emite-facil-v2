@@ -2,7 +2,7 @@ import { BigDecimal } from '../common/big-decimal.js';
 
 /*
  * Redondeo de importes común a los comprobantes: dos decimales, mitad hacia arriba (ficha técnica
- * v2.34, 9.17). Lo usan la factura y la nota de débito para calcular igual (TaxMath.java).
+ * v2.34, 9.17). Lo usan la factura y la nota de débito para calcular igual.
  */
 
 /** Redondea a centavos, mitad hacia arriba. */

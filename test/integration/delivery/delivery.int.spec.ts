@@ -11,7 +11,7 @@ import { type AuthorizedInvoice, DeliveryHarness, SENDER } from '../../support/d
 import { invoiceJson, issueInvoice, newOwner } from '../../support/scenario.js';
 import { SmtpReply } from '../../support/scripted-smtp.js';
 
-// Traducción de delivery/DeliveryIT.java: entrega por correo del comprobante autorizado, contra un SMTP simulado.
+// Entrega por correo del comprobante autorizado, contra un SMTP simulado.
 let h: DeliveryHarness;
 let invoice: AuthorizedInvoice;
 
@@ -129,7 +129,7 @@ it('emailDisabledArchivesWithoutCreatingDeliveries', async () => {
 
 it('enabledWithoutAMailerFailsAtStartup', () => {
   // Sin remitente real, cada envío fallaría en silencio: mejor no arrancar.
-  expect(() => service(true, null)).toThrow('einvoice.delivery.email.enabled');
+  expect(() => service(true, null)).toThrow('DELIVERY_EMAIL_ENABLED');
 });
 
 it('unauthorizedDocumentIsNeitherArchivedNorEmailed', async () => {

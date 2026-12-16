@@ -3,7 +3,7 @@ import { parseAuthorization, parseReception } from '../../src/sri/sri-response-p
 import type { AuthorizationResult, ReceptionResult } from '../../src/sri/sri-results.js';
 import { authorizationRequest, receptionRequest } from '../../src/sri/sri-soap-requests.js';
 
-// Peticiones de SriSoapRequests y resultados de SriResponseParser de Java (tools/golden-generator, familia sri).
+// Peticiones SOAP y resultados del lector de respuestas del SRI de referencia (sri.json).
 interface Json<T> {
   [key: string]: unknown;
   rawResponse: string | null;

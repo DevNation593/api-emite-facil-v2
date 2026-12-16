@@ -20,7 +20,7 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción completa de DebitNoteApiIT: nota de débito por la API, con motivos y su IVA y un pago por el
+ * Nota de débito por la API, con motivos y su IVA y un pago por el
  * total, sobre una factura autorizada de la plataforma (comprador copiado) o sobre una factura escrita a
  * mano. Más los textos de error de test/golden/http/e3.json, la huella de la petición y el plazo del pago.
  */
@@ -281,7 +281,7 @@ it('reasonsAndPaymentLimits', async () => {
   await issued(debitNote(body(invoice, Array(20).fill(oneReason), payment('20.00'))));
 });
 
-describe('más allá de DebitNoteApiIT', () => {
+describe('casos adicionales', () => {
   it('el plazo del pago va con su unidad, y una unidad en blanco cuenta como ausente (e3.json)', async () => {
     const res = await rejected(
       debitNote(body(invoice, DEBIT_REASONS, payment('16.50', { term: '30' }))),
@@ -309,7 +309,7 @@ describe('más allá de DebitNoteApiIT', () => {
     expect(await content(blank, "->'payments'->0->>'timeUnit'")).toBeNull();
   });
 
-  it('la razón llega recortada y la huella es la del cuerpo leído, como Java', async () => {
+  it('la razón llega recortada y la huella es la del cuerpo leído', async () => {
     const key = randomUUID();
     const text = (value: string) =>
       `{"taxpayerId":"${s.taxpayer}","establishmentCode":"001","emissionPointCode":"001","invoiceId":"${invoice}",` +
@@ -318,7 +318,7 @@ describe('más allá de DebitNoteApiIT', () => {
     const first = await issued(debitNote(text('5.00'), s.owner, key));
     expect(await content(first, "->'reasons'->0->>'reason'")).toBe('Intereses');
 
-    // Jackson lee 4 y "4" como el mismo String, y "5.00" y 5.00 con el mismo texto: es la misma petición.
+    // 4 y "4" se leen como el mismo texto, y "5.00" y 5.00 con el mismo texto: es la misma petición.
     expect(await issued(debitNote(text('"5.00"').replace('"ivaRateCode":4', '"ivaRateCode":"4"'), s.owner, key))).toBe(
       first,
     );

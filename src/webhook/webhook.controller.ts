@@ -13,7 +13,7 @@ import {
 } from './webhook-subscription.service.js';
 import { CreateSubscriptionDto, UpdateSubscriptionDto } from './webhook.dto.js';
 
-/** Suscripciones a los avisos y su historial, como webhook/WebhookController.java. */
+/** Suscripciones a los avisos y su historial. */
 @Controller('webhooks')
 @UseGuards(TenantAccessGuard)
 export class WebhookController {

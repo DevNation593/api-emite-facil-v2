@@ -22,7 +22,7 @@ export interface MailLogger {
   warn(message: string): void;
 }
 
-/** Igual que `describe` de Java: horas enteras si caben, si no minutos. */
+/** Horas enteras si caben, si no minutos. */
 export function describeDuration(ms: number): string {
   const hours = Math.floor(ms / HOUR_MS);
   if (hours >= 1 && Math.floor(ms / MINUTE_MS) % 60 === 0) {
@@ -105,7 +105,7 @@ export class AuthMailer {
     if (mail.host === null || this.from === null) {
       this.transport = null;
       this.logger.warn(
-        'Sin servidor SMTP (SPRING_MAIL_HOST) o sin remitente (DELIVERY_EMAIL_FROM): los correos para confirmar la cuenta y cambiar la contraseña no se enviarán',
+        'Sin servidor SMTP (MAIL_HOST) o sin remitente (DELIVERY_EMAIL_FROM): los correos para confirmar la cuenta y cambiar la contraseña no se enviarán',
       );
       return;
     }

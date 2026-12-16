@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import forge from 'node-forge';
 
 /*
- * Archivos PKCS#12 de prueba, como TestCertificates de Java. Los que dependen de la fecha se crean
+ * Archivos PKCS#12 de prueba. Los que dependen de la fecha se crean
  * en el momento (un .p12 guardado caducaría); "dos claves de firma" sale del golden, porque forge
  * no escribe un almacén con dos claves. Son autofirmados y no sirven ante el SRI.
  */
@@ -37,7 +37,7 @@ function pair(bits: number, startDays: number, validityDays: number): Pair {
   const start = new Date(Math.floor(Date.now() / 1000) * 1000 + startDays * DAY);
   cert.validity.notBefore = start;
   cert.validity.notAfter = new Date(start.getTime() + validityDays * DAY);
-  // En el orden en que keytool codifica -dname "CN=…, O=…, C=EC": del país al nombre común.
+  // Del país al nombre común, el orden en que se codifica "CN=…, O=…, C=EC".
   const name = [
     { name: 'countryName', value: 'EC' },
     { name: 'organizationName', value: 'Pruebas' },
@@ -98,8 +98,7 @@ export function testP12(kind: TestP12): Buffer {
 let localhost: { key: string; cert: string } | undefined;
 
 /**
- * Clave y certificado autofirmado de `localhost` (CN y SAN), en PEM, para un servidor TLS de prueba: como el
- * `keytool -genkeypair -dname CN=localhost -ext SAN=dns:localhost` de WebhookSenderTest.
+ * Clave y certificado autofirmado de `localhost` (CN y SAN), en PEM, para un servidor TLS de prueba.
  */
 export function localhostTls(): { key: string; cert: string } {
   if (localhost === undefined) {

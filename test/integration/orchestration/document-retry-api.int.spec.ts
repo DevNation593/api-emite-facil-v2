@@ -13,7 +13,7 @@ import {
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de orchestration/DocumentRetryApiIT.java: reintento manual de un comprobante que quedó a medio camino.
+// Reintento manual de un comprobante que quedó a medio camino.
 let stack: StackHandle;
 let sri: SriStub;
 let testApp: TestApp;

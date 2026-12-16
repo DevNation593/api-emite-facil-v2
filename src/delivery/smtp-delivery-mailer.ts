@@ -7,7 +7,7 @@ import type { DeliveryEmail } from './delivery-email.js';
 import type { DeliveryMailer, MailResult } from './delivery-mailer.js';
 
 /*
- * Envío por SMTP con el servidor configurado en SPRING_MAIL_*, como delivery/SmtpDeliveryMailer.java. Un rechazo
+ * Envío por SMTP con el servidor configurado en MAIL_*. Un rechazo
  * del servidor con código 5xx es definitivo; todo lo demás (4xx, conexión caída, tiempo de espera) es temporal y se
  * puede reintentar. Se usa la conexión SMTP de nodemailer en vez de su transporte para saber en qué punto falló:
  * solo cuentan como rechazo las respuestas a MAIL FROM, RCPT TO y DATA.
@@ -32,7 +32,7 @@ function connectionFailure(error: SmtpError): MailResult {
 }
 
 /**
- * El nombre de la excepción raíz que Java anotaría, para que `lastError` diga lo mismo. Solo el tipo del fallo: el
+ * El nombre del tipo de fallo que se anota en `lastError`. Solo el tipo del fallo: el
  * mensaje puede llevar el servidor y el puerto.
  */
 function causeName(error: SmtpError): string {
@@ -59,7 +59,7 @@ function sendFailure(error: SmtpError): MailResult {
     return failed(error.responseCode >= 500, text.slice(0, MAX_ERROR));
   }
   if (rejected) return failed(true, 'Dirección de correo no válida');
-  // El servidor cerró la conexión sin responder: JavaMail lo anota como una respuesta -1.
+  // El servidor cerró la conexión sin responder: se anota como una respuesta -1.
   if (error.code === 'ECONNECTION') return failed(false, 'SMTP -1: [EOF]');
   return failed(false, 'Sin respuesta del servidor de correo: MailSendException');
 }
@@ -76,8 +76,8 @@ export class SmtpDeliveryMailer implements DeliveryMailer {
     const { host } = mail;
     if (host === null) {
       throw new Error(
-        'El envío de correo está habilitado (einvoice.delivery.email.enabled)' +
-          ' pero no hay servidor SMTP configurado: falta spring.mail.host',
+        'El envío de correo está habilitado (DELIVERY_EMAIL_ENABLED)' +
+          ' pero no hay servidor SMTP configurado: falta MAIL_HOST',
       );
     }
     this.options = smtpOptions({ ...mail, host }, timeouts);

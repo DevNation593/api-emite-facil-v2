@@ -8,8 +8,8 @@ import { XmlRejectedError } from '../../../src/xml/secure-sax.js';
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
 import { invoiceData, standardLines } from '../xml/invoice-fixtures.js';
 
-// Traducción de signature/XadesSignatureIT.java (ficha técnica v2.34, sección 6 y Anexo 14). La verificación
-// de la firma llega con XadesVerifier (Task 3); aquí se comprueba la estructura y que firma.
+// Firma XAdES-BES (ficha técnica v2.34, sección 6 y Anexo 14). La verificación de la firma está en
+// xades-verifier.spec.ts; aquí se comprueba la estructura y que firma.
 const ETSI = 'http://uri.etsi.org/01903/v1.3.2#';
 const SHA1 = 'http://www.w3.org/2000/09/xmldsig#sha1';
 const SIGNING_TIME = new Date('2026-10-07T21:57:32Z');

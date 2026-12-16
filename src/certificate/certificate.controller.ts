@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiException } from '../common/api-exception.js';
-import { JsonString, JsonUuid, NotBlank, NotNull, Size } from '../common/bean-validation.js';
-import { decodeJavaBase64 } from '../common/java-base64.js';
+import { JsonString, JsonUuid, NotBlank, NotNull, Size } from '../common/constraints.js';
+import { decodeStrictBase64 } from '../common/strict-base64.js';
 import { RequiredUuidQueryPipe } from '../common/query-params.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
@@ -43,7 +43,7 @@ export class CertificateController {
   @Post()
   @HttpCode(201)
   async upload(@Tenant() access: TenantAccess, @Body() request: UploadCertificateDto): Promise<CertificateView> {
-    const p12 = decodeJavaBase64(request.p12);
+    const p12 = decodeStrictBase64(request.p12);
     if (p12 === null) {
       throw new ApiException(400, 'MALFORMED_REQUEST', 'El campo p12 debe venir en Base64');
     }

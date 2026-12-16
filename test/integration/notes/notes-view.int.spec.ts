@@ -16,8 +16,7 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de NotesViewIT (creditNoteViewShowsModifiedDocumentReasonAndLines,
- * debitNoteViewShowsReasonsAndPayments, invoiceViewShowsCreditedTotal): la vista del comprobante
+ * La vista del comprobante
  * (GET /documents/{id}) de las notas y de la factura acreditada.
  */
 let stack: StackHandle;

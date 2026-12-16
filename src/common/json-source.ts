@@ -1,6 +1,6 @@
 /*
  * El texto original de cada número del cuerpo JSON. JSON.parse lo convierte en double y pierde su
- * forma (1.50, 1e2, 123456789012.123456); Jackson lee el texto, y un importe que llega como número
+ * forma (1.50, 1e2, 123456789012.123456), y un importe que llega como número
  * debe validarse y guardarse con los dígitos que se enviaron. El parser (json-body.ts) lo anota con
  * el `source` que Node pasa al reviver, junto al objeto o array que contiene el número.
  */
@@ -27,7 +27,7 @@ export function numberSource(holder: unknown, key: string | number): string | un
   return typeof holder === 'object' && holder !== null ? sources.get(holder)?.get(String(key)) : undefined;
 }
 
-/** Si el número se escribió con decimales o exponente (un VALUE_NUMBER_FLOAT de Jackson). */
+/** Si el número se escribió con decimales o exponente. */
 export function isFloatToken(holder: unknown, key: string | number, value: number): boolean {
   const source = numberSource(holder, key);
   return source === undefined ? !Number.isInteger(value) : /[.eE]/.test(source);

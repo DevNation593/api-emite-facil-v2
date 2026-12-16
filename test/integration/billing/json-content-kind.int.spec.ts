@@ -11,7 +11,7 @@ import { insertDocument, newScenario } from '../../support/billing-data.js';
 import type { DbHandle } from '../../support/db-handle.js';
 import { startDb } from '../../support/db-handle.js';
 
-// Traducción de JsonContentKindIT: el contenido propio de un tipo viaja como JSON por la columna content
+// El contenido propio de un tipo viaja como JSON por la columna content
 // sin perder la escala de los importes.
 interface Sample {
   text: string;

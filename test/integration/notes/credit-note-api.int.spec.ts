@@ -22,7 +22,7 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción completa de CreditNoteApiIT: nota de crédito por la API sobre una factura autorizada de la
+ * Nota de crédito por la API sobre una factura autorizada de la
  * plataforma (líneas y comprador copiados, tope por línea y saldo de la factura) o sobre una factura
  * escrita a mano, con líneas del catálogo. Más los textos de error de test/golden/http/e3.json, la
  * huella de la petición y los motivos y fechas que el XML no admite.
@@ -462,8 +462,8 @@ it('reasonIsRequiredAndSingleLine', async () => {
   expect(await notes()).toBe(0);
 });
 
-describe('más allá de CreditNoteApiIT', () => {
-  it('el motivo llega recortado y la huella es la del cuerpo leído, como Java', async () => {
+describe('casos adicionales', () => {
+  it('el motivo llega recortado y la huella es la del cuerpo leído', async () => {
     const key = randomUUID();
     const text = (quantity: string, lineNo: string) =>
       `{"taxpayerId":"${s.taxpayer}","establishmentCode":"001","emissionPointCode":"001",` +
@@ -471,7 +471,7 @@ describe('más allá de CreditNoteApiIT', () => {
     const first = await issued(creditNote(text('1', '1'), s.owner, key));
     expect((await row(first)).reason).toBe('Devolución');
 
-    // Jackson lee 1 y "1" como el mismo Integer y el mismo String: es la misma petición.
+    // 1 y "1" se leen como el mismo entero y el mismo texto: es la misma petición.
     expect(await issued(creditNote(text('"1"', '"1"'), s.owner, key))).toBe(first);
     // 1.0 es otro texto de cantidad: otra petición.
     await rejected(creditNote(text('1.0', '1'), s.owner, key), 409, 'IDEMPOTENCY_KEY_REUSED');
@@ -501,7 +501,7 @@ describe('más allá de CreditNoteApiIT', () => {
   });
 
   it('una fecha de factura a mano que el XML no admite es 422, no 500, y no consume el secuencial', async () => {
-    // Año negativo (LocalDate de Java): se escribe como año de la era y el XSD lo rechaza.
+    // Año negativo: se escribe como año de la era y el XSD lo rechaza.
     for (const date of ['-0001-01-01', '0000-12-31', -800000]) {
       await rejected(
         creditNote({

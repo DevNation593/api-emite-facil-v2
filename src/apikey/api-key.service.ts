@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type Kysely, sql } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
-import { codePointLength, strip } from '../common/java-text.js';
+import { codePointLength, strip } from '../common/text.js';
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB } from '../database/schema.js';
 import { isUniqueViolation } from '../database/unique-violation.js';
@@ -46,7 +46,7 @@ export const MAX_API_KEY_NAME_LENGTH = 80;
 const ACTIVE_NAME_INDEX = 'uq_api_keys_active_name';
 
 /**
- * El nombre se recorta, también de espacios Unicode que @NotBlank de Java no ve (un nombre hecho
+ * El nombre se recorta, también de espacios Unicode que @NotBlank no ve (un nombre hecho
  * solo de U+3000), y el largo se mide después de recortar: así nunca llega a la base un nombre que
  * su CHECK rechazaría con un 500.
  */

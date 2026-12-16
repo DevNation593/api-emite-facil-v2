@@ -3,13 +3,13 @@ import { plainToInstance, Transform } from 'class-transformer';
 import { ApiException } from './api-exception.js';
 import { idnToAscii } from './idn.js';
 import { isFloatToken, numberSource } from './json-source.js';
-import { localDateOf, localDateOfEpochDay, parseIsoLocalDate, parseIsoLocalDateTimeDate } from './java-time.js';
-import { jacksonUuid } from './java-uuid.js';
-import { javaTrim, strip } from './java-text.js';
+import { localDateOf, localDateOfEpochDay, parseIsoLocalDate, parseIsoLocalDateTimeDate } from './date-time.js';
+import { parseStrictUuid } from './uuid-text.js';
+import { trimControlChars, strip } from './text.js';
 
 /*
- * Decoradores con la semántica y los mensajes de Bean Validation (Hibernate Validator,
- * locale por defecto). Solo @NotNull y @NotBlank rechazan null/undefined; el resto los acepta.
+ * Decoradores de restricción con sus mensajes (en inglés, fijados por el contrato).
+ * Solo @NotNull y @NotBlank rechazan null/undefined; el resto los acepta.
  */
 
 function constraint(
@@ -31,7 +31,7 @@ function constraint(
 export const NotNull = (options?: ValidationOptions): PropertyDecorator =>
   constraint('notNull', 'must not be null', (v) => v !== null && v !== undefined, options);
 
-/** `strip()` de Java (Character.isWhitespace), no `trim()` de JS. */
+/** Recorta con `strip()` de text.ts (isWhitespaceChar), no con `trim()` de JS. */
 export const NotBlank = (options?: ValidationOptions): PropertyDecorator =>
   constraint(
     'notBlank',
@@ -109,7 +109,7 @@ export const PatternElements = (regexp: string, options?: ValidationOptions): Pr
 export const Valid = (options?: ValidationOptions): PropertyDecorator => ValidateNested(options);
 
 // Con la bandera `u` los rangos 0x80 a 0xFFFF excluyen los caracteres fuera del plano
-// básico, como los Pattern de Java (que trabajan por code point). Las comillas escapadas
+// básico, como corresponde a una expresión que trabaja por code point. Las comillas escapadas
 // de la parte local se escriben `\\"` (barra y comilla): `\"` no es válido con `u`.
 // Constantes por código: así el fuente no lleva el acento grave ni U+FFFF literales.
 const BACKTICK = String.fromCharCode(0x60);
@@ -139,7 +139,7 @@ const EMAIL_DOMAIN = new RegExp(
 );
 
 
-/** Porta `AbstractEmailValidator` + `DomainNameUtil` de Hibernate Validator. */
+/** Sintaxis de la dirección de correo: parte local y dominio, con el dominio medido en ASCII (IDN). */
 export function isValidEmail(value: string): boolean {
   if (value.length === 0) return true;
   const at = value.lastIndexOf('@');
@@ -148,7 +148,7 @@ export function isValidEmail(value: string): boolean {
   const domain = value.slice(at + 1);
   if (local.length > 64 || !LOCAL_PART.test(local)) return false;
   if (domain.endsWith('.')) return false;
-  // Hibernate mide el dominio en ASCII (IDN) pero aplica la expresión al texto original.
+  // El dominio se mide en ASCII (IDN) pero la expresión se aplica al texto original.
   const ascii = idnToAscii(domain);
   return ascii !== null && ascii.length <= 255 && EMAIL_DOMAIN.test(domain);
 }
@@ -161,7 +161,7 @@ export const Email = (options?: ValidationOptions): PropertyDecorator =>
     options,
   );
 
-/** `\p{Cntrl}` de Java es solo ASCII (U+0000–U+001F y U+007F). */
+/** Los controles son solo los ASCII (U+0000–U+001F y U+007F). */
 // eslint-disable-next-line no-control-regex
 const NO_CONTROL = /^[^\u0000-\u001f\u007f]*$/;
 
@@ -175,8 +175,8 @@ export const NoControlChars = (options?: ValidationOptions): PropertyDecorator =
   );
 
 /**
- * `@Pattern(regexp = …)`: el texto entero debe coincidir, como `Matcher.matches()`. La expresión
- * debe significar lo mismo en Java y en JS (clases ASCII como `[0-9]`).
+ * `@Pattern(regexp)`: el texto entero debe coincidir. La expresión usa solo clases ASCII
+ * (como `[0-9]`), para que signifique lo mismo con o sin la bandera `u`.
  */
 export const Pattern = (regexp: string, options?: ValidationOptions): PropertyDecorator => {
   const whole = new RegExp(`^(?:${regexp})$`, 'u');
@@ -207,9 +207,8 @@ export const Max = (max: number, options?: ValidationOptions): PropertyDecorator
   );
 
 /*
- * Coerciones de Jackson para las propiedades que no son texto. Lo que cada una admite y convierte
- * sale de las respuestas de la API Java (test/golden/http/e2.json). Lo que Jackson no sabe leer es
- * JSON no legible: 400 MALFORMED_REQUEST. Cada una incluye `@Allow()` para que `whitelist` no
+ * Coerciones de las propiedades que no son texto. Lo que cada una admite y convierte lo fijan los
+ * casos de test/golden/http/e2.json. Lo que no se sabe leer es JSON no legible: 400 MALFORMED_REQUEST. Cada una incluye `@Allow()` para que `whitelist` no
  * descarte la propiedad si no lleva otra restricción.
  */
 
@@ -257,7 +256,7 @@ export const JsonInteger = (): PropertyDecorator =>
     if (typeof value === 'number') {
       number = Math.trunc(value) || 0;
     } else if (typeof value === 'string') {
-      const text = javaTrim(value);
+      const text = trimControlChars(value);
       if (text === '') return null;
       if (!/^[+-]?[0-9]+$/.test(text)) throw notJson();
       number = Number(text);
@@ -279,12 +278,12 @@ export const JsonBoolean = (): PropertyDecorator =>
   jsonCoercion((value, holder, key) => {
     if (typeof value === 'boolean') return value;
     if (typeof value === 'number') {
-      // 1.0 es un número decimal para Jackson, aunque su valor sea entero.
+      // 1.0 es un número decimal, aunque su valor sea entero.
       if (isFloatToken(holder, key, value)) throw notJson();
       return value !== 0;
     }
     if (typeof value === 'string') {
-      const text = javaTrim(value);
+      const text = trimControlChars(value);
       if (text === '') return null;
       if (TRUE.has(text)) return true;
       if (FALSE.has(text)) return false;
@@ -303,7 +302,7 @@ export const JsonEnum = (values: readonly string[]): PropertyDecorator =>
       throw notJson();
     }
     if (typeof value === 'string') {
-      const text = javaTrim(value);
+      const text = trimControlChars(value);
       if (values.includes(text)) return text;
       if (/^[0-9]+$/.test(text) && Number(text) < values.length) return values[Number(text)];
     }
@@ -314,9 +313,9 @@ export const JsonEnum = (values: readonly string[]): PropertyDecorator =>
 export const JsonUuid = (): PropertyDecorator =>
   jsonCoercion((value) => {
     if (typeof value !== 'string') throw notJson();
-    const text = javaTrim(value);
+    const text = trimControlChars(value);
     if (text === '') return null;
-    const id = jacksonUuid(text);
+    const id = parseStrictUuid(text);
     if (id === null) throw notJson();
     return id;
   });
@@ -330,7 +329,7 @@ export const JsonLocalDate = (): PropertyDecorator =>
   jsonCoercion((value, holder, key) => {
     let date: string | null = null;
     if (typeof value === 'string') {
-      const text = javaTrim(value);
+      const text = trimControlChars(value);
       if (text === '') return null;
       if (text.length > 10 && text.charAt(10) === 'T') {
         date = parseIsoLocalDateTimeDate(text.endsWith('Z') ? text.slice(0, -1) : text);
@@ -361,7 +360,7 @@ export const JsonObject = (type: () => new () => object): PropertyDecorator =>
 
 /**
  * `List<String>`: una lista JSON con cada elemento leído como JsonString (un número o un booleano pasan a texto;
- * null se conserva). Un texto suelto no es una lista (Jackson no acepta un valor único como lista), y un elemento
+ * null se conserva). Un texto suelto no es una lista (no se acepta un valor único como lista), y un elemento
  * que es objeto o lista no se lee.
  */
 export const JsonStringList = (): PropertyDecorator =>

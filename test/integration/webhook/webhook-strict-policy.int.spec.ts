@@ -2,7 +2,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, newOwner } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de webhook/WebhookStrictPolicyIT.java: como en producción, sin los interruptores de desarrollo.
+// Como en producción, sin los interruptores de desarrollo.
 let stack: StackHandle;
 let testApp: TestApp;
 

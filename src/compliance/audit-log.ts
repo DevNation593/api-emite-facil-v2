@@ -5,8 +5,7 @@ import type { TenantAccess } from '../tenancy/tenant-access.js';
 
 /**
  * Bitácora de auditoría. Se escribe dentro de la transacción del cambio que registra: si el cambio
- * no se confirma, el evento tampoco. Por eso recibe siempre la transacción (equivale a
- * Propagation.MANDATORY de Java) y nunca abre una propia.
+ * no se confirma, el evento tampoco. Por eso recibe siempre la transacción y nunca abre una propia.
  */
 export class AuditLog {
   /** Registra el evento de quien llama; si entró con una key, queda dicha key junto a quien la creó. */
@@ -66,7 +65,7 @@ export class AuditLog {
         action,
         entity_type: entityType,
         entity_id: entityId,
-        // jsonb: se pasa el texto JSON y se convierte en la base, como hace Java.
+        // jsonb: se pasa el texto JSON y se convierte en la base.
         metadata: sql`CAST(${JSON.stringify(metadata)} AS jsonb)`,
       })
       .execute();

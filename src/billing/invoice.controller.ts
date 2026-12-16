@@ -41,7 +41,7 @@ export class InvoiceController {
 
   /**
    * Acepta la factura para procesamiento: RESERVED no es todavía un comprobante autorizado. La cabecera
-   * se comprueba después de validar el cuerpo, como en Java (e3.json).
+   * se comprueba después de validar el cuerpo (e3.json).
    */
   @Post()
   @HttpCode(202)

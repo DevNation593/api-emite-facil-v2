@@ -6,7 +6,7 @@ import { WEBHOOK_TEST } from './due-webhook-scheduler.js';
 import type { WebhookDeliveryService } from './webhook-delivery.service.js';
 
 /**
- * Consume la cola de avisos y envía los pendientes del comprobante, como webhook/WebhookWorker.java. Recibir dos veces
+ * Consume la cola de avisos y envía los pendientes del comprobante. Recibir dos veces
  * el mismo evento es inocuo: cada aviso se reserva antes de enviarse. Solo existe en modo worker.
  */
 export class WebhookWorker extends QueueConsumer {

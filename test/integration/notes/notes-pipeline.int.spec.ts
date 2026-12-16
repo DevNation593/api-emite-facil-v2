@@ -20,7 +20,7 @@ import {
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// De notes/NotesPipelineIT.java: las notas de crédito y de débito recorren el pipeline completo (worker
+// Las notas de crédito y de débito recorren el pipeline completo (worker
 // encendido, SRI simulado) hasta AUTHORIZED, con su RIDE y su correo.
 const PATIENCE_MS = 40_000;
 let stack: StackHandle;

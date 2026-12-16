@@ -29,7 +29,7 @@ export class CertificateRejectedException extends Error {
   }
 }
 
-/** Lo que la API guarda y muestra de un certificado, con los textos de Java. */
+/** Lo que la API guarda y muestra de un certificado. */
 export interface CertificateInfo {
   /** `X500Principal.getName()`. */
   subject: string;
@@ -82,7 +82,7 @@ function declaresDigitalSignature(extensions: forge.asn1.Asn1 | undefined): bool
   return false;
 }
 
-/** Lee del DER lo que Java toma de X509Certificate. */
+/** Lee del DER los datos del certificado X.509 que la API usa. */
 export function certificateInfo(der: Buffer): CertificateInfo {
   const tbs = (forge.asn1.fromDer(der.toString('binary')).value as forge.asn1.Asn1[])[0]!;
   const fields = tbs.value as forge.asn1.Asn1[];
@@ -114,8 +114,8 @@ const WORKER = new URL('./pkcs12-bags.worker.mjs', import.meta.url);
 
 /**
  * Descifra el archivo en un hilo aparte (pkcs12-bags.worker.mjs): la derivación de claves puede
- * costar segundos y no debe detener el resto de peticiones. Antes se rechaza, como Java, el archivo
- * que pide más iteraciones de las que admite PKCS12KeyStore.
+ * costar segundos y no debe detener el resto de peticiones. Antes se rechaza el archivo
+ * que pide más iteraciones de las admitidas (pkcs12-limits.ts).
  */
 async function load(p12: Buffer, password: string): Promise<{ keys: Bag[]; certs: Bag[] }> {
   if (maxIterationCount(p12) > MAX_ITERATION_COUNT) throw unreadable();
@@ -163,7 +163,7 @@ function choose(withKey: SigningMaterial[]): SigningMaterial {
 }
 
 /**
- * Lee un PKCS#12 y elige la clave de firma, como Pkcs12Inspector de Java. Los certificados
+ * Lee un PKCS#12 y elige la clave de firma. Los certificados
  * ecuatorianos suelen traer dos claves, una de firma y otra de cifrado: se usa la que declara el
  * uso digitalSignature. La vigencia se juzga en el instante `now`.
  */

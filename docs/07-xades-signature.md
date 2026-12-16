@@ -1,7 +1,7 @@
 # 07 — Certificados digitales y firma XML XAdES
 
 ## Meta
-Generar un XML conforme XSD SRI y aplicar la firma **XAdES-BES enveloped** exigida por el perfil técnico aplicable. Una firma XMLDSig genérica (`SignedXml`, `javax.xml.crypto`) **no** garantiza por sí sola cumplimiento XAdES.
+Generar un XML conforme XSD SRI y aplicar la firma **XAdES-BES enveloped** exigida por el perfil técnico aplicable. Una firma XMLDSig genérica (por ejemplo, la de `xml-crypto` sola) **no** garantiza por sí sola cumplimiento XAdES.
 
 ## Certificados
 - Importar `.p12/.pfx` por canal TLS; validar password, alias con clave privada, cadena, `notBefore/notAfter`, uso de clave y relación con emisor si corresponde.
@@ -21,12 +21,14 @@ Generar un XML conforme XSD SRI y aplicar la firma **XAdES-BES enveloped** exigi
 ## Algoritmos / compatibilidad
 La ficha histórica del SRI prescribe parámetros concretos de firma (XAdES-BES, versión/perfil y algoritmos). La ingeniería **no debe imponer SHA-256 ni reemplazar SHA-1 automáticamente** sin comprobar aceptación del SRI; igualmente documentar riesgo criptográfico y aislarlo tras interfaz actualizable. La implementación debe partir del texto completo de la ficha v2.34 y un fixture aceptado por SRI.
 
-```java
-public interface XmlSigner {
-  SignedXml sign(UnsignedXml xml, CertificateReference certificate, SignatureProfile profile);
-  SignatureVerification verify(SignedXml xml);
+```ts
+// src/signature/xades-signer.ts y src/signature/xades-verifier.ts
+class XadesBesSigner {
+  sign(unsignedXml: Buffer, material: SigningMaterial, signingTime: Date): Buffer;
 }
-public record SignatureProfile(String xadesVersion, String digestAlgorithm, String signatureAlgorithm) {}
+class XadesVerifier {
+  verify(signedXml: Buffer): SignatureVerification;
+}
 ```
 
 ## Casos de prueba obligatorios
@@ -43,14 +45,14 @@ P12 erróneo, expirado, sin clave privada, distinto firmante, alias múltiple, X
 SHA-1 es débil, pero es lo que el SRI exige; no se sustituye por decisión propia. Si el SRI cambia el perfil, basta otro firmador con el mismo método (`sign(xml, material, hora)`).
 
 ## Implementación actual
-- **Firma:** `XadesBesSigner` (`src/signature/xades-signer.ts`) construye la firma sobre el DOM de `@xmldom/xmldom`, con la C14N inclusiva de `xml-crypto` y RSA-SHA1 y SHA-1 de `node:crypto`, y escribe los elementos XAdES y el `KeyInfo` reproduciendo el Anexo 14. No usa una biblioteca XAdES externa. El XML firmado sale byte a byte como el de la API Java: mismos `Id`, mismo orden y la serialización del `Transformer` del JDK (`jdk-serializer.ts`); los casos golden de `test/golden/xades` lo comprueban. El XML entra antes por `readXml`, que rechaza `DOCTYPE` y entidades.
-- **Verificación:** `XadesVerifier` (`src/signature/xades-verifier.ts`) exige una sola firma hija de la raíz, exactamente las tres referencias del perfil con sus algoritmos, que el certificado de `KeyInfo` sea el declarado en `SigningCertificate`, y que firma y digests sean criptográficamente válidos. Nada pasa a `SIGNED` sin superar esa verificación y volver a validar contra el XSD. No comprueba cadena de confianza ni revocación. La validación criptográfica se hace a mano con la misma C14N que la firma (no con `checkSignature` de `xml-crypto`) y da los mismos errores, en el mismo orden, que el verificador de Java (`test/golden/xades-verify.json`).
+- **Firma:** `XadesBesSigner` (`src/signature/xades-signer.ts`) construye la firma sobre el DOM de `@xmldom/xmldom`, con la C14N inclusiva de `xml-crypto` y RSA-SHA1 y SHA-1 de `node:crypto`, y escribe los elementos XAdES y el `KeyInfo` reproduciendo el Anexo 14. No usa una biblioteca XAdES externa. El XML firmado es estable byte a byte: `Id`, orden de los elementos y serialización (`xml-serializer.ts`) fijos; los casos golden de `test/golden/xades` lo comprueban. El XML entra antes por `readXml`, que rechaza `DOCTYPE` y entidades.
+- **Verificación:** `XadesVerifier` (`src/signature/xades-verifier.ts`) exige una sola firma hija de la raíz, exactamente las tres referencias del perfil con sus algoritmos, que el certificado de `KeyInfo` sea el declarado en `SigningCertificate`, y que firma y digests sean criptográficamente válidos. Nada pasa a `SIGNED` sin superar esa verificación y volver a validar contra el XSD. No comprueba cadena de confianza ni revocación. La validación criptográfica se hace a mano con la misma C14N que la firma (no con `checkSignature` de `xml-crypto`) y sus errores, con su orden, están fijados en `test/golden/xades-verify.json`.
 - **Lectura del `.p12`:** `inspectPkcs12` (`src/certificate/pkcs12-inspector.ts`) usa la entrada con clave privada cuyo certificado declara el uso `digitalSignature` (los certificados ecuatorianos suelen traer además una clave de cifrado); si ninguna lo declara y hay una sola, esa. Rechaza: no legible o contraseña errónea, sin clave privada, más de una candidata, clave que no sea RSA de al menos 2048 bits, clave privada que no corresponde a su certificado (se comprueba firmando y verificando unos bytes), caducado y aún no vigente.
 - **Custodia:** el `.p12` y su contraseña se guardan cifrados en la tabla `certificates` con cifrado de sobre AES-256-GCM (una clave de datos por secreto, envuelta con la clave maestra y ligada a la empresa, al emisor, al certificado y al campo). Se descifran solo en memoria al firmar, en cada firma: el material de firma no se guarda en caché. Hay un certificado activo por emisor; al cargar otro, el anterior queda como reemplazado. La vigencia se vuelve a comprobar en cada firma.
 - **Fallos al firmar:** el documento queda en `SIGNATURE_FAILED` conservando su XML sin firmar, y el motivo se guarda en el historial de estados: el código de rechazo del certificado (`CERTIFICATE_MISSING`, `CERTIFICATE_EXPIRED`, …), `CERTIFICATE_UNDECRYPTABLE` si el certificado guardado no se puede descifrar (clave maestra distinta o registro alterado), `SIGNING_ERROR` ante un fallo inesperado del firmador, o `SIGNATURE_NOT_VERIFIABLE` si la firma producida no supera la verificación. Reintentar con el mismo motivo no añade eventos; con uno distinto, sí.
 
 ## Lo que sigue pendiente
-- **Aceptación del SRI.** La firma se ha verificado con certificados de prueba autofirmados generados con `keytool`. El gate `SRI_CERT_ACCEPTED_FIXTURE` sigue abierto hasta autorizar un comprobante en el ambiente de certificación con un certificado real.
+- **Aceptación del SRI.** La firma se ha verificado con certificados de prueba autofirmados generados en las pruebas. El gate `SRI_CERT_ACCEPTED_FIXTURE` sigue abierto hasta autorizar un comprobante en el ambiente de certificación con un certificado real.
 - **KMS.** La clave maestra llega por la variable `EINVOICE_MASTER_KEY`; es un sustituto local. En producción debe venir de un gestor de claves, y falta la rotación.
 - **Relación certificado–RUC**, cadena de confianza, revocación (OCSP/CRL) y aviso de vencimiento.
 

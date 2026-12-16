@@ -3,7 +3,7 @@ import { AccessKeyParts } from '../../../src/sequence/access-key-parts.js';
 import { fiscalDateOf } from '../../../src/sequence/fiscal-clock.js';
 import { nextNumericCode } from '../../../src/sequence/numeric-code.js';
 
-// Traducción de AccessKeyTest y AccessKeyPartsTest.
+// Clave de acceso y sus partes.
 it.each([
   ['071020260117900123450011001002000000123123456781', '0710202601179001234500110010020000001231234567816'],
   ['071020260117900123450011001002000000006123456781', '0710202601179001234500110010020000000061234567811'],

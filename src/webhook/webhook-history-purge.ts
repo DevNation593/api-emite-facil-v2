@@ -4,8 +4,8 @@ import type { DB } from '../database/schema.js';
 import { describeError } from '../orchestration/fixed-delay-scheduler.js';
 
 /*
- * Borra del historial los avisos ya entregados o fallidos más antiguos que la retención, como
- * webhook/WebhookHistoryPurge.java. Los pendientes y en curso no se tocan, por antiguos que sean: siguen
+ * Borra del historial los avisos ya entregados o fallidos más antiguos que la retención.
+ * Los pendientes y en curso no se tocan, por antiguos que sean: siguen
  * reintentándose. Borrar no deja auditoría: el historial de avisos es operativo, no fiscal.
  */
 
@@ -27,19 +27,22 @@ export class WebhookHistoryPurge {
     let deleted: number;
     do {
       // Lotes cortos, cada uno en su propia sentencia: no retiene bloqueos sobre la tabla mucho rato.
+      // Un aviso bloqueado (un reintento manual lo está pasando a PENDING) se salta, y el estado se vuelve a
+      // comprobar en el DELETE: lo que deja de estar terminado no se borra aunque la subconsulta lo eligiera.
       const result = await sql`
-        DELETE FROM webhook_deliveries WHERE id IN (
+        DELETE FROM webhook_deliveries WHERE status IN ('SENT', 'FAILED') AND id IN (
          SELECT id FROM webhook_deliveries
           WHERE status IN ('SENT', 'FAILED')
             AND occurred_at < now() - make_interval(secs => CAST(${Math.floor(this.retentionMs / 1000)} AS double precision))
-          LIMIT ${BATCH})`.execute(this.db);
+          LIMIT ${BATCH}
+          FOR UPDATE SKIP LOCKED)`.execute(this.db);
       deleted = Number(result.numAffectedRows ?? 0);
       total += deleted;
     } while (deleted === BATCH);
     return total;
   }
 
-  /** La pasada programada del worker (WebhookPurgeSchedule de Java): un fallo se registra y espera a la siguiente. */
+  /** La pasada programada del worker: un fallo se registra y espera a la siguiente. */
   async scheduled(): Promise<void> {
     try {
       const deleted = await this.purge();

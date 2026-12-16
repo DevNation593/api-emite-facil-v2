@@ -1,12 +1,12 @@
 /*
- * Aproximación de `java.net.IDN.toASCII` (IDNA 2003: nameprep + punycode), lo que
- * Hibernate Validator usa para medir y rechazar el dominio de un correo. Cubre lo que
+ * Conversión de un dominio a ASCII según IDNA 2003 (nameprep + punycode), con la que se
+ * mide y se rechaza el dominio de un correo. Cubre lo que
  * cambia el veredicto de @Email: etiquetas vacías, más de 63 caracteres tras el punycode,
  * puntos de código prohibidos y los que Unicode 3.2 (el de stringprep) aún no asignaba.
  * No porta las tablas completas de nameprep.
  */
 
-import { codePointLength } from './java-text.js';
+import { codePointLength } from './text.js';
 
 const LABEL_SEPARATORS = new RegExp('[.\\u3002\\uff0e\\uff61]');
 // Tabla B.1: se eliminan antes de normalizar.
@@ -92,7 +92,7 @@ function punycode(input: string): string {
   return output;
 }
 
-/** El dominio en ASCII, o null donde Java lanzaría (`IDN.toASCII` con flags 0). */
+/** El dominio en ASCII, o null si no se puede convertir (sin AllowUnassigned ni UseSTD3ASCIIRules). */
 export function idnToAscii(domain: string): string | null {
   const labels: string[] = [];
   for (const raw of domain.split(LABEL_SEPARATORS)) {

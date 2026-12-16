@@ -6,7 +6,7 @@ import { XsdValidator } from '../../../src/xml/xsd-validator.js';
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
 import { invoiceData, standardLines } from '../xml/invoice-fixtures.js';
 
-// Traducción de la parte de verificación de signature/XadesSignatureIT.java.
+// Verificación de la firma XAdES-BES.
 const SIGNING_TIME = new Date('2026-10-07T21:57:32Z');
 
 let material: SigningMaterial;

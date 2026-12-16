@@ -1,8 +1,8 @@
-import { isIsoControl, isJavaWhitespace } from '../common/java-text.js';
+import { isIsoControl, isWhitespaceChar } from '../common/text.js';
 import { envBoolean, envDuration, envInteger } from '../config/env-values.js';
 
 /*
- * Configuración de la entrega de comprobantes, como delivery/DeliveryProperties.java. El correo está desactivado
+ * Configuración de la entrega de comprobantes. El correo está desactivado
  * mientras no se habilite expresamente; habilitado, exige un remitente válido para arrancar.
  */
 
@@ -40,9 +40,9 @@ const MAX_ADDRESS = 254;
 /** Los que el formato de correo usa para expresar varias direcciones en un valor, que el servidor expandiría. */
 const SEPARATORS = ',;:<>()"';
 
-/** Lo que `validAddress` de Java excluye antes de leer la dirección: controles, espacios y esos separadores. */
+/** Lo que se excluye antes de leer la dirección: controles, espacios y esos separadores. */
 function excluded(character: string): boolean {
-  return isIsoControl(character) || isJavaWhitespace(character) || SEPARATORS.includes(character);
+  return isIsoControl(character) || isWhitespaceChar(character) || SEPARATORS.includes(character);
 }
 
 /** Los `specialsNoDot` de InternetAddress que no se excluyen antes y no tienen regla propia. */
@@ -50,7 +50,7 @@ const LOCAL_SPECIALS = /[[\]]/;
 
 const LETTER_OR_DIGIT = /^[\p{L}\p{Nd}]$/u;
 
-/** `InternetAddress.checkAddress(addr, true, true)` de Jakarta Mail sobre un texto sin los caracteres excluidos. */
+/** Comprobación estricta de la sintaxis RFC 822 de la dirección, sobre un texto sin los caracteres excluidos. */
 function isSingleAddress(address: string): boolean {
   if (address.startsWith('@')) return false;
   let c = '';
@@ -98,8 +98,7 @@ export function validAddress(address: string | null): boolean {
 }
 
 /**
- * Lee la configuración del entorno con los nombres de application.yml (`DELIVERY_EMAIL_*`) y los relajados de
- * Spring para lo que allí no tiene variable propia (`EINVOICE_DELIVERY_*`).
+ * Lee la configuración del entorno: `DELIVERY_EMAIL_*` y, para el resto, `EINVOICE_DELIVERY_*`.
  */
 export function loadDeliveryConfig(env: NodeJS.ProcessEnv): DeliveryConfig {
   return createDeliveryConfig({

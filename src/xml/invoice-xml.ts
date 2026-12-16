@@ -1,6 +1,6 @@
 /**
  * XML de una factura en la versión 1.1.0 (ficha técnica v2.34, Anexo 3), la que admite seis decimales
- * en cantidad y precio unitario (xml/InvoiceXmlBuilder.java y xml/InvoiceXmlData.java). El resultado
+ * en cantidad y precio unitario. El resultado
  * es determinista: los mismos datos producen los mismos bytes, sin espacios entre elementos.
  */
 import { BigDecimal } from '../common/big-decimal.js';

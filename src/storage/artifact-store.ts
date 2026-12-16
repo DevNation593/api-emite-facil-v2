@@ -4,7 +4,7 @@ import type { DB } from '../database/schema.js';
 import type { ArtifactKind } from './artifact-kind.js';
 
 /*
- * Artefactos inmutables de un comprobante, con su SHA-256, como storage/ArtifactStore.java. Se insertan una
+ * Artefactos inmutables de un comprobante, con su SHA-256. Se insertan una
  * vez y no se actualizan (la base lo impone con disparadores). El contenido vive en PostgreSQL mientras no se
  * decida el almacenamiento de objetos (docs/13-deployment.md); los servicios solo dependen de esta clase.
  */
@@ -35,7 +35,7 @@ export class ArtifactStore {
     kind: ArtifactKind,
     content: Buffer,
   ): Promise<string> {
-    // Propagation.MANDATORY en Java: el artefacto se guarda con el cambio de estado que lo produce.
+    // Exige la transacción abierta: el artefacto se guarda con el cambio de estado que lo produce.
     if (!trx.isTransaction) throw new Error('El artefacto se guarda dentro de una transacción abierta');
     const sha256 = sha256Hex(content);
     await sql`

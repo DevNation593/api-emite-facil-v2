@@ -6,7 +6,7 @@ import { describeError } from './fixed-delay-scheduler.js';
 import type { OutboxRelay } from './outbox-relay.js';
 
 /*
- * Latido del worker, como orchestration/WorkerSchedule.java: encola los comprobantes, las entregas y los
+ * Latido del worker: encola los comprobantes, las entregas y los
  * avisos vencidos y publica el outbox.
  */
 

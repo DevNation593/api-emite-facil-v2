@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-// Comprobaciones de forma de los fixtures generados con la API Java
-// (tools/golden-generator). Los valores concretos los consumen las etapas E1–E4.
+// Comprobaciones de forma de los casos de referencia de test/golden. Los valores concretos los
+// consumen las pruebas de cada módulo.
 const url = (f: string) => new URL(f, import.meta.url);
 const read = (f: string) =>
   JSON.parse(readFileSync(url(f), 'utf8')) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -9,13 +9,6 @@ const base64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe('golden files', () => {
-  it('SOURCE.json: commit, versión de Java y fecha', () => {
-    const s = read('./SOURCE.json');
-    expect(s.javaRepoCommit).toMatch(/^[0-9a-f]{40}$/);
-    expect(typeof s.javaVersion).toBe('string');
-    expect(Number.isNaN(Date.parse(s.generatedAt))).toBe(false);
-  });
-
   it('access-key: 50+ casos y claves de 49 dígitos', () => {
     const { cases, validity } = read('./access-key.json');
     expect(cases.length).toBeGreaterThanOrEqual(50);
@@ -150,8 +143,8 @@ describe('golden files', () => {
     }
   });
 
-  it('bean-validation: casos de las ocho restricciones con mensajes de Hibernate', () => {
-    const { cases } = read('./bean-validation.json');
+  it('constraints: casos de las ocho restricciones con sus mensajes', () => {
+    const { cases } = read('./constraints.json');
     const kinds = new Set(cases.map((c: { constraint: string }) => c.constraint));
     expect(kinds).toEqual(
       new Set(['NotBlank', 'NotNull', 'Size', 'Email', 'NoControlChars', 'Pattern', 'Min', 'Max']),

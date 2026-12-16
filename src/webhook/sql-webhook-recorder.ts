@@ -4,8 +4,8 @@ import type { DB } from '../database/schema.js';
 import type { WebhookRecorder } from '../orchestration/webhook-recorder.js';
 
 /**
- * Anota los avisos que hay que dar cuando a un comprobante le pasa algo, en la misma transacción que lo cambia, como
- * webhook/WebhookRecorder.java: si el cambio se guarda, el aviso queda pendiente; si no, no. Un aviso por cada
+ * Anota los avisos que hay que dar cuando a un comprobante le pasa algo, en la misma transacción que lo cambia:
+ * si el cambio se guarda, el aviso queda pendiente; si no, no. Un aviso por cada
  * suscripción activa de la empresa que pidió ese tipo de evento, todos con el mismo identificador.
  */
 export class SqlWebhookRecorder implements WebhookRecorder {
@@ -29,7 +29,7 @@ export class SqlWebhookRecorder implements WebhookRecorder {
     eventType: string,
     state: string,
   ): Promise<void> {
-    // Propagation.MANDATORY de Java: el aviso solo existe si se guarda el cambio que anuncia.
+    // Exige la transacción abierta: el aviso solo existe si se guarda el cambio que anuncia.
     if (!trx.isTransaction) throw new Error('El aviso se anota dentro de la transacción del cambio');
     if (!this.enabled) return;
     await sql`

@@ -1,21 +1,21 @@
 /**
- * Caracteres que `Character.isWhitespace` de Java da por espacio. Excluye los espacios
+ * Caracteres que cuentan como espacio. Excluye los espacios
  * de no ruptura (U+00A0, U+2007, U+202F) y U+0085, a diferencia de `\s` y `trim()` de JS.
  */
-const JAVA_WHITESPACE =
+const WHITESPACE_CHARS =
   '\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000';
-const LEADING = new RegExp(`^[${JAVA_WHITESPACE}]+`);
-const TRAILING = new RegExp(`[${JAVA_WHITESPACE}]+$`);
+const LEADING = new RegExp(`^[${WHITESPACE_CHARS}]+`);
+const TRAILING = new RegExp(`[${WHITESPACE_CHARS}]+$`);
 
-/** Como `String.strip()` de Java. */
+/** Quita los espacios (WHITESPACE_CHARS) de los extremos. */
 export function strip(value: string): string {
   return value.replace(LEADING, '').replace(TRAILING, '');
 }
 
-const ONE_WHITESPACE = new RegExp(`^[${JAVA_WHITESPACE}]$`);
+const ONE_WHITESPACE = new RegExp(`^[${WHITESPACE_CHARS}]$`);
 
 /** Como `Character.isWhitespace` sobre un solo carácter. */
-export function isJavaWhitespace(character: string): boolean {
+export function isWhitespaceChar(character: string): boolean {
   return ONE_WHITESPACE.test(character);
 }
 
@@ -25,9 +25,9 @@ export function isIsoControl(character: string): boolean {
   return /^[\u0000-\u001f\u007f-\u009f]$/.test(character);
 }
 
-const ANY_WHITESPACE = new RegExp(`[${JAVA_WHITESPACE}]`, 'g');
+const ANY_WHITESPACE = new RegExp(`[${WHITESPACE_CHARS}]`, 'g');
 
-/** Como `StringUtils.trimAllWhitespace` de Spring: quita todo espacio de Java, también el interior. */
+/** Quita todo espacio (WHITESPACE_CHARS), también el interior. */
 export function removeAllWhitespace(value: string): string {
   return value.replace(ANY_WHITESPACE, '');
 }
@@ -35,8 +35,8 @@ export function removeAllWhitespace(value: string): string {
 // eslint-disable-next-line no-control-regex
 const TRIM_EDGES = /^[\u0000- ]+|[\u0000- ]+$/g;
 
-/** Como `String.trim()` de Java: quita en los extremos todo carácter hasta U+0020. */
-export function javaTrim(value: string): string {
+/** Quita en los extremos todo carácter hasta U+0020. */
+export function trimControlChars(value: string): string {
   return value.replace(TRIM_EDGES, '');
 }
 

@@ -32,7 +32,7 @@ function gcmDecrypt(key: Buffer, iv: Buffer, context: Buffer, input: Buffer): Bu
 }
 
 /**
- * Cifrado de sobre con AES-256-GCM, compatible byte a byte con AesGcmSecretCipher de Java: cada
+ * Cifrado de sobre con AES-256-GCM, con un formato fijo que leen los secretos ya guardados: cada
  * secreto se cifra con una clave de datos aleatoria, y esa clave se guarda envuelta con la clave
  * maestra. El contexto (AAD) se autentica junto con el secreto: un cifrado hecho para un registro
  * no se descifra presentándolo como de otro.
@@ -45,7 +45,7 @@ export class AesGcmSecretCipher {
 
   constructor(
     masterKey: Buffer,
-    /** Fuente de aleatorios; las pruebas golden la fijan para reproducir los bytes de Java. */
+    /** Fuente de aleatorios; las pruebas golden la fijan para reproducir bytes conocidos. */
     private readonly randomBytes: (length: number) => Buffer = cryptoRandomBytes,
   ) {
     if (masterKey.length !== KEY_BYTES) {
@@ -56,7 +56,7 @@ export class AesGcmSecretCipher {
 
   encrypt(plaintext: Buffer, context: Buffer): Buffer {
     try {
-      // Mismo orden que Java: clave de datos, IV de envoltura, IV de datos.
+      // Orden fijo: clave de datos, IV de envoltura, IV de datos.
       const dataKey = this.randomBytes(KEY_BYTES);
       const wrapIv = this.randomBytes(IV_BYTES);
       const wrappedKey = gcmEncrypt(this.masterKey, wrapIv, context, dataKey);

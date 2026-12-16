@@ -5,7 +5,7 @@ import {
   type InvoiceLineInput,
 } from '../../../src/billing/invoice-calculator.js';
 
-// Traducción de TaxRoundingTest: reglas de la ficha técnica v2.34, 9.16 (tabla 21) y 9.17.
+// Reglas de la ficha técnica v2.34, 9.16 (tabla 21) y 9.17.
 const d = (text: string) => BigDecimal.of(text);
 const line = (
   quantity: string,
@@ -113,7 +113,7 @@ it('los códigos con tarifa cero no producen impuesto', () => {
   expect(text(totals.total)).toBe('30.00');
 });
 
-it('rechaza líneas inválidas con el mensaje de Java', () => {
+it('rechaza líneas inválidas con su mensaje', () => {
   expect(() => calculateInvoice([])).toThrow(new InvalidLineError('La factura necesita al menos una línea'));
   const invalid: [InvoiceLineInput, string][] = [
     [line('0', '10.00', '0', '4', '15'), 'La cantidad debe ser mayor que cero'],

@@ -16,7 +16,7 @@ import {
   debitEnvelope,
 } from './note-fixtures.js';
 
-// Traducción de NoteKindsTest.
+// Las notas como tipos de comprobante.
 const noRepository = null as unknown as FiscalDocumentRepository;
 const credit = new CreditNoteKind(noRepository);
 const debit = new DebitNoteKind(noRepository);
