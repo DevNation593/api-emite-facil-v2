@@ -9,6 +9,9 @@ const base = (): NodeJS.ProcessEnv => ({
   EINVOICE_MASTER_KEY: MASTER_KEY,
   EINVOICE_JWT_SECRET: JWT_SECRET,
   EINVOICE_WEB_URL: 'http://localhost:3000',
+  S3_BUCKET: 'einvoice',
+  S3_ACCESS_KEY_ID: 'clave',
+  S3_SECRET_ACCESS_KEY: 'muy-secreta',
 });
 
 function without(name: string): NodeJS.ProcessEnv {
@@ -424,5 +427,37 @@ describe('avisos', () => {
     expect(
       messageOf({ ...base(), EINVOICE_WEBHOOKS_SEND_LEASE: '10s' }),
     ).toContain('send-lease debe ser mayor que total-timeout');
+  });
+});
+
+describe('almacenamiento de objetos', () => {
+  it('lee el bucket y sus credenciales, con región auto, sin endpoint y sin path-style por defecto', () => {
+    expect(loadConfig(base()).storage).toEqual({
+      bucket: 'einvoice',
+      endpoint: null,
+      region: 'auto',
+      accessKeyId: 'clave',
+      secretAccessKey: 'muy-secreta',
+      forcePathStyle: false,
+    });
+    expect(
+      loadConfig({
+        ...base(),
+        S3_ENDPOINT: 'https://storage.googleapis.com',
+        S3_REGION: 'us-east1',
+        S3_FORCE_PATH_STYLE: 'true',
+      }).storage,
+    ).toMatchObject({ endpoint: 'https://storage.googleapis.com', region: 'us-east1', forcePathStyle: true });
+  });
+
+  it.each(['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'])('sin %s no arranca', (name) => {
+    expect(messageOf(without(name))).toContain(name);
+  });
+
+  it('un endpoint inválido no arranca y el error no lleva la clave secreta', () => {
+    const message = messageOf({ ...base(), S3_ENDPOINT: 'no es una url' });
+    expect(message).toContain('S3_ENDPOINT');
+    expect(message).not.toContain('muy-secreta');
+    expect(messageOf({ ...base(), S3_FORCE_PATH_STYLE: 'quizas' })).toContain('S3_FORCE_PATH_STYLE');
   });
 });

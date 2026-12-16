@@ -4,7 +4,7 @@ import request from 'supertest';
 import { createApp, type CreateAppOptions } from '../../src/bootstrap.js';
 import { AccessTokens } from '../../src/identity/access-tokens.js';
 import { testConfig } from './test-env.js';
-import type { StackHandle } from './containers.js';
+import { s3Env, type StackHandle } from './containers.js';
 import { startSmtpStub, type SmtpStub } from './smtp-stub.js';
 
 /** La contraseña de las cuentas de prueba (12 caracteres o más). */
@@ -23,7 +23,7 @@ export interface TestApp {
  * después se restaura: lo ya leído no cambia y otras pruebas no heredan estos valores.
  */
 export async function startTestApp(
-  stack: Pick<StackHandle, 'databaseUrl' | 'rabbitUrl' | 'redisUrl'>,
+  stack: Pick<StackHandle, 'databaseUrl' | 'rabbitUrl' | 'redisUrl' | 's3Url'>,
   env: Record<string, string> = {},
   options: CreateAppOptions = {},
 ): Promise<TestApp> {
@@ -32,6 +32,7 @@ export async function startTestApp(
     DATABASE_URL: stack.databaseUrl,
     RABBITMQ_URL: stack.rabbitUrl,
     REDIS_URL: stack.redisUrl,
+    ...s3Env(stack.s3Url),
     MAIL_HOST: '127.0.0.1',
     MAIL_PORT: String(smtp.port),
     SMTP_STARTTLS: 'false',

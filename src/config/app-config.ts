@@ -7,6 +7,7 @@ import {
 import { type DeliveryConfig, loadDeliveryConfig } from '../delivery/delivery-config.js';
 import { loadSriConfig, type SriConfig } from '../sri/sri-config.js';
 import { parseDuration } from './durations.js';
+import type { StorageConfig } from '../storage/object-store.js';
 import { loadWebhookConfig, type WebhookConfig } from '../webhook/webhook-config.js';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -45,6 +46,8 @@ export interface AppConfig {
   webhooks: WebhookConfig;
   /** Verificación periódica de la huella de los artefactos (EINVOICE_INTEGRITY_*), solo en el worker. */
   integrity: { batchSize: number; intervalMs: number; initialDelayMs: number };
+  /** Bucket donde se guardan los archivos (S3_*). */
+  storage: StorageConfig;
   metricsToken: string | null;
   rateLimit: { requestsPerMinute: number; writesPerMinute: number };
   sri: SriConfig;
@@ -114,6 +117,25 @@ function required(env: NodeJS.ProcessEnv, name: string, hint: string): string {
   const value = read(env, name);
   if (value === undefined) throw new Error(`Falta ${name}: ${hint}`);
   return value;
+}
+
+function loadStorage(env: NodeJS.ProcessEnv): StorageConfig {
+  const endpoint = read(env, 'S3_ENDPOINT') ?? null;
+  if (endpoint !== null && !URL.canParse(endpoint)) {
+    throw new Error('S3_ENDPOINT debe ser una dirección como https://storage.googleapis.com');
+  }
+  const pathStyle = read(env, 'S3_FORCE_PATH_STYLE') ?? 'false';
+  if (pathStyle !== 'true' && pathStyle !== 'false') {
+    throw new Error('S3_FORCE_PATH_STYLE debe ser true o false');
+  }
+  return {
+    bucket: required(env, 'S3_BUCKET', 'es el bucket donde se guardan los archivos'),
+    endpoint,
+    region: read(env, 'S3_REGION') ?? 'auto',
+    accessKeyId: required(env, 'S3_ACCESS_KEY_ID', 'es la clave de acceso al bucket'),
+    secretAccessKey: required(env, 'S3_SECRET_ACCESS_KEY', 'es el secreto de la clave de acceso al bucket'),
+    forcePathStyle: pathStyle === 'true',
+  };
 }
 
 function loadMasterKey(env: NodeJS.ProcessEnv): Buffer {
@@ -310,6 +332,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       intervalMs: integer(env, 'EINVOICE_INTEGRITY_INTERVAL_MS', 900_000, 1),
       initialDelayMs: integer(env, 'EINVOICE_INTEGRITY_INITIAL_DELAY_MS', 60_000, 0),
     },
+    storage: loadStorage(env),
     metricsToken: loadMetricsToken(env),
     rateLimit: {
       requestsPerMinute: integer(env, 'EINVOICE_RATE_LIMIT_REQUESTS', 1200, 1),

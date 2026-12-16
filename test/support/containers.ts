@@ -15,14 +15,19 @@ import {
   GenericContainer,
   Network,
   type StartedNetwork,
+  type StartedTestContainer,
   Wait,
 } from 'testcontainers';
+import type { StorageConfig } from '../../src/storage/object-store.js';
 
 // Mismas versiones que infra/docker-compose.yml.
 const POSTGRES_IMAGE = 'postgres:16';
 const FLYWAY_IMAGE = 'flyway/flyway:12.4.0';
 const RABBIT_IMAGE = 'rabbitmq:4-management';
 const REDIS_IMAGE = 'redis:7-alpine';
+const S3_IMAGE =
+  'adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92';
+export const S3_BUCKET = 'einvoice';
 const ALIAS = 'postgres';
 const USER = 'test';
 const PASSWORD = 'test';
@@ -157,6 +162,51 @@ export async function startRedis(): Promise<RedisHandle> {
   };
 }
 
+export interface S3Handle {
+  container: StartedTestContainer;
+  /** http://host:puerto del servidor S3 local, que acepta cualquier credencial. */
+  s3Url: string;
+  stop(): Promise<void>;
+}
+
+/** Servidor S3 local con el bucket de la aplicación ya creado. */
+export async function startS3(): Promise<S3Handle> {
+  const container = await new GenericContainer(S3_IMAGE)
+    .withEnvironment({ COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: S3_BUCKET })
+    .withExposedPorts(9090)
+    .withWaitStrategy(Wait.forLogMessage(/Started S3MockApplication/))
+    .withStartupTimeout(120_000)
+    .start();
+  return {
+    container,
+    s3Url: `http://${container.getHost()}:${container.getMappedPort(9090)}`,
+    stop: () => container.stop().then(() => undefined),
+  };
+}
+
+/** Las variables S3_* que apuntan al servidor local. */
+export function s3Env(s3Url: string): Record<string, string> {
+  return {
+    S3_BUCKET,
+    S3_ENDPOINT: s3Url,
+    S3_ACCESS_KEY_ID: 'prueba',
+    S3_SECRET_ACCESS_KEY: 'prueba',
+    S3_FORCE_PATH_STYLE: 'true',
+  };
+}
+
+/** Configuración del almacén contra el servidor local. */
+export function storageConfig(s3: Pick<S3Handle, 's3Url'>): StorageConfig {
+  return {
+    bucket: S3_BUCKET,
+    endpoint: s3.s3Url,
+    region: 'auto',
+    accessKeyId: 'prueba',
+    secretAccessKey: 'prueba',
+    forcePathStyle: true,
+  };
+}
+
 export interface StackHandle {
   databaseUrl: string;
   /** La base vista desde otro contenedor de su red (para Flyway), y esa red. */
@@ -164,24 +214,28 @@ export interface StackHandle {
   postgresNetwork: StartedNetwork;
   rabbitUrl: string;
   redisUrl: string;
+  /** Servidor S3 local (bucket `einvoice`). */
+  s3Url: string;
   containers: {
     postgres: StartedPostgreSqlContainer;
     rabbit: StartedRabbitMQContainer;
     redis: StartedRedisContainer;
+    s3: StartedTestContainer;
   };
   /** Detiene lo que siga en marcha; es seguro llamarla tras parar un contenedor a mano. */
   stop(): Promise<void>;
 }
 
-/** PostgreSQL migrado + RabbitMQ + Redis, como infra/docker-compose.yml. */
+/** PostgreSQL migrado + RabbitMQ + Redis + S3, como infra/docker-compose.yml. */
 export async function startStack(): Promise<StackHandle> {
-  const [pg, rabbit, redis] = await Promise.all([
+  const [pg, rabbit, redis, s3] = await Promise.all([
     startPostgres(),
     startRabbit(),
     startRedis(),
+    startS3(),
   ]);
   const stop = async () => {
-    await Promise.allSettled([pg.stop(), rabbit.stop(), redis.stop()]);
+    await Promise.allSettled([pg.stop(), rabbit.stop(), redis.stop(), s3.stop()]);
   };
   try {
     const result = await runFlyway(pg.internalUrl, pg.network, 'migrate');
@@ -197,10 +251,12 @@ export async function startStack(): Promise<StackHandle> {
     postgresNetwork: pg.network,
     rabbitUrl: rabbit.rabbitUrl,
     redisUrl: redis.redisUrl,
+    s3Url: s3.s3Url,
     containers: {
       postgres: pg.container,
       rabbit: rabbit.container,
       redis: redis.container,
+      s3: s3.container,
     },
     stop,
   };
