@@ -194,6 +194,8 @@ export class CertificateService {
     if (active === undefined) {
       throw new CertificateRejectedException('CERTIFICATE_MISSING', 'El emisor no tiene un certificado de firma activo');
     }
+    // Hasta que el .p12 se lea del bucket (siguiente cambio), todos siguen en la base.
+    if (active.encrypted_p12 === null) throw new Error(`El certificado ${active.id} no tiene su .p12`);
     const p12 = this.cipher.decrypt(active.encrypted_p12, secretContext(tenantId, taxpayerId, active.id, 'p12'));
     const passwordBytes = this.cipher.decrypt(
       active.encrypted_password,
