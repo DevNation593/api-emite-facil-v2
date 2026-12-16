@@ -24,7 +24,12 @@ import {
   type BillingScenario,
 } from '../../support/scenario.js';
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
-import { tamperArtifact } from '../../support/stored-files.js';
+import {
+  activeCertificateObject,
+  objectsOf,
+  replaceActiveCertificateBlob,
+  tamperArtifact,
+} from '../../support/stored-files.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 const PROVIDER_RUC = '1790099999001';
@@ -197,13 +202,30 @@ it('expiredCertificateEndsInSignatureFailed', async () => {
   expect(await find('XML_SIGNED')).toBeNull();
 });
 
+/** Daña el .p12 cifrado del certificado activo (un byte), con su huella al día: la huella cuadra pero no descifra. */
+async function damageCertificate(): Promise<void> {
+  const { key } = await activeCertificateObject(db, s.taxpayer);
+  const blob = (await objectsOf(testApp.app).get(key))!;
+  blob[40] = blob[40]! ^ 1;
+  await replaceActiveCertificateBlob(testApp.app, db, s.taxpayer, blob);
+}
+
+it('aCertificateThatNoLongerMatchesItsHashEndsInSignatureFailed', async () => {
+  await uploadTestCertificate(http(), s.owner, s.taxpayer);
+  // El .p12 cifrado se alteró en el bucket y ya no corresponde a su huella: no se puede usar para firmar.
+  const { key } = await activeCertificateObject(db, s.taxpayer);
+  await objectsOf(testApp.app).put(key, Buffer.from('alterado'));
+
+  expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
+  expect(await reasons('SIGNATURE_FAILED')).toEqual(['CERTIFICATE_UNDECRYPTABLE']);
+  expect(await find('XML_UNSIGNED')).not.toBeNull();
+  expect(await find('XML_SIGNED')).toBeNull();
+});
+
 it('undecryptableCertificateEndsInSignatureFailedKeepingTheGeneratedXml', async () => {
   await uploadTestCertificate(http(), s.owner, s.taxpayer);
   // Certificado guardado que ya no se puede descifrar (blob dañado o clave maestra cambiada).
-  await db.query(
-    'UPDATE certificates SET encrypted_p12 = set_byte(encrypted_p12, 40, get_byte(encrypted_p12, 40) # 1) WHERE taxpayer_id = $1',
-    [s.taxpayer],
-  );
+  await damageCertificate();
 
   expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
 
@@ -229,10 +251,7 @@ it('una firma fallida por certificado indescifrable no deja en los logs la clave
   );
   try {
     await uploadTestCertificate(http(), s.owner, s.taxpayer);
-    await db.query(
-      'UPDATE certificates SET encrypted_p12 = set_byte(encrypted_p12, 40, get_byte(encrypted_p12, 40) # 1) WHERE taxpayer_id = $1',
-      [s.taxpayer],
-    );
+    await damageCertificate();
     expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
   } finally {
     for (const spy of spies) spy.mockRestore();
