@@ -10,8 +10,19 @@ permissions:
 jobs:
   api:
     runs-on: ubuntu-latest
+    env:
+      # Solo si existe, no el token: el resto de pasos (y los scripts de instalación de npm) no lo ven.
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
+      # Descargas de Docker Hub con cuenta: las anónimas de los runners comparten un límite que se agota (429).
+      # Sin los secrets (PR desde un fork o de Dependabot) el paso se omite y se descarga como antes.
+      - name: Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -23,7 +34,7 @@ jobs:
       # Sobre los casos de referencia versionados en test/golden.
       - run: npm run test:golden
       # Compila antes: la prueba de SIGTERM arranca dist/main.js. Los contenedores (PostgreSQL,
-      # RabbitMQ, Redis) los levanta Testcontainers con el Docker del runner.
+      # RabbitMQ, Redis, S3) los levanta Testcontainers con el Docker del runner y su sesión de Docker Hub.
       - run: npm run build
       - run: npm run test:integration
       - run: npm audit --omit=dev --audit-level=high
@@ -38,8 +49,19 @@ jobs:
   # No se publica: el registro de imágenes aún no está elegido.
   image:
     runs-on: ubuntu-latest
+    env:
+      # Solo si existe, no el token: el resto de pasos (y los scripts de instalación de npm) no lo ven.
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
+      # Descargas de Docker Hub con cuenta: las anónimas de los runners comparten un límite que se agota (429).
+      # Sin los secrets (PR desde un fork o de Dependabot) el paso se omite y se descarga como antes.
+      - name: Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - run: docker build -t einvoice-api:ci .
       - name: No corre como root
         run: test "$(docker run --rm --entrypoint id einvoice-api:ci -u)" != "0"

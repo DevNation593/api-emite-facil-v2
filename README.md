@@ -69,4 +69,4 @@ Dos etapas sobre `node:24-bookworm-slim`; la final solo lleva `dist/`, las depen
 
 ## CI
 
-`.github/workflows/ci.yml`: `api` (lint, tipos, unitarias, golden, integración, `npm audit`), `xsd-assets` (verifica los XSD) e `image` (construye y comprueba que no corre como root).
+`.github/workflows/ci.yml`: `api` (lint, tipos, unitarias, golden, integración, `npm audit`), `xsd-assets` (verifica los XSD) e `image` (construye y comprueba que no corre como root). `api` e `image` inician sesión en Docker Hub con los secrets del repositorio `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (un token de acceso de solo lectura), porque las descargas anónimas desde los runners agotan su límite; sin ellos (PR desde un fork o de Dependabot) descargan sin cuenta.
