@@ -34,6 +34,8 @@ const BODYLESS_METHODS = new Set(['GET', 'HEAD', 'DELETE', 'OPTIONS']);
  */
 const BODYLESS_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'POST', path: /^\/api\/v1\/documents\/[^/]+\/retry$/ },
+  { method: 'POST', path: /^\/api\/v1\/webhooks\/subscriptions\/[^/]+\/(test|secret)$/ },
+  { method: 'POST', path: /^\/api\/v1\/webhooks\/deliveries\/[^/]+\/retry$/ },
 ];
 
 const bodyless = (req: Request) =>

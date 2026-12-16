@@ -1,0 +1,2440 @@
+{
+  "names": {
+    "seis.example.com": [
+      "2606:4700::1111"
+    ],
+    "mapeado.example.com": [
+      "::ffff:10.0.0.1"
+    ],
+    "interno.example.com": [
+      "10.0.0.7"
+    ],
+    "hooks.example.com": [
+      "93.184.216.34"
+    ],
+    "mixto.example.com": [
+      "93.184.216.34",
+      "127.0.0.1"
+    ]
+  },
+  "urls": [
+    {
+      "url": "https://hooks.example.com/facturas?ficha=abc",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/facturas",
+        "rawQuery": "ficha=abc"
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/facturas",
+        "rawQuery": "ficha=abc"
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com:8443/x",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 8443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 8443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://seis.example.com/x",
+      "strict": {
+        "scheme": "https",
+        "host": "seis.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "seis.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "2606:4700:0:0:0:0:0:1111"
+      },
+      "vetLax": {
+        "address": "2606:4700:0:0:0:0:0:1111"
+      }
+    },
+    {
+      "url": "http://hooks.example.com/x",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "scheme": "http",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": null,
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "ftp://hooks.example.com/x",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "hooks.example.com/x",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://usuario:clave@hooks.example.com/x",
+      "strict": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://usuario@hooks.example.com/x",
+      "strict": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://@hooks.example.com/x",
+      "strict": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x#parte",
+      "strict": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x#",
+      "strict": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https:///solo-ruta",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:0/x",
+      "strict": {
+        "error": "El puerto de la dirección no es válido"
+      },
+      "insecure": {
+        "error": "El puerto de la dirección no es válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:70000/x",
+      "strict": {
+        "error": "El puerto de la dirección no es válido"
+      },
+      "insecure": {
+        "error": "El puerto de la dirección no es válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:65535/x",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 65535,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 65535,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com:65536/x",
+      "strict": {
+        "error": "El puerto de la dirección no es válido"
+      },
+      "insecure": {
+        "error": "El puerto de la dirección no es válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:/x",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com:443/x",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com:080/x",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 80,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 80,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com:-1/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:abc/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/con espacio",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "",
+      "strict": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "insecure": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": " ",
+      "strict": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "insecure": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/facturación/avisos",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x?cliente=peña",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com./x",
+      "strict": {
+        "error": "El nombre del servidor no puede acabar en punto"
+      },
+      "insecure": {
+        "error": "El nombre del servidor no puede acabar en punto"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/facturaci%C3%B3n/avisos",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/facturaci%C3%B3n/avisos",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/facturaci%C3%B3n/avisos",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/%zz",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/%",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/%4",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "HTTPS://Hooks.Example.COM/x",
+      "strict": {
+        "scheme": "HTTPS",
+        "host": "Hooks.Example.COM",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "HTTPS",
+        "host": "Hooks.Example.COM",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "Https://hooks.example.com/x",
+      "strict": {
+        "scheme": "Https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "Https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com?x=1",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "",
+        "rawQuery": "x=1"
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "",
+        "rawQuery": "x=1"
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/?",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/",
+        "rawQuery": ""
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/",
+        "rawQuery": ""
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com//doble",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "//doble",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "//doble",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/a/../b",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/a/../b",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/a/../b",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/x?a=b&c=d%20e",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": "a=b&c=d%20e"
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": "a=b&c=d%20e"
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/x?a=[1]",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": "a=[1]"
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": "a=[1]"
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/[x]",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x|y",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x\\y",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x^y",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x`y",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x{y}",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x\"y",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x<y>",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/~usuario",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/~usuario",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/~usuario",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/x;a=b",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x;a=b",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x;a=b",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/x?a=b#",
+      "strict": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x!$&'()*+,;=:@",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x!$&'()*+,;=:@",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/x!$&'()*+,;=:@",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://2130706433/x",
+      "strict": {
+        "scheme": "https",
+        "host": "2130706433",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "2130706433",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "127.0.0.1"
+      }
+    },
+    {
+      "url": "https://0x7f.0.0.1/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://127.1/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://127.0.0.1/x",
+      "strict": {
+        "scheme": "https",
+        "host": "127.0.0.1",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "127.0.0.1",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "127.0.0.1"
+      }
+    },
+    {
+      "url": "https://[::1]/x",
+      "strict": {
+        "scheme": "https",
+        "host": "[::1]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "[::1]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "0:0:0:0:0:0:0:1"
+      }
+    },
+    {
+      "url": "https://[::1]:8443/x",
+      "strict": {
+        "scheme": "https",
+        "host": "[::1]",
+        "port": 8443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "[::1]",
+        "port": 8443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "0:0:0:0:0:0:0:1"
+      }
+    },
+    {
+      "url": "https://[::ffff:10.0.0.1]/x",
+      "strict": {
+        "scheme": "https",
+        "host": "[::ffff:10.0.0.1]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "[::ffff:10.0.0.1]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "10.0.0.1"
+      }
+    },
+    {
+      "url": "https://[2606:4700:4700::1111]/aviso",
+      "strict": {
+        "scheme": "https",
+        "host": "[2606:4700:4700::1111]",
+        "port": -1,
+        "rawPath": "/aviso",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "[2606:4700:4700::1111]",
+        "port": -1,
+        "rawPath": "/aviso",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "2606:4700:4700:0:0:0:0:1111"
+      },
+      "vetLax": {
+        "address": "2606:4700:4700:0:0:0:0:1111"
+      }
+    },
+    {
+      "url": "https://[2001:db8::1]/x",
+      "strict": {
+        "scheme": "https",
+        "host": "[2001:db8::1]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "[2001:db8::1]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "2001:db8:0:0:0:0:0:1"
+      }
+    },
+    {
+      "url": "https://[::1/x",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://::1/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://[fe80::1%25eth0]/x",
+      "strict": {
+        "scheme": "https",
+        "host": "[fe80::1%25eth0]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "[fe80::1%25eth0]",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://[v1.x]/x",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://169.254.169.254/latest/meta-data",
+      "strict": {
+        "scheme": "https",
+        "host": "169.254.169.254",
+        "port": -1,
+        "rawPath": "/latest/meta-data",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "169.254.169.254",
+        "port": -1,
+        "rawPath": "/latest/meta-data",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "169.254.169.254"
+      }
+    },
+    {
+      "url": "https://interno.example.com/x",
+      "strict": {
+        "scheme": "https",
+        "host": "interno.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "interno.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "10.0.0.7"
+      }
+    },
+    {
+      "url": "https://mixto.example.com/x",
+      "strict": {
+        "scheme": "https",
+        "host": "mixto.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "mixto.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://mapeado.example.com/x",
+      "strict": {
+        "scheme": "https",
+        "host": "mapeado.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "mapeado.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "10.0.0.1"
+      }
+    },
+    {
+      "url": "https://no-existe.example.com/x",
+      "strict": {
+        "scheme": "https",
+        "host": "no-existe.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "no-existe.example.com",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://mi_servidor.example/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://-guion.example/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://guion-.example/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://a..b.example/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://.example.com/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://xn--andu-hqa.example/x",
+      "strict": {
+        "scheme": "https",
+        "host": "xn--andu-hqa.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "xn--andu-hqa.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://EJEMPLO.example/x",
+      "strict": {
+        "scheme": "https",
+        "host": "EJEMPLO.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "EJEMPLO.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://1.example/x",
+      "strict": {
+        "scheme": "https",
+        "host": "1.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "1.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://example.1/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://example.1a/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://a.b.c.d.e.f/x",
+      "strict": {
+        "scheme": "https",
+        "host": "a.b.c.d.e.f",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "a.b.c.d.e.f",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://93.184.216.34/x",
+      "strict": {
+        "scheme": "https",
+        "host": "93.184.216.34",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "93.184.216.34",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://93.184.216.34.5/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://93.184.216/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://93.184.216.256/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://093.184.216.34/x",
+      "strict": {
+        "scheme": "https",
+        "host": "093.184.216.34",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "093.184.216.34",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://10.0.0.1/x",
+      "strict": {
+        "scheme": "https",
+        "host": "10.0.0.1",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "10.0.0.1",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "10.0.0.1"
+      }
+    },
+    {
+      "url": "https://100.64.0.1/x",
+      "strict": {
+        "scheme": "https",
+        "host": "100.64.0.1",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "100.64.0.1",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "100.64.0.1"
+      }
+    },
+    {
+      "url": "https://192.168.1.10:8443/x",
+      "strict": {
+        "scheme": "https",
+        "host": "192.168.1.10",
+        "port": 8443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "192.168.1.10",
+        "port": 8443,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "temporary": false
+      },
+      "vetLax": {
+        "address": "192.168.1.10"
+      }
+    },
+    {
+      "url": "https://hooks.example.com:8443",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 8443,
+        "rawPath": "",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": 8443,
+        "rawPath": "",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "mailto:a@b.test",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "/relativa",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https:hooks.example.com/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https:/hooks.example.com/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:8443:1/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://user:pass@[::1]/x",
+      "strict": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar usuario ni contraseña"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x?ñ",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/\u0001",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/x\ty",
+      "strict": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "insecure": {
+        "error": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "httpss://hooks.example.com/x",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "1https://hooks.example.com/x",
+      "strict": {
+        "error": "La dirección no está bien escrita"
+      },
+      "insecure": {
+        "error": "La dirección no está bien escrita"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "h-t+t.p://hooks.example.com/x",
+      "strict": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "insecure": {
+        "error": "La dirección debe empezar por https://"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://*.example.com/x",
+      "strict": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "insecure": {
+        "error": "La dirección no indica un servidor válido"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com:8443/x?y=1#z",
+      "strict": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "insecure": {
+        "error": "La dirección no puede llevar fragmento (#)"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "strict": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "hooks.example.com",
+        "port": -1,
+        "rawPath": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "address": "93.184.216.34"
+      },
+      "vetLax": {
+        "address": "93.184.216.34"
+      }
+    },
+    {
+      "url": "https://hooks.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "strict": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "insecure": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://hooks.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "strict": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "insecure": {
+        "error": "La dirección debe tener entre 1 y 2048 caracteres"
+      },
+      "vetStrict": null,
+      "vetLax": null
+    },
+    {
+      "url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example/x",
+      "strict": {
+        "scheme": "https",
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    },
+    {
+      "url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example/x",
+      "strict": {
+        "scheme": "https",
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "insecure": {
+        "scheme": "https",
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+        "port": -1,
+        "rawPath": "/x",
+        "rawQuery": null
+      },
+      "vetStrict": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      },
+      "vetLax": {
+        "error": "No se encontró el servidor de la dirección",
+        "temporary": true
+      }
+    }
+  ],
+  "addresses": [
+    {
+      "literal": "127.0.0.1",
+      "address": "127.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "127.255.255.254",
+      "address": "127.255.255.254",
+      "isPublic": false
+    },
+    {
+      "literal": "10.1.2.3",
+      "address": "10.1.2.3",
+      "isPublic": false
+    },
+    {
+      "literal": "9.255.255.255",
+      "address": "9.255.255.255",
+      "isPublic": true
+    },
+    {
+      "literal": "11.0.0.0",
+      "address": "11.0.0.0",
+      "isPublic": true
+    },
+    {
+      "literal": "172.16.0.1",
+      "address": "172.16.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "172.31.255.255",
+      "address": "172.31.255.255",
+      "isPublic": false
+    },
+    {
+      "literal": "172.15.255.255",
+      "address": "172.15.255.255",
+      "isPublic": true
+    },
+    {
+      "literal": "172.32.0.1",
+      "address": "172.32.0.1",
+      "isPublic": true
+    },
+    {
+      "literal": "192.168.1.1",
+      "address": "192.168.1.1",
+      "isPublic": false
+    },
+    {
+      "literal": "192.167.255.255",
+      "address": "192.167.255.255",
+      "isPublic": true
+    },
+    {
+      "literal": "192.169.0.0",
+      "address": "192.169.0.0",
+      "isPublic": true
+    },
+    {
+      "literal": "169.254.169.254",
+      "address": "169.254.169.254",
+      "isPublic": false
+    },
+    {
+      "literal": "169.253.0.1",
+      "address": "169.253.0.1",
+      "isPublic": true
+    },
+    {
+      "literal": "169.255.0.1",
+      "address": "169.255.0.1",
+      "isPublic": true
+    },
+    {
+      "literal": "100.64.0.1",
+      "address": "100.64.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "100.127.255.255",
+      "address": "100.127.255.255",
+      "isPublic": false
+    },
+    {
+      "literal": "100.63.255.255",
+      "address": "100.63.255.255",
+      "isPublic": true
+    },
+    {
+      "literal": "100.128.0.1",
+      "address": "100.128.0.1",
+      "isPublic": true
+    },
+    {
+      "literal": "0.0.0.0",
+      "address": "0.0.0.0",
+      "isPublic": false
+    },
+    {
+      "literal": "0.1.2.3",
+      "address": "0.1.2.3",
+      "isPublic": false
+    },
+    {
+      "literal": "1.0.0.0",
+      "address": "1.0.0.0",
+      "isPublic": true
+    },
+    {
+      "literal": "224.0.0.1",
+      "address": "224.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "223.255.255.255",
+      "address": "223.255.255.255",
+      "isPublic": true
+    },
+    {
+      "literal": "239.255.255.255",
+      "address": "239.255.255.255",
+      "isPublic": false
+    },
+    {
+      "literal": "240.0.0.1",
+      "address": "240.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "255.255.255.255",
+      "address": "255.255.255.255",
+      "isPublic": false
+    },
+    {
+      "literal": "192.0.0.1",
+      "address": "192.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "192.0.1.0",
+      "address": "192.0.1.0",
+      "isPublic": true
+    },
+    {
+      "literal": "192.0.2.1",
+      "address": "192.0.2.1",
+      "isPublic": false
+    },
+    {
+      "literal": "192.0.3.0",
+      "address": "192.0.3.0",
+      "isPublic": true
+    },
+    {
+      "literal": "198.18.0.1",
+      "address": "198.18.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "198.19.255.255",
+      "address": "198.19.255.255",
+      "isPublic": false
+    },
+    {
+      "literal": "198.17.255.255",
+      "address": "198.17.255.255",
+      "isPublic": true
+    },
+    {
+      "literal": "198.20.0.1",
+      "address": "198.20.0.1",
+      "isPublic": true
+    },
+    {
+      "literal": "198.51.100.1",
+      "address": "198.51.100.1",
+      "isPublic": false
+    },
+    {
+      "literal": "198.51.101.0",
+      "address": "198.51.101.0",
+      "isPublic": true
+    },
+    {
+      "literal": "203.0.113.1",
+      "address": "203.0.113.1",
+      "isPublic": false
+    },
+    {
+      "literal": "203.0.114.0",
+      "address": "203.0.114.0",
+      "isPublic": true
+    },
+    {
+      "literal": "192.88.99.1",
+      "address": "192.88.99.1",
+      "isPublic": false
+    },
+    {
+      "literal": "192.88.98.0",
+      "address": "192.88.98.0",
+      "isPublic": true
+    },
+    {
+      "literal": "8.8.8.8",
+      "address": "8.8.8.8",
+      "isPublic": true
+    },
+    {
+      "literal": "93.184.216.34",
+      "address": "93.184.216.34",
+      "isPublic": true
+    },
+    {
+      "literal": "::1",
+      "address": "0:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "::",
+      "address": "0:0:0:0:0:0:0:0",
+      "isPublic": false
+    },
+    {
+      "literal": "fe80::1",
+      "address": "fe80:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "fec0::1",
+      "address": "fec0:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "fc00::1",
+      "address": "fc00:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "fd12::1",
+      "address": "fd12:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "ff02::1",
+      "address": "ff02:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "::ffff:10.0.0.1",
+      "address": "10.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "::ffff:127.0.0.1",
+      "address": "127.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "::ffff:8.8.8.8",
+      "address": "8.8.8.8",
+      "isPublic": true
+    },
+    {
+      "literal": "::ffff:169.254.169.254",
+      "address": "169.254.169.254",
+      "isPublic": false
+    },
+    {
+      "literal": "::10.0.0.1",
+      "address": "0:0:0:0:0:0:a00:1",
+      "isPublic": false
+    },
+    {
+      "literal": "::8.8.8.8",
+      "address": "0:0:0:0:0:0:808:808",
+      "isPublic": false
+    },
+    {
+      "literal": "64:ff9b::a00:1",
+      "address": "64:ff9b:0:0:0:0:a00:1",
+      "isPublic": false
+    },
+    {
+      "literal": "64:ff9b::808:808",
+      "address": "64:ff9b:0:0:0:0:808:808",
+      "isPublic": false
+    },
+    {
+      "literal": "2001:db8::1",
+      "address": "2001:db8:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2001:db7::1",
+      "address": "2001:db7:0:0:0:0:0:1",
+      "isPublic": true
+    },
+    {
+      "literal": "2001:db9::1",
+      "address": "2001:db9:0:0:0:0:0:1",
+      "isPublic": true
+    },
+    {
+      "literal": "2002:a00:1::1",
+      "address": "2002:a00:1:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2001::1",
+      "address": "2001:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2001:1ff::1",
+      "address": "2001:1ff:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2001:200::1",
+      "address": "2001:200:0:0:0:0:0:1",
+      "isPublic": true
+    },
+    {
+      "literal": "2003::1",
+      "address": "2003:0:0:0:0:0:0:1",
+      "isPublic": true
+    },
+    {
+      "literal": "100::1",
+      "address": "100:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "1fff:ffff::1",
+      "address": "1fff:ffff:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2000::1",
+      "address": "2000:0:0:0:0:0:0:1",
+      "isPublic": true
+    },
+    {
+      "literal": "3fff:ffff::1",
+      "address": "3fff:ffff:0:0:0:0:0:1",
+      "isPublic": true
+    },
+    {
+      "literal": "4000::1",
+      "address": "4000:0:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2606:4700::1111",
+      "address": "2606:4700:0:0:0:0:0:1111",
+      "isPublic": true
+    },
+    {
+      "literal": "2a00:1450:4003:80f::200e",
+      "address": "2a00:1450:4003:80f:0:0:0:200e",
+      "isPublic": true
+    },
+    {
+      "literal": "2606:4700:4700::1111",
+      "address": "2606:4700:4700:0:0:0:0:1111",
+      "isPublic": true
+    },
+    {
+      "literal": "2001:0db8:0000:0000:0000:0000:0000:0001",
+      "address": "2001:db8:0:0:0:0:0:1",
+      "isPublic": false
+    },
+    {
+      "literal": "2130706433",
+      "address": "127.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "0x7f000001",
+      "address": null,
+      "isPublic": null
+    },
+    {
+      "literal": "127.1",
+      "address": "127.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "127.0.1",
+      "address": "127.0.0.1",
+      "isPublic": false
+    },
+    {
+      "literal": "017700000001",
+      "address": null,
+      "isPublic": null
+    },
+    {
+      "literal": "0177.0.0.1",
+      "address": "177.0.0.1",
+      "isPublic": true
+    }
+  ],
+  "signatures": {
+    "signed": [
+      {
+        "secret": "whsec_5A+ikZcRekVuFx6BV6fU9TFFB9kuMaAki3OnGQSCrVU=",
+        "id": "3c291cba-7a8c-9ddf-e9ca-75f1c2915655",
+        "timestamp": 1736810742,
+        "body": "",
+        "signature": "v1,efhiqr0rj6/7kzpmY3DvT8gAulAhvbu0j6rWkN0h8PE="
+      },
+      {
+        "secret": "whsec_0e9PXm/OIaaMjg0SpxfH2HDIWik4PcRGOSHI8nk04Xg=",
+        "id": "40c27892-c7f3-a83e-c5a5-1e02fb0f260e",
+        "timestamp": 1758470000,
+        "body": "{\"eventId\":\"x\"}",
+        "signature": "v1,5NmNs8fGcRAbr+oSNJZ9yWhvxfsmDuiJ+DZNwz3gSAc="
+      },
+      {
+        "secret": "whsec_xbEXpajCMUbnnZDmb8xyvjaksq5BXD3vSrkd9K3V1zE=",
+        "id": "3798c733-b848-78ca-ba6b-ae78fcde0582",
+        "timestamp": 1754463990,
+        "body": "{\"razón\":\"Peña ñandú 東京 😀\"}",
+        "signature": "v1,SHuzXIErB+BkStcwdKRzUZQjI+lLazWy5b2SEsGkAZg="
+      },
+      {
+        "secret": "whsec_4iz3yyaZMlC2hPnisW56z85xOyclGl9FkNeXAMeD060=",
+        "id": "e8b8dfc2-b891-be63-e9cd-ebbf3a11357e",
+        "timestamp": 1771442482,
+        "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "signature": "v1,tjO1Uu9n3/FR/R4JH2iOibgq2stCClv3TnMrkTq2MSM="
+      },
+      {
+        "secret": "whsec_FmG5KX6gPqqCFf/GifXtmjX9tM3yLB9ycTPbn0GQ+cs=",
+        "id": "14bca22a-cab1-08d6-9671-82ad92caf41a",
+        "timestamp": 1779616739,
+        "body": "",
+        "signature": "v1,baIhjJDbdS0dsIxcwxm8moB4n+Yc3Tk+5raoZmAm+ng="
+      },
+      {
+        "secret": "whsec_WTvfh3RJJ6qfclXndT2oKEY0J78t7WXBIUuHDbIQLPU=",
+        "id": "a3d39364-c5f5-b004-4aaf-5ab9a06446bd",
+        "timestamp": 1744077584,
+        "body": "{\"eventId\":\"x\"}",
+        "signature": "v1,d16BXpwYfN/AseISjO9TocNIgk9YRXEShZqaeI4mQLk="
+      }
+    ],
+    "keys": [
+      {
+        "secret": "whsec_",
+        "key": ""
+      },
+      {
+        "secret": "whsec_AAAA",
+        "key": "AAAA"
+      },
+      {
+        "secret": "whsec_AQIDBA==",
+        "key": "AQIDBA=="
+      },
+      {
+        "secret": "otro_AAAA",
+        "error": "El secreto no tiene el formato esperado"
+      },
+      {
+        "secret": "WHSEC_AAAA",
+        "error": "El secreto no tiene el formato esperado"
+      },
+      {
+        "secret": "",
+        "error": "El secreto no tiene el formato esperado"
+      },
+      {
+        "secret": "whsec_AAA",
+        "key": "AAA="
+      },
+      {
+        "secret": "whsec_****",
+        "error": "Illegal base64 character 2a"
+      },
+      {
+        "secret": "whsec_AA AA",
+        "error": "Illegal base64 character 20"
+      },
+      {
+        "secret": "whsec_-_-_",
+        "error": "Illegal base64 character 2d"
+      }
+    ],
+    "newSecret": "xxxxx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "bodies": [
+    {
+      "name": "autorizada",
+      "tenantId": "0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c",
+      "documentId": "1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d",
+      "claim": {
+        "occurredAt": "2026-01-15T10:20:30.123456789Z",
+        "subscriptionId": "2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e",
+        "eventId": "3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f",
+        "eventType": "document.authorized",
+        "documentState": "AUTHORIZED"
+      },
+      "facts": {
+        "documentType": "01",
+        "establishmentCode": "001",
+        "emissionPointCode": "002",
+        "sequence": 1,
+        "accessKey": "1501202501179001234500110010010000000011234567813",
+        "authorizationNumber": "1501202501",
+        "authorizedAt": "2026-01-15T10:21-05:00"
+      },
+      "body": "{\"eventId\":\"3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f\",\"eventType\":\"document.authorized\",\"occurredAt\":\"2026-01-15T10:20:30Z\",\"tenantId\":\"0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c\",\"document\":{\"id\":\"1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d\",\"documentType\":\"01\",\"number\":\"001-002-000000001\",\"accessKey\":\"1501202501179001234500110010010000000011234567813\",\"state\":\"AUTHORIZED\",\"authorizationNumber\":\"1501202501\",\"authorizedAt\":\"2026-01-15T15:21:00Z\"}}"
+    },
+    {
+      "name": "autorizada sin fecha",
+      "tenantId": "0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c",
+      "documentId": "1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d",
+      "claim": {
+        "occurredAt": "2026-01-15T10:20:30Z",
+        "subscriptionId": "2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e",
+        "eventId": "3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f",
+        "eventType": "document.authorized",
+        "documentState": "AUTHORIZED"
+      },
+      "facts": {
+        "documentType": "01",
+        "establishmentCode": "001",
+        "emissionPointCode": "002",
+        "sequence": 999999999,
+        "accessKey": "1501202501179001234500110010010000000011234567813",
+        "authorizationNumber": "1501202501",
+        "authorizedAt": null
+      },
+      "body": "{\"eventId\":\"3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f\",\"eventType\":\"document.authorized\",\"occurredAt\":\"2026-01-15T10:20:30Z\",\"tenantId\":\"0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c\",\"document\":{\"id\":\"1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d\",\"documentType\":\"01\",\"number\":\"001-002-999999999\",\"accessKey\":\"1501202501179001234500110010010000000011234567813\",\"state\":\"AUTHORIZED\",\"authorizationNumber\":\"1501202501\",\"authorizedAt\":null}}"
+    },
+    {
+      "name": "recibida",
+      "tenantId": "0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c",
+      "documentId": "1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d",
+      "claim": {
+        "occurredAt": "2026-01-15T10:20:30.999999999Z",
+        "subscriptionId": "2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e",
+        "eventId": "3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f",
+        "eventType": "document.received",
+        "documentState": "RECEIVED"
+      },
+      "facts": {
+        "documentType": "04",
+        "establishmentCode": "001",
+        "emissionPointCode": "002",
+        "sequence": 25,
+        "accessKey": "1501202501179001234500110010010000000011234567813",
+        "authorizationNumber": null,
+        "authorizedAt": null
+      },
+      "body": "{\"eventId\":\"3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f\",\"eventType\":\"document.received\",\"occurredAt\":\"2026-01-15T10:20:30Z\",\"tenantId\":\"0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c\",\"document\":{\"id\":\"1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d\",\"documentType\":\"04\",\"number\":\"001-002-000000025\",\"accessKey\":\"1501202501179001234500110010010000000011234567813\",\"state\":\"RECEIVED\",\"authorizationNumber\":null,\"authorizedAt\":null}}"
+    },
+    {
+      "name": "devuelta con autorización anterior",
+      "tenantId": "0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c",
+      "documentId": "1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d",
+      "claim": {
+        "occurredAt": "2026-01-15T10:20:30.123456789Z",
+        "subscriptionId": "2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e",
+        "eventId": "3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f",
+        "eventType": "document.rejected",
+        "documentState": "RETURNED"
+      },
+      "facts": {
+        "documentType": "05",
+        "establishmentCode": "001",
+        "emissionPointCode": "002",
+        "sequence": 7,
+        "accessKey": "1501202501179001234500110010010000000011234567813",
+        "authorizationNumber": "otra",
+        "authorizedAt": "2026-01-15T10:21-05:00"
+      },
+      "body": "{\"eventId\":\"3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f\",\"eventType\":\"document.rejected\",\"occurredAt\":\"2026-01-15T10:20:30Z\",\"tenantId\":\"0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c\",\"document\":{\"id\":\"1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d\",\"documentType\":\"05\",\"number\":\"001-002-000000007\",\"accessKey\":\"1501202501179001234500110010010000000011234567813\",\"state\":\"RETURNED\",\"authorizationNumber\":null,\"authorizedAt\":null}}"
+    },
+    {
+      "name": "entregada",
+      "tenantId": "0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c",
+      "documentId": "1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d",
+      "claim": {
+        "occurredAt": "1999-01-15T10:20:30.123456789Z",
+        "subscriptionId": "2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e",
+        "eventId": "3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f",
+        "eventType": "document.delivered",
+        "documentState": "AUTHORIZED"
+      },
+      "facts": {
+        "documentType": "01",
+        "establishmentCode": "001",
+        "emissionPointCode": "002",
+        "sequence": 12,
+        "accessKey": "1501202501179001234500110010010000000011234567813",
+        "authorizationNumber": "1501202501179001234500110010010000000011234567813",
+        "authorizedAt": "2026-01-15T10:21:00.500-05:00"
+      },
+      "body": "{\"eventId\":\"3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f\",\"eventType\":\"document.delivered\",\"occurredAt\":\"1999-01-15T10:20:30Z\",\"tenantId\":\"0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c\",\"document\":{\"id\":\"1c9b5d7f-3a2e-4f4b-8c6d-8e7f6a5b4c3d\",\"documentType\":\"01\",\"number\":\"001-002-000000012\",\"accessKey\":\"1501202501179001234500110010010000000011234567813\",\"state\":\"AUTHORIZED\",\"authorizationNumber\":\"1501202501179001234500110010010000000011234567813\",\"authorizedAt\":\"2026-01-15T15:21:00Z\"}}"
+    },
+    {
+      "name": "prueba",
+      "tenantId": "0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c",
+      "claim": {
+        "eventType": "webhook.test",
+        "eventId": "3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f",
+        "subscriptionId": "2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e",
+        "occurredAt": "2026-01-15T10:20:30.123456789Z"
+      },
+      "body": "{\"eventId\":\"3e1d7f9b-5c4a-4b6d-8e8f-0a9b8c7d6e5f\",\"eventType\":\"webhook.test\",\"occurredAt\":\"2026-01-15T10:20:30Z\",\"tenantId\":\"0b8a4c6e-2f1d-4e3a-9b5c-7d6e5f4a3b2c\",\"subscriptionId\":\"2d0c6e8a-4b3f-4a5c-9d7e-9f8a7b6c5d4e\"}"
+    }
+  ]
+}

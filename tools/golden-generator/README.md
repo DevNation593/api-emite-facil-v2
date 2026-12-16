@@ -121,3 +121,9 @@ La familia `delivery` (E5) anota las direcciones que admite `DeliveryProperties`
 `DeliveryEmailFactory`, el XML autorizado y cómo clasifica `SmtpDeliveryMailer` cada respuesta de un servidor SMTP de
 guion. La familia `ride` guarda en `ride/` un PDF de Java por caso y en `ride.json` sus datos, los textos e importes de
 `RideLayout` y las barras de `Barcode128`; los PDF llevan la hora de generación, así que cambian en cada ejecución.
+
+La familia `webhooks` (E6) anota cómo lee `WebhookUrlPolicy` cada dirección (`urls`: lo que da `java.net.URI` con la
+política estricta y con http admitido, y lo que da `vet` con y sin direcciones privadas), `isPublic` de literales IPv4
+e IPv6 de cada rango y sus bordes (`addresses`), firmas y claves de `WebhookSigner` (`signatures`) y los cuerpos que
+escribe `WebhookDeliveryService` (`bodies`). `vet` usa un resolvedor de mentira (`names`): los literales se leen con
+`InetAddress.getAllByName` y cualquier otro nombre no existe, así que la familia no consulta DNS.

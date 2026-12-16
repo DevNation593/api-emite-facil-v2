@@ -11,6 +11,7 @@ import { ApiException, type FieldError } from './api-exception.js';
 import { CORRELATION_ID_HEADER } from './correlation-id.middleware.js';
 import type { ErrorCode } from './error-codes.js';
 import { reasonPhrase } from './http-reason.js';
+import { UnparseableAcceptException } from './json-response.interceptor.js';
 import { currentCorrelationId } from './request-context.js';
 import { allowedMethods } from './route-methods.js';
 
@@ -78,6 +79,12 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       // completa una respuesta a medias.
       this.logUnhandled(exception);
       if (!res.writableEnded) res.destroy();
+      return;
+    }
+
+    if (exception instanceof UnparseableAcceptException) {
+      // Como Spring: con un Accept ilegible tampoco el error se puede negociar, y sale sin cuerpo.
+      res.status(406).end();
       return;
     }
 

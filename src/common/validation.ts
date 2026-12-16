@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import type { ValidatorOptions } from 'class-validator';
 import { ApiException, type FieldError } from './api-exception.js';
-import { NOT_NULL_ELEMENTS } from './bean-validation.js';
+import { failsPatternElement, NOT_NULL_ELEMENTS, PATTERN_ELEMENTS } from './bean-validation.js';
 import { UnreadableBody } from './json-body.js';
 
 export const ACCEPTS_MULTIPART_KEY = 'common:acceptsMultipart';
@@ -64,6 +64,12 @@ function flatten(
       if (name === NOT_NULL_ELEMENTS && Array.isArray(error.value)) {
         return (error.value as unknown[]).flatMap((element, i) =>
           element === null || element === undefined ? [{ field: toSpringFieldPath([...path, i]), message }] : [],
+        );
+      }
+      // List<@Pattern …>: un error por elemento que no coincide, en campo[i].
+      if (name === PATTERN_ELEMENTS && Array.isArray(error.value)) {
+        return (error.value as unknown[]).flatMap((element, i) =>
+          failsPatternElement(message, element) ? [{ field: toSpringFieldPath([...path, i]), message }] : [],
         );
       }
       return [{ field: toSpringFieldPath(path), message }];

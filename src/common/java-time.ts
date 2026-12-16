@@ -178,3 +178,15 @@ export function localDateIsAfter(date: string, other: string): boolean {
   const [y2, m2, d2] = localDateParts(other);
   return y1 !== y2 ? y1 > y2 : m1 !== m2 ? m1 > m2 : d1 > d2;
 }
+
+/**
+ * Un `OffsetDateTime` en UTC leído de PostgreSQL (`YYYY-MM-DDTHH:MM:SS.ffffff`) como lo escribe Jackson
+ * (ISO_OFFSET_DATE_TIME): los segundos siempre y la fracción sin ceros finales, con sus microsegundos.
+ */
+export function offsetDateTimeJsonUtc(utc: string): string {
+  const match = UTC_TIMESTAMP.exec(utc);
+  if (match === null) throw new Error(`No es un instante UTC sin zona: ${utc}`);
+  const [, seconds, fraction = ''] = match;
+  const shown = fraction.replace(/0+$/, '');
+  return shown === '' ? `${seconds}Z` : `${seconds}.${shown}Z`;
+}

@@ -153,6 +153,78 @@ export const SEEDED_DELIVERIES = [
 /** Diez entregas pedidas por el usuario: el tope por comprobante. */
 export const LIMIT_DELIVERIES = Array.from({ length: 10 }, () => ({ ...SEEDED_DELIVERIES[2] }));
 
+/**
+ * Los avisos que `hooks.seedWebhookDeliveries` inserta en una suscripción, del más antiguo al más reciente (la
+ * API los lista al revés). `documentState: null` es un aviso de prueba, sin comprobante. Los instantes se
+ * conservan como los de `SEEDED_ATTEMPTS`.
+ */
+export const SEEDED_WEBHOOK_DELIVERIES = [
+  {
+    eventType: 'document.authorized',
+    documentState: 'AUTHORIZED',
+    status: 'SENT',
+    attemptCount: 1,
+    lastStatus: 204,
+    lastError: null,
+    occurredAt: '2001-03-04T05:06:07.123456Z',
+    sentAt: '2001-03-04T05:06:08.250Z',
+    nextAttemptAt: null,
+  },
+  {
+    eventType: 'document.received',
+    documentState: 'RECEIVED',
+    status: 'FAILED',
+    attemptCount: 14,
+    lastStatus: 500,
+    lastError: 'El receptor respondió 500',
+    occurredAt: '2001-03-04T05:06:09Z',
+    sentAt: null,
+    nextAttemptAt: null,
+  },
+  {
+    eventType: 'webhook.test',
+    documentState: null,
+    status: 'FAILED',
+    attemptCount: 1,
+    lastStatus: null,
+    lastError: 'No se pudo conectar con el receptor',
+    occurredAt: '2001-03-04T05:06:10.500Z',
+    sentAt: null,
+    nextAttemptAt: null,
+  },
+  {
+    eventType: 'document.authorized',
+    documentState: 'AUTHORIZED',
+    status: 'PENDING',
+    attemptCount: 3,
+    lastStatus: 503,
+    lastError: 'El receptor respondió 503',
+    occurredAt: '2001-03-04T05:06:11.000001Z',
+    sentAt: null,
+    nextAttemptAt: '2001-03-04T06:00:00Z',
+  },
+  {
+    eventType: 'document.authorized',
+    documentState: 'AUTHORIZED',
+    status: 'SENDING',
+    attemptCount: 2,
+    lastStatus: null,
+    lastError: null,
+    occurredAt: '2001-03-04T05:06:12Z',
+    sentAt: null,
+    nextAttemptAt: '2001-03-04T05:08:12Z',
+  },
+];
+
+/** Los valores del escenario con el id de cada aviso sembrado, en el orden de `SEEDED_WEBHOOK_DELIVERIES`. */
+const SEEDED_WEBHOOK_NAMES = ['webhookSentId', 'webhookFailedId', 'webhookTestFailedId', 'webhookPendingId', 'webhookSendingId'];
+
+/** La validez del certificado que `hooks.seedCertificate` da al emisor. */
+export const SEEDED_CERTIFICATE = { validFrom: '2001-01-01T00:00:00Z', validTo: '2099-12-31T23:59:59Z' };
+
+/** La ficha de métricas con que se arranca la API sondeada (al menos 24 caracteres). */
+export const METRICS_TOKEN = 'ficha-de-metricas-solo-para-pruebas';
+
 /** Los roles de los miembros que el escenario siembra con `hooks.addMember`. */
 const MEMBER_ROLES = ['AUDITOR', 'BILLER'];
 
@@ -276,6 +348,8 @@ export async function runScenario(send, hooks) {
     productId: world.product.id,
   };
   const scenario = { headers: world.owner, values, today };
+  // La segunda empresa de E4; E6 le crea además una suscripción.
+  let otherWorld;
   if (hooks !== undefined) {
     values.invoiceId = await issueInvoice(send, world, 'sondeo-factura');
     await hooks.authorize(values.invoiceId);
@@ -289,7 +363,7 @@ export async function runScenario(send, hooks) {
     await hooks.setState(values.notAuthorizedDocumentId, 'NOT_AUTHORIZED');
 
     const second = await signUp(send, 'otra-');
-    const otherWorld = await createWorld(send, second.auth, {
+    otherWorld = await createWorld(send, second.auth, {
       ruc: '1790012346001',
       name: 'Otra empresa de sondeo',
       sku: 'SKU-OTRA',
@@ -331,6 +405,64 @@ export async function runScenario(send, hooks) {
     values.limitDocumentId = await issueInvoice(send, world, 'sondeo-tope', mailed.id);
     await hooks.authorize(values.limitDocumentId);
     await hooks.seedDeliveries(values.limitDocumentId, LIMIT_DELIVERIES);
+  }
+  if (hooks?.seedWebhookDeliveries !== undefined) {
+    const subscription = (url, eventTypes, description) =>
+      expectJson(
+        send,
+        'suscripción',
+        jsonRequest('POST', '/api/v1/webhooks/subscriptions', { url, eventTypes, description }, world.owner),
+        201,
+      );
+    const seeded = await subscription('https://93.184.216.34/sembrada', ['document.authorized', 'document.received'], 'Sembrada');
+    values.subscriptionId = seeded.id;
+    const off = await subscription('https://93.184.216.34/apagada', ['document.rejected'], null);
+    values.disabledSubscriptionId = off.id;
+    await expectJson(
+      send,
+      'apagar la suscripción',
+      jsonRequest(
+        'PUT',
+        `/api/v1/webhooks/subscriptions/${off.id}`,
+        { url: 'https://93.184.216.34/apagada', eventTypes: ['document.rejected'], enabled: false },
+        world.owner,
+      ),
+      200,
+    );
+    const ids = await hooks.seedWebhookDeliveries(values.subscriptionId, values.invoiceId, SEEDED_WEBHOOK_DELIVERIES);
+    SEEDED_WEBHOOK_NAMES.forEach((name, index) => {
+      values[name] = ids[index];
+    });
+    [values.disabledWebhookFailedId] = await hooks.seedWebhookDeliveries(values.disabledSubscriptionId, values.invoiceId, [
+      SEEDED_WEBHOOK_DELIVERIES[1],
+    ]);
+    // El emisor del escenario ya tiene una factura autorizada en pruebas; con el certificado, lo tiene todo.
+    await hooks.seedCertificate(values.taxpayerId);
+    const bare = await expectJson(
+      send,
+      'emisor sin evidencia',
+      jsonRequest(
+        'POST',
+        '/api/v1/taxpayers',
+        { ruc: '1790012347001', legalName: 'Emisor sin Evidencia S.A.', headOfficeAddress: 'Av. Colón 200', defaultEnvironment: '1' },
+        world.owner,
+      ),
+      201,
+    );
+    values.bareTaxpayerId = bare.id;
+    values.otherTaxpayerId = otherWorld.taxpayer.id;
+    const other = await expectJson(
+      send,
+      'suscripción ajena',
+      jsonRequest(
+        'POST',
+        '/api/v1/webhooks/subscriptions',
+        { url: 'https://93.184.216.34/ajena', eventTypes: ['document.authorized'] },
+        otherWorld.owner,
+      ),
+      201,
+    );
+    values.otherSubscriptionId = other.id;
   }
   return scenario;
 }
@@ -384,9 +516,13 @@ const SEEDED_INSTANTS = new Set(
   [
     ...SEEDED_ATTEMPTS.flatMap((attempt) => [attempt.startedAt, attempt.completedAt]),
     ...SEEDED_DELIVERIES.flatMap((delivery) => [delivery.createdAt, delivery.sentAt]),
+    ...SEEDED_WEBHOOK_DELIVERIES.flatMap((delivery) => [delivery.occurredAt, delivery.sentAt, delivery.nextAttemptAt]),
+    SEEDED_CERTIFICATE.validTo,
   ].filter((instant) => instant !== null),
 );
 const ACCESS_KEY = /(?<!\d)\d{49}(?!\d)/g;
+/** El secreto de una suscripción, que cambia en cada alta y rotación. */
+const WEBHOOK_SECRET = /whsec_[A-Za-z0-9+/]{43}=/g;
 
 /** La fecha fiscal de hoy (YYYY-MM-DD en America/Guayaquil): la de un comprobante sin `issueDate`. */
 function fiscalToday() {
@@ -433,6 +569,7 @@ export function normalize(value, scenario) {
       // Los instantes sembrados se conservan: fijan cuántos decimales muestra la API.
       .replace(TIMESTAMP, (instant) => (SEEDED_INSTANTS.has(instant) ? instant : '{timestamp}'))
       .replace(ACCESS_KEY, '{accessKey}')
+      .replace(WEBHOOK_SECRET, 'whsec_{secret}')
       .replaceAll(scenario.today ?? fiscalToday(), '{today}');
   }
   if (Array.isArray(value)) return value.map((item) => normalize(item, scenario));
@@ -456,6 +593,28 @@ function fieldErrors(errors) {
     .sort((a, b) => (a.field + a.message < b.field + b.message ? -1 : a.field + a.message > b.field + b.message ? 1 : 0));
 }
 
+/**
+ * Las líneas `# HELP einvoice_*`, `# TYPE einvoice_*` y el nombre con etiquetas de cada muestra `einvoice_*`
+ * (sin su valor), sin repetir y ordenadas, con las etiquetas de cada muestra también ordenadas.
+ */
+export function metricLines(text) {
+  const lines = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    if (/^# (HELP|TYPE) einvoice_/.test(line)) {
+      lines.add(line);
+      continue;
+    }
+    const sample = /^(einvoice_[a-zA-Z0-9_]*)(?:\{([^}]*)\})?\s/.exec(line);
+    if (sample === null) continue;
+    const labels = (sample[2] ?? '')
+      .split(',')
+      .filter((label) => label !== '')
+      .sort();
+    lines.add(labels.length === 0 ? sample[1] : `${sample[1]}{${labels.join(',')}}`);
+  }
+  return [...lines].sort();
+}
+
 /** Ejecuta los casos en orden y devuelve su resultado normalizado. */
 export async function runProbes(send, cases, scenario) {
   const results = [];
@@ -471,7 +630,9 @@ export async function runProbes(send, cases, scenario) {
     if (probe.capture !== undefined && res.status >= 200 && res.status < 300 && typeof body?.id === 'string') {
       scenario.values[probe.capture] = body.id;
     }
-    const { name, capture, checkHeaders, ...request } = probe;
+    // Un caso de métricas guarda solo las líneas de la aplicación, sin valores: lo demás es de la JVM o cambia.
+    if (probe.metrics === true && typeof body === 'string') body = metricLines(body);
+    const { name, capture, checkHeaders, metrics, ...request } = probe;
     let allow = res.headers.allow ?? null;
     // Spring lista los métodos permitidos de un conjunto cuyo orden cambia entre arranques, en el
     // 405 y en OPTIONS: se comparan ordenados, conservando el separador (", " o ",").

@@ -96,3 +96,23 @@ Los valores ganan `archivedDocumentId`, `bareDocumentId`, `mailedDocumentId` y `
 con `checkHeaders` guarda además esas cabeceras de la respuesta en `headers`. Un `GET` o `DELETE` con
 cuerpo necesita su `content-length`: sin ella `node:http` no lo declara y el servidor lo toma por la
 petición siguiente.
+
+## Casos de E6 (avisos, producción y métricas)
+
+`cases/e6.json` (de `make-cases-e6.mjs`) sondea `/webhooks/*`, `/taxpayers/{id}/production-*` y
+`/actuator/prometheus`. `run.mjs` arranca Java con `EINVOICE_WEBHOOKS_ENABLED=true`, sin los interruptores de
+desarrollo (solo `https` y direcciones públicas: los casos usan literales como `93.184.216.34`, que no consultan
+DNS) y con `EINVOICE_METRICS_TOKEN=METRICS_TOKEN`. Sobre el escenario de E4 añade dos hooks:
+
+- `hooks.seedWebhookDeliveries(subscriptionId, documentId, deliveries)` inserta `SEEDED_WEBHOOK_DELIVERIES` (los de
+  `webhook.test` sin comprobante) y devuelve sus ids; sus instantes se conservan como los de E4.
+- `hooks.seedCertificate(taxpayerId)` guarda un certificado `ACTIVE` con la validez de `SEEDED_CERTIFICATE`.
+
+El escenario crea por la API dos suscripciones (`subscriptionId` con los avisos sembrados y
+`disabledSubscriptionId`, apagada), una de la segunda empresa (`otherSubscriptionId`) y un emisor sin evidencia
+(`bareTaxpayerId`); el emisor del escenario (`taxpayerId`) queda con certificado y factura autorizada en pruebas.
+Los ids de los avisos sembrados son `webhookSentId`, `webhookFailedId`, `webhookTestFailedId`, `webhookPendingId`,
+`webhookSendingId` y `disabledWebhookFailedId`. `normalize` cambia los secretos `whsec_…` por `whsec_{secret}`.
+
+Un caso con `metrics: true` guarda del cuerpo solo `metricLines`: las líneas `# HELP`/`# TYPE einvoice_*` y el
+nombre con etiquetas de cada muestra `einvoice_*`, sin valor, sin repetir y ordenadas.

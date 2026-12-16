@@ -94,3 +94,21 @@ export function testP12(kind: TestP12): Buffer {
   }
   return Buffer.from(p12);
 }
+
+let localhost: { key: string; cert: string } | undefined;
+
+/**
+ * Clave y certificado autofirmado de `localhost` (CN y SAN), en PEM, para un servidor TLS de prueba: como el
+ * `keytool -genkeypair -dname CN=localhost -ext SAN=dns:localhost` de WebhookSenderTest.
+ */
+export function localhostTls(): { key: string; cert: string } {
+  if (localhost === undefined) {
+    const { key, cert } = pair(2048, -1, 2);
+    cert.setSubject([{ name: 'commonName', value: 'localhost' }]);
+    cert.setIssuer([{ name: 'commonName', value: 'localhost' }]);
+    cert.setExtensions([{ name: 'subjectAltName', altNames: [{ type: 2, value: 'localhost' }] }]);
+    cert.sign(key, forge.md.sha256.create());
+    localhost = { key: forge.pki.privateKeyToPem(key), cert: forge.pki.certificateToPem(cert) };
+  }
+  return localhost;
+}
