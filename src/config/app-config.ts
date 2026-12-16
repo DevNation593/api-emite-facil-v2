@@ -48,6 +48,8 @@ export interface AppConfig {
   integrity: { batchSize: number; intervalMs: number; initialDelayMs: number };
   /** Traslado al bucket de los archivos que aún se guardan en la base. */
   relocation: { batchSize: number; intervalMs: number; initialDelayMs: number };
+  /** Limpieza de los objetos del bucket que ninguna fila referencia, más viejos que minAgeMs. */
+  orphans: { minAgeMs: number; intervalMs: number; initialDelayMs: number };
   /** Bucket donde se guardan los archivos (S3_*). */
   storage: StorageConfig;
   metricsToken: string | null;
@@ -338,6 +340,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       batchSize: integer(env, 'EINVOICE_RELOCATION_BATCH_SIZE', 500, 1),
       intervalMs: integer(env, 'EINVOICE_RELOCATION_INTERVAL_MS', 60_000, 1),
       initialDelayMs: integer(env, 'EINVOICE_RELOCATION_INITIAL_DELAY_MS', 30_000, 0),
+    },
+    orphans: {
+      // Nunca menos de una hora: un plazo corto podría borrar el objeto de una transacción aún sin confirmar.
+      minAgeMs: integer(env, 'EINVOICE_ORPHANS_MIN_AGE_MS', 604_800_000, 3_600_000),
+      intervalMs: integer(env, 'EINVOICE_ORPHANS_INTERVAL_MS', 86_400_000, 1),
+      initialDelayMs: integer(env, 'EINVOICE_ORPHANS_INITIAL_DELAY_MS', 300_000, 0),
     },
     storage: loadStorage(env),
     metricsToken: loadMetricsToken(env),

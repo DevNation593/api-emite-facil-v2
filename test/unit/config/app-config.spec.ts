@@ -189,6 +189,26 @@ describe('loadConfig', () => {
     );
   });
 
+  it('la limpieza de huérfanos borra lo de más de 7 días una vez al día, nunca con menos de una hora', () => {
+    expect(loadConfig(base()).orphans).toEqual({
+      minAgeMs: 604_800_000,
+      intervalMs: 86_400_000,
+      initialDelayMs: 300_000,
+    });
+    expect(
+      loadConfig({
+        ...base(),
+        EINVOICE_ORPHANS_MIN_AGE_MS: '3600000',
+        EINVOICE_ORPHANS_INTERVAL_MS: '5000',
+        EINVOICE_ORPHANS_INITIAL_DELAY_MS: '0',
+      }).orphans,
+    ).toEqual({ minAgeMs: 3_600_000, intervalMs: 5000, initialDelayMs: 0 });
+    // Con un plazo corto podría borrar el objeto de una transacción que aún no se confirma.
+    expect(() => loadConfig({ ...base(), EINVOICE_ORPHANS_MIN_AGE_MS: '60000' })).toThrow(
+      'EINVOICE_ORPHANS_MIN_AGE_MS',
+    );
+  });
+
   it('EINVOICE_WORKER_ENABLED=false desactiva el worker', () => {
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'false' }).workerEnabled).toBe(false);
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'true' }).workerEnabled).toBe(true);
