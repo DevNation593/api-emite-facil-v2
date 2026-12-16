@@ -348,3 +348,63 @@ describe('límite de consumidor final', () => {
     );
   });
 });
+
+describe('avisos', () => {
+  it('por defecto están apagados, con los valores de application.yml', () => {
+    expect(loadConfig(base()).webhooks).toEqual({
+      enabled: false,
+      allowInsecureHttp: false,
+      allowPrivateAddresses: false,
+      maxSubscriptions: 10,
+      retryBackoffMs: 30_000,
+      retryMaxBackoffMs: 6 * 3_600_000,
+      retryMaxAttempts: 14,
+      sendLeaseMs: 120_000,
+      connectTimeoutMs: 5_000,
+      totalTimeoutMs: 10_000,
+      disableAfterFailures: 100,
+      disableAfterFailingForMs: 3 * 86_400_000,
+      secretOverlapMs: 86_400_000,
+      historyRetentionMs: 90 * 86_400_000,
+      purgeIntervalMs: 3_600_000,
+      maxConcurrentPerTenant: 2,
+      busyDelayMs: 5_000,
+    });
+  });
+
+  it('lee los interruptores y los plazos del entorno', () => {
+    const config = loadConfig({
+      ...base(),
+      EINVOICE_WEBHOOKS_ENABLED: 'on',
+      EINVOICE_WEBHOOKS_ALLOW_INSECURE_HTTP: 'true',
+      EINVOICE_WEBHOOKS_ALLOW_PRIVATE_ADDRESSES: 'yes',
+      EINVOICE_WEBHOOKS_MAX_SUBSCRIPTIONS: '3',
+      EINVOICE_WEBHOOKS_TOTAL_TIMEOUT: '2s',
+      EINVOICE_WEBHOOKS_SEND_LEASE: '3s',
+      EINVOICE_WEBHOOKS_PURGE_INTERVAL_MS: '1000',
+      EINVOICE_WEBHOOKS_MAX_CONCURRENT_PER_TENANT: '5',
+    });
+    expect(config.webhooks).toMatchObject({
+      enabled: true,
+      allowInsecureHttp: true,
+      allowPrivateAddresses: true,
+      maxSubscriptions: 3,
+      totalTimeoutMs: 2_000,
+      sendLeaseMs: 3_000,
+      purgeIntervalMs: 1_000,
+      maxConcurrentPerTenant: 5,
+    });
+  });
+
+  it('un valor que no se entiende detiene el arranque', () => {
+    expect(
+      messageOf({ ...base(), EINVOICE_WEBHOOKS_ENABLED: 'quizá' }),
+    ).toContain('EINVOICE_WEBHOOKS_ENABLED');
+    expect(
+      messageOf({ ...base(), EINVOICE_WEBHOOKS_RETRY_BACKOFF: 'x' }),
+    ).toContain('EINVOICE_WEBHOOKS_RETRY_BACKOFF');
+    expect(
+      messageOf({ ...base(), EINVOICE_WEBHOOKS_SEND_LEASE: '10s' }),
+    ).toContain('send-lease debe ser mayor que total-timeout');
+  });
+});

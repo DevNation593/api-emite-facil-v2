@@ -7,6 +7,7 @@ import {
 import { type DeliveryConfig, loadDeliveryConfig } from '../delivery/delivery-config.js';
 import { loadSriConfig, type SriConfig } from '../sri/sri-config.js';
 import { parseDuration } from './durations.js';
+import { loadWebhookConfig, type WebhookConfig } from '../webhook/webhook-config.js';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
@@ -41,6 +42,7 @@ export interface AppConfig {
     from: string | null;
   };
   delivery: DeliveryConfig;
+  webhooks: WebhookConfig;
   metricsToken: string | null;
   rateLimit: { requestsPerMinute: number; writesPerMinute: number };
   sri: SriConfig;
@@ -300,6 +302,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     auth: loadAuth(env),
     mail: loadMail(env),
     delivery: loadDeliveryConfig(env),
+    webhooks: loadWebhookConfig(env),
     metricsToken: loadMetricsToken(env),
     rateLimit: {
       requestsPerMinute: integer(env, 'EINVOICE_RATE_LIMIT_REQUESTS', 1200, 1),
