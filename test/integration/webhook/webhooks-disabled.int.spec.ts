@@ -1,8 +1,8 @@
+import { DueWebhookScheduler } from '../../../src/webhook/due-webhook-scheduler.js';
 import { bearer, invoiceJson, issueInvoice, newOwner } from '../../support/scenario.js';
 import { WebhookHarness } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhooksDisabledIT.java: como viene de fábrica, la función apagada. La recogida de atrasados
-// (`enqueueDue`) llega con el planificador (Task 6).
+// Traducción de webhook/WebhooksDisabledIT.java: como viene de fábrica, la función apagada.
 const BODY = { url: 'https://93.184.216.34/x', eventTypes: ['document.authorized'], enabled: true };
 let h: WebhookHarness;
 
@@ -59,5 +59,6 @@ it('nothingIsRecordedOrSentWhileTheFeatureIsOff', async () => {
   expect(await h.state(document)).toBe('AUTHORIZED');
   const count = await h.db.query('SELECT count(*) AS n FROM webhook_deliveries WHERE tenant_id = $1', [s.tenant]);
   expect(Number(count.rows[0].n)).toBe(0);
+  expect(await h.testApp.app.get(DueWebhookScheduler).enqueueDue()).toBe(0);
   expect(await h.webhooks.process(s.tenant, document)).toBe(0);
 });

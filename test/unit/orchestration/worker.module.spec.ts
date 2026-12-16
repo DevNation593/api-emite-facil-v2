@@ -2,6 +2,7 @@ import { createApp } from '../../../src/bootstrap.js';
 import { DeliveryWorker } from '../../../src/delivery/delivery-worker.js';
 import { DocumentWorker } from '../../../src/orchestration/document-worker.js';
 import { AuthPurge } from '../../../src/identity/auth-purge.js';
+import { WebhookWorker } from '../../../src/webhook/webhook-worker.js';
 import {
   FixedDelayScheduler,
   type ScheduledTask,
@@ -27,6 +28,7 @@ describe('WorkerModule en la aplicación', () => {
     expect(() => app.get(FixedDelayScheduler, { strict: false })).toThrow();
     expect(() => app.get(DocumentWorker, { strict: false })).toThrow();
     expect(() => app.get(DeliveryWorker, { strict: false })).toThrow();
+    expect(() => app.get(WebhookWorker, { strict: false })).toThrow();
     await app.close();
   });
 
@@ -35,7 +37,12 @@ describe('WorkerModule en la aplicación', () => {
     expect(app.get(AuthPurge, { strict: false })).toBeInstanceOf(AuthPurge);
     expect(app.get(DocumentWorker, { strict: false })).toBeInstanceOf(DocumentWorker);
     expect(app.get(DeliveryWorker, { strict: false })).toBeInstanceOf(DeliveryWorker);
-    expect(app.get(FixedDelayScheduler, { strict: false }).taskNames()).toEqual(['auth-purge', 'worker-tick']);
+    expect(app.get(WebhookWorker, { strict: false })).toBeInstanceOf(WebhookWorker);
+    expect(app.get(FixedDelayScheduler, { strict: false }).taskNames()).toEqual([
+      'auth-purge',
+      'worker-tick',
+      'webhook-purge',
+    ]);
     // Arrancar y cerrar no necesita la base ni RabbitMQ: la primera purga es dentro de una hora, el primer latido
     // dentro de un intervalo y el consumidor reintenta en segundo plano.
     await app.init();

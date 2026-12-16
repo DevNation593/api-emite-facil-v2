@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/billing.module.js';
+import { OutboxWriter } from '../billing/outbox-writer.js';
 import type { Kysely } from 'kysely';
 import { CertificateModule } from '../certificate/certificate.module.js';
 import { SECRET_CIPHER, type AesGcmSecretCipher } from '../certificate/secret-cipher.js';
@@ -9,7 +11,9 @@ import { DATABASE, DatabaseModule } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
 import { WEBHOOK_RECORDER } from '../orchestration/webhook-recorder.js';
 import { TenancyModule } from '../tenancy/tenancy.module.js';
+import { DueWebhookScheduler } from './due-webhook-scheduler.js';
 import { SqlWebhookRecorder } from './sql-webhook-recorder.js';
+import { WebhookHistoryPurge } from './webhook-history-purge.js';
 import { WebhookDeliveryService } from './webhook-delivery.service.js';
 import { WebhookRepository } from './webhook.repository.js';
 import { WebhookSender } from './webhook-sender.js';
@@ -23,7 +27,7 @@ import { WebhookController } from './webhook.controller.js';
  * marcha el envío (el consumidor y la recogida de atrasados) está en WorkerModule.
  */
 @Module({
-  imports: [DatabaseModule, CertificateModule, ComplianceModule, TenancyModule],
+  imports: [DatabaseModule, BillingModule, CertificateModule, ComplianceModule, TenancyModule],
   controllers: [WebhookController],
   providers: [
     {
@@ -67,7 +71,26 @@ import { WebhookController } from './webhook.controller.js';
       ) => new WebhookDeliveryService(db, repository, sender, urls, cipher, config.webhooks),
       inject: [DATABASE, WebhookRepository, WebhookSender, WebhookUrlPolicy, SECRET_CIPHER, APP_CONFIG],
     },
+    {
+      provide: DueWebhookScheduler,
+      useFactory: (db: Kysely<DB>, outbox: OutboxWriter, config: AppConfig) =>
+        new DueWebhookScheduler(db, outbox, config.webhooks.enabled),
+      inject: [DATABASE, OutboxWriter, APP_CONFIG],
+    },
+    {
+      provide: WebhookHistoryPurge,
+      useFactory: (db: Kysely<DB>, config: AppConfig) => new WebhookHistoryPurge(db, config.webhooks.historyRetentionMs),
+      inject: [DATABASE, APP_CONFIG],
+    },
   ],
-  exports: [WEBHOOK_RECORDER, WebhookUrlPolicy, WebhookSubscriptionService, WebhookRepository, WebhookDeliveryService],
+  exports: [
+    WEBHOOK_RECORDER,
+    WebhookUrlPolicy,
+    WebhookSubscriptionService,
+    WebhookRepository,
+    WebhookDeliveryService,
+    DueWebhookScheduler,
+    WebhookHistoryPurge,
+  ],
 })
 export class WebhookModule {}
