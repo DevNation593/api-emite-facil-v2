@@ -17,11 +17,31 @@ import type { ObjectPage, ObjectStore, StorageConfig } from './object-store.js';
 
 const PAGE = 1000;
 
+/** Límites de cada llamada al bucket. */
+export interface ObjectStoreTimeouts {
+  /** Cuánto puede tardar en abrirse la conexión. */
+  connectionTimeoutMs: number;
+  /** Cuánto puede tardar una petición completa (con su respuesta). */
+  requestTimeoutMs: number;
+  /** Intentos por llamada, contando el primero; el SDK reintenta los fallos transitorios con espera. */
+  maxAttempts: number;
+}
+
+/**
+ * Prudentes para archivos de comprobantes (de pocos KB a algunos MB). Una subida ocurre con la transacción del
+ * comprobante abierta: un bucket que no responde no debe retenerla más de unos dos minutos en el peor caso.
+ */
+export const DEFAULT_TIMEOUTS: ObjectStoreTimeouts = {
+  connectionTimeoutMs: 5_000,
+  requestTimeoutMs: 30_000,
+  maxAttempts: 3,
+};
+
 export class S3ObjectStore implements ObjectStore {
   private readonly client: S3Client;
   private readonly bucket: string;
 
-  constructor(config: StorageConfig) {
+  constructor(config: StorageConfig, timeouts: ObjectStoreTimeouts = DEFAULT_TIMEOUTS) {
     this.bucket = config.bucket;
     this.client = new S3Client({
       region: config.region,
@@ -31,6 +51,13 @@ export class S3ObjectStore implements ObjectStore {
       // Las sumas CRC que el SDK añade por defecto no las aceptan GCS ni otros servicios compatibles.
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
+      maxAttempts: timeouts.maxAttempts,
+      // Sin esto el SDK espera sin límite; throwOnRequestTimeout hace que el tiempo agotado sea un error y no un aviso.
+      requestHandler: {
+        connectionTimeout: timeouts.connectionTimeoutMs,
+        requestTimeout: timeouts.requestTimeoutMs,
+        throwOnRequestTimeout: true,
+      },
     });
   }
 
