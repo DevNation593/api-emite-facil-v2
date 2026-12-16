@@ -101,7 +101,7 @@ it('el correo se normaliza: registro y login con mayúsculas son la misma cuenta
   expect(await query('SELECT 1 FROM users WHERE lower(email) = $1', [email])).toHaveLength(1);
 });
 
-it('un correo con espacios no pasa @Email, como en Java: se normaliza después de validar', async () => {
+it('un correo con espacios no pasa @Email: se normaliza después de validar', async () => {
   const res = await register(` ${newEmail()} `).expect(400);
   expect(res.body.errorCode).toBe('VALIDATION_FAILED');
   expect(res.body.errors[0].field).toBe('email');
@@ -258,7 +258,7 @@ it('no más de unos correos por hora llegan a la misma bandeja', async () => {
 });
 
 it('con SMTP caído el registro responde 202 y la cuenta existe', async () => {
-  const down = await startTestApp(stack, { SPRING_MAIL_PORT: String(await freePort()) });
+  const down = await startTestApp(stack, { MAIL_PORT: String(await freePort()) });
   try {
     const email = newEmail();
     await down.http.post('/api/v1/auth/register').send({ email, password: PASSWORD }).expect(202);

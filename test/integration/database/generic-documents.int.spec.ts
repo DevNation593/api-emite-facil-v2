@@ -7,7 +7,7 @@ import {
 import type { DbHandle } from '../../support/db-handle.js';
 import { startDb } from '../../support/db-handle.js';
 
-// Traducción de GenericDocumentsMigrationIT: el sobre común de fiscal_documents admite todos los tipos y
+// El sobre común de fiscal_documents admite todos los tipos y
 // rechaza las combinaciones incoherentes.
 const CONTENT = '{}';
 const ONE = BigDecimal.of('1');

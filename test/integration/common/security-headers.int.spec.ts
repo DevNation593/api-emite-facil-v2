@@ -4,7 +4,7 @@ import { createApp } from '../../../src/bootstrap.js';
 import { FailingModule } from '../../support/failing.controller.js';
 import { testAuthHeader } from '../../support/test-app.js';
 
-// Las cabeceras por defecto de Spring Security, que Java pone en toda respuesta. Los valores los fija
+// Las cabeceras de seguridad de toda respuesta. Los valores los fija
 // test/golden/http/e5.json.
 const SECURITY: Record<string, string> = {
   'x-content-type-options': 'nosniff',

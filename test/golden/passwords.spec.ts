@@ -9,7 +9,7 @@ const { cases } = JSON.parse(readFileSync(new URL('./argon2.json', import.meta.u
   cases: Case[];
 };
 
-describe('Passwords contra los hashes de Java', () => {
+describe('Passwords contra los hashes de referencia', () => {
   const passwords = new Passwords();
 
   it('hay casos', () => {

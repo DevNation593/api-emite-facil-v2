@@ -1,4 +1,4 @@
-/** Tipos de artefacto que se conservan de un comprobante, como storage/ArtifactKind.java. */
+/** Tipos de artefacto que se conservan de un comprobante. */
 export type ArtifactKind =
   | 'XML_UNSIGNED'
   | 'XML_SIGNED'

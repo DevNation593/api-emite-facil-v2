@@ -24,7 +24,7 @@ export interface RateDecision {
 
 /**
  * Límite de peticiones por usuario en ventanas de un minuto contadas en Redis (valen entre
- * instancias), con las mismas claves que la API Java. Las escrituras tienen además su propio
+ * instancias), con claves estables entre versiones. Las escrituras tienen además su propio
  * tope. Si Redis no responde la petición pasa: un fallo del contador no debe dejar a nadie sin
  * facturar; y tras un fallo se le deja descansar para que un Redis colgado cueste una espera
  * corta y no una por petición.

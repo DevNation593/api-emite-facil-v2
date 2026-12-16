@@ -11,7 +11,7 @@ import {
   debitEnvelope,
 } from './note-fixtures.js';
 
-// Traducción de DebitNoteXmlBuilderTest: formato de nota de débito versión 1.0.0 (XSD NotaDebito_V1.0.0).
+// Formato de nota de débito versión 1.0.0 (XSD NotaDebito_V1.0.0).
 const validator = new XsdValidator();
 const ACCESS_KEY = accessKeyOf('05');
 

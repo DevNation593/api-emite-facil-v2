@@ -1,6 +1,5 @@
 /**
- * Contenido congelado de una nota de crédito y su XML en la versión 1.1.0 (notes/CreditNoteContent.java y
- * notes/CreditNoteXmlBuilder.java): el motivo, las líneas devueltas y los impuestos agrupados. Lo demás
+ * Contenido congelado de una nota de crédito y su XML en la versión 1.1.0: el motivo, las líneas devueltas y los impuestos agrupados. Lo demás
  * (emisor, receptor, totales, factura modificada) va en el sobre del documento.
  */
 import type { BigDecimal } from '../common/big-decimal.js';

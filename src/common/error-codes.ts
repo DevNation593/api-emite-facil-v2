@@ -1,10 +1,9 @@
 // Lista del enum errorCode del esquema Problem de contracts/openapi.yaml.
 // error-codes.spec.ts comprueba que sigue sincronizada con el contrato.
 /**
- * Códigos que la API Java devuelve y que el enum del contrato no declara. Se conservan para que las
- * respuestas sean las mismas; la diferencia está anotada en docs/route-inventory.md.
+ * Códigos que la API devuelve y que el enum del contrato aún no declara. La diferencia está anotada en docs/route-inventory.md.
  */
-export const JAVA_ONLY_ERROR_CODES = [
+export const UNDECLARED_ERROR_CODES = [
   'CATALOG_CHANGED',
   'DOCUMENT_XML_INVALID',
   'REPLACED_DOCUMENT_OTHER_TYPE',
@@ -16,6 +15,7 @@ export const JAVA_ONLY_ERROR_CODES = [
   'CREDIT_LINE_UNKNOWN',
   'CREDIT_LINE_EXCEEDS_INVOICE',
   'CREDIT_EXCEEDS_INVOICE',
+  'WEBHOOK_TEST_PENDING',
 ] as const;
 
 export const ERROR_CODES = [
@@ -30,6 +30,8 @@ export const ERROR_CODES = [
   'TENANT_HEADER_INVALID',
   'TENANT_FORBIDDEN',
   'ROLE_FORBIDDEN',
+  'SUBSCRIPTION_INACTIVE',
+  'MODULE_NOT_ENABLED',
   'NOT_FOUND',
   'VALIDATION_FAILED',
   'MALFORMED_REQUEST',
@@ -90,7 +92,7 @@ export const ERROR_CODES = [
   'FINAL_CONSUMER_LIMIT_EXCEEDED',
   'SEQUENCE_EXHAUSTED',
   'INTERNAL_ERROR',
-  ...JAVA_ONLY_ERROR_CODES,
+  ...UNDECLARED_ERROR_CODES,
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

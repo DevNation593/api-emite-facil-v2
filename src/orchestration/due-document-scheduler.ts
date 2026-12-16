@@ -4,8 +4,7 @@ import { REDELIVERY_LEASE_MS } from '../config/app-config.js';
 import type { DB } from '../database/schema.js';
 
 /*
- * Devuelve a la cola los comprobantes cuyo siguiente intento ya venció, como
- * orchestration/DueDocumentScheduler.java: reintentos ante el SRI, consultas de autorización pendientes y envíos
+ * Devuelve a la cola los comprobantes cuyo siguiente intento ya venció: reintentos ante el SRI, consultas de autorización pendientes y envíos
  * que se quedaron sin resultado.
  */
 

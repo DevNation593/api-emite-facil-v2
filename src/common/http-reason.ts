@@ -1,10 +1,10 @@
 import { STATUS_CODES } from 'node:http';
 
 /**
- * Frases de HttpStatus de Spring 7.0.9 donde difieren de las de Node: el `title`
- * del problema debe ser el mismo que devuelve la API Java.
+ * Frases de estado HTTP donde difieren de las de Node: el `title` del problema usa
+ * estas, que son las que fija el contrato.
  */
-const SPRING_REASONS: Record<number, string> = {
+const REASON_PHRASES: Record<number, string> = {
   413: 'Content Too Large',
   416: 'Requested range not satisfiable',
   418: "I'm a teapot",
@@ -13,5 +13,5 @@ const SPRING_REASONS: Record<number, string> = {
 };
 
 export function reasonPhrase(status: number): string {
-  return SPRING_REASONS[status] ?? STATUS_CODES[status] ?? 'Error';
+  return REASON_PHRASES[status] ?? STATUS_CODES[status] ?? 'Error';
 }

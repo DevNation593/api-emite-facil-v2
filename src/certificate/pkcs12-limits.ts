@@ -1,9 +1,8 @@
 import forge from 'node-forge';
 
 /**
- * El tope de iteraciones de PKCS12KeyStore de Java (MAX_ITERATION_COUNT). Por encima, Java rechaza
- * el archivo sin derivar ninguna clave ("MAC iteration count too large"); aquí igual, porque derivar
- * 2^31 iteraciones ocuparía horas.
+ * El tope de iteraciones de un PKCS#12. Por encima se rechaza el archivo sin derivar ninguna clave
+ * ("MAC iteration count too large"), porque derivar 2^31 iteraciones ocuparía horas.
  */
 export const MAX_ITERATION_COUNT = 5_000_000;
 

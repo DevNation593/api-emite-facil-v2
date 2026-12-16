@@ -6,14 +6,14 @@ import {
 } from '@nestjs/common';
 import type { ValidatorOptions } from 'class-validator';
 import { ApiException, type FieldError } from './api-exception.js';
-import { NOT_NULL_ELEMENTS } from './bean-validation.js';
+import { failsPatternElement, NOT_NULL_ELEMENTS, PATTERN_ELEMENTS } from './constraints.js';
 import { UnreadableBody } from './json-body.js';
 
 export const ACCEPTS_MULTIPART_KEY = 'common:acceptsMultipart';
 
 const OPTIONAL_BODIES = new WeakSet<object>();
 
-/** Un cuerpo ausente, o `null`, llega al handler como null: `@RequestBody(required = false)`. */
+/** Un cuerpo ausente, o `null`, llega al handler como null: el cuerpo es opcional. */
 export const OptionalBody = (): ClassDecorator => (target) => {
   OPTIONAL_BODIES.add(target);
 };
@@ -22,8 +22,8 @@ export const OptionalBody = (): ClassDecorator => (target) => {
 export const AcceptsMultipart = (): MethodDecorator & ClassDecorator =>
   SetMetadata(ACCEPTS_MULTIPART_KEY, true);
 
-/** ['lines', 0, 'quantity'] → 'lines[0].quantity', como las rutas de campo de Spring. */
-export function toSpringFieldPath(path: Array<string | number>): string {
+/** ['lines', 0, 'quantity'] → 'lines[0].quantity'. */
+export function toFieldPath(path: Array<string | number>): string {
   let result = '';
   for (const segment of path) {
     if (typeof segment === 'number' || /^\d+$/.test(segment)) {
@@ -39,7 +39,7 @@ export function toSpringFieldPath(path: Array<string | number>): string {
 const NESTED_VALIDATION = 'nestedValidation';
 
 /**
- * `@Valid` de Bean Validation no valida un null; ValidateNested sí se queja. JsonObject y JsonList
+ * La validación anidada no valida un null; ValidateNested sí se queja. JsonObject y JsonList
  * ya rechazan lo que no es objeto o lista, así que la única queja posible es la de un null (la
  * propiedad o un elemento de la lista), y se descarta junto con los errores que quedan vacíos.
  */
@@ -63,10 +63,16 @@ function flatten(
       // List<@NotNull …>: un error por elemento null, en campo[i].
       if (name === NOT_NULL_ELEMENTS && Array.isArray(error.value)) {
         return (error.value as unknown[]).flatMap((element, i) =>
-          element === null || element === undefined ? [{ field: toSpringFieldPath([...path, i]), message }] : [],
+          element === null || element === undefined ? [{ field: toFieldPath([...path, i]), message }] : [],
         );
       }
-      return [{ field: toSpringFieldPath(path), message }];
+      // List<@Pattern …>: un error por elemento que no coincide, en campo[i].
+      if (name === PATTERN_ELEMENTS && Array.isArray(error.value)) {
+        return (error.value as unknown[]).flatMap((element, i) =>
+          failsPatternElement(message, element) ? [{ field: toFieldPath([...path, i]), message }] : [],
+        );
+      }
+      return [{ field: toFieldPath(path), message }];
     });
     return [...own, ...flatten(error.children ?? [], path)];
   });
@@ -75,21 +81,21 @@ function flatten(
 const MALFORMED_BODY = 'El cuerpo de la petición no es JSON válido';
 
 /**
- * ValidationPipe con las reglas de Spring + Jackson: un cuerpo ausente o que no es un
+ * ValidationPipe con las reglas de la API: un cuerpo ausente o que no es un
  * objeto es JSON no legible (400 MALFORMED_REQUEST), y eso se comprueba antes de validar.
  * Los parámetros que no son el cuerpo, y los cuerpos sin DTO, siguen el camino normal.
  */
-class SpringValidationPipe extends ValidationPipe {
+class BodyValidationPipe extends ValidationPipe {
   override async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
-    // La consulta y la ruta las convierten sus pipes (query-params.ts, UuidPipe) con las reglas de
-    // Spring; si este pipe los tocara antes, un parámetro repetido llegaría ya unido con comas.
+    // La consulta y la ruta las convierten sus pipes (query-params.ts, UuidPipe) con sus reglas;
+    // si este pipe los tocara antes, un parámetro repetido llegaría ya unido con comas.
     if (metadata.type === 'query' || metadata.type === 'param') return value;
     if (metadata.type === 'body' && (value === undefined || value === null)) {
       if (metadata.metatype !== undefined && OPTIONAL_BODIES.has(metadata.metatype)) return null;
     }
     if (metadata.type === 'body') {
       // Nest resuelve los parámetros del manejador a la vez y responde con el primer error. Los de la ruta y la
-      // consulta se deciden sin esperar a nada: cediendo el turno, van antes que el cuerpo, como en Spring.
+      // consulta se deciden sin esperar a nada: cediendo el turno, van antes que el cuerpo.
       if (value instanceof UnreadableBody || !isPlainObject(value)) await new Promise(setImmediate);
       if (value instanceof UnreadableBody) throw value.error;
     }
@@ -108,10 +114,10 @@ function isPlainObject(value: unknown): boolean {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export const validationPipe = new SpringValidationPipe({
+export const validationPipe = new BodyValidationPipe({
   transform: true,
   whitelist: true,
-  // Spring/Jackson ignora las propiedades desconocidas en lugar de rechazarlas.
+  // Las propiedades desconocidas se ignoran en lugar de rechazarse.
   forbidNonWhitelisted: false,
   forbidUnknownValues: false,
   // flatten necesita el valor de cada error (NotNullElements nombra los elementos null).

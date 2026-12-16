@@ -20,7 +20,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
-      # Sobre los casos de referencia versionados: no se regeneran aquí (hace falta el repo Java).
+      # Sobre los casos de referencia versionados en test/golden.
       - run: npm run test:golden
       # Compila antes: la prueba de SIGTERM arranca dist/main.js. Los contenedores (PostgreSQL,
       # RabbitMQ, Redis) los levanta Testcontainers con el Docker del runner.
@@ -36,7 +36,6 @@ jobs:
 
   # La imagen se construye para comprobar que sigue construyéndose y que no corre como root.
   # No se publica: el registro de imágenes aún no está elegido.
-  # El recorrido e2e de la API Java llega con la etapa E7.
   image:
     runs-on: ubuntu-latest
     steps:

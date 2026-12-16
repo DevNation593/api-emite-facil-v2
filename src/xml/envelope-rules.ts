@@ -2,7 +2,6 @@
  * Comprueba en cualquier comprobante (factura, liquidación, notas, guía o retención) lo que su XSD no
  * restringe: código de documento, versión, id, ausencia de schemaLocation y que la clave de acceso sea
  * válida y corresponda a los datos del comprobante. Se aplica a un XML que ya pasó `XsdValidator`.
- * Port de xml/EnvelopeRules.java y xml/EnvelopeViolation.java.
  */
 import { buildAccessKey, isValidAccessKey } from '../sequence/access-key.js';
 import {

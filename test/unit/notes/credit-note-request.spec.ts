@@ -1,4 +1,4 @@
-import { jacksonJson } from '../../../src/billing/request-hash.js';
+import { canonicalJson } from '../../../src/billing/request-hash.js';
 import { ApiException } from '../../../src/common/api-exception.js';
 import { recordNumberSource } from '../../../src/common/json-source.js';
 import { validationPipe } from '../../../src/common/validation.js';
@@ -6,8 +6,8 @@ import { creditNoteCommand, creditNoteRequestView, IssueCreditNoteDto } from '..
 import { requireNotLater, requireOneModifiedDocument } from '../../../src/notes/modified-invoices.js';
 
 /*
- * Cuerpo de POST /credit-notes (records de notes/CreditNoteController.java): lo que Jackson lee, lo que
- * escribe para la huella y las reglas de ModifiedInvoices que no tocan la base.
+ * Cuerpo de POST /credit-notes: lo que se lee, lo que
+ * se escribe para la huella y las reglas de ModifiedInvoices que no tocan la base.
  */
 const TAXPAYER = '11111111-1111-4111-8111-111111111111';
 const INVOICE = '22222222-2222-4222-8222-222222222222';
@@ -23,7 +23,7 @@ it('la vista lleva los componentes de los records en su orden, con los null y el
       `"emissionPointCode":"001","establishmentCode":"001","invoiceId":"${INVOICE.toUpperCase()}",` +
       `"taxpayerId":"${TAXPAYER}","issueDate":[2026,1,5]}`,
   );
-  expect(jacksonJson(creditNoteRequestView(dto))).toBe(
+  expect(canonicalJson(creditNoteRequestView(dto))).toBe(
     `{"taxpayerId":"${TAXPAYER}","establishmentCode":"001","emissionPointCode":"001","issueDate":"2026-01-05",` +
       `"reason":"  Devolución  ","invoiceId":"${INVOICE}","modifiedDocument":null,"customerId":null,` +
       `"lines":[{"invoiceLineNo":1,"productId":null,"quantity":"1.50","unitPrice":null,"discount":null}]}`,
@@ -36,7 +36,7 @@ it('el documento escrito a mano va con sus tres componentes', async () => {
       `"modifiedDocument":{"issueDate":20000,"number":"001-002-000000123","code":"01","documentId":"x"},` +
       `"customerId":"${INVOICE}","lines":[{"productId":"${INVOICE}","quantity":"1","unitPrice":"2","discount":"0.5"}]}`,
   );
-  expect(jacksonJson(creditNoteRequestView(dto))).toBe(
+  expect(canonicalJson(creditNoteRequestView(dto))).toBe(
     `{"taxpayerId":"${TAXPAYER}","establishmentCode":"001","emissionPointCode":"001","issueDate":null,` +
       `"reason":"R","invoiceId":null,"modifiedDocument":{"code":"01","number":"001-002-000000123",` +
       `"issueDate":"2024-10-04"},"customerId":"${INVOICE}","lines":[{"invoiceLineNo":null,` +

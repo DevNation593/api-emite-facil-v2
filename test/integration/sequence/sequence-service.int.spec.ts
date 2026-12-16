@@ -8,7 +8,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { randomRuc } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de SequenceServiceIT.
+// Reserva de secuenciales.
 const DAY = '2026-10-10';
 let stack: StackHandle;
 let testApp: TestApp;

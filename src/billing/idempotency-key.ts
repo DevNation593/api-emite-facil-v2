@@ -1,5 +1,5 @@
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 
 /** Cabecera con la clave de idempotencia de toda emisión. */
 export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
@@ -7,9 +7,8 @@ export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{1,100}$/;
 
 /**
- * 400 si falta la cabecera o no tiene el formato admitido (InvoiceController.requireIdempotencyKey). Node,
- * como Tomcat, quita los espacios de alrededor del valor y une con comas una cabecera repetida, que
- * entonces no es válida.
+ * 400 si falta la cabecera o no tiene el formato admitido. Node quita los espacios de alrededor del
+ * valor y une con comas una cabecera repetida, que entonces no es válida.
  */
 export function requireIdempotencyKey(key: string | undefined): asserts key is string {
   if (key === undefined || strip(key) === '') {

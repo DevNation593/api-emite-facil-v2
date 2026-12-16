@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { jwtVerify, SignJWT } from 'jose';
 import { TOKEN_AUDIENCE, TOKEN_ISSUER, type AppConfig } from '../config/app-config.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 
 /** Lo que la API necesita de un token válido: el usuario, la sesión que lo obtuvo y su correo. */
 export interface AccessClaims {
@@ -11,7 +11,7 @@ export interface AccessClaims {
   emailVerified?: boolean;
 }
 
-/** Spring (JwtTimestampValidator) tolera 60 s de desfase de reloj. */
+/** Se toleran 60 s de desfase de reloj al validar las fechas del token. */
 const CLOCK_TOLERANCE_SECONDS = 60;
 
 /**

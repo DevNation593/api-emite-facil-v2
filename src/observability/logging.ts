@@ -6,7 +6,7 @@ import { currentCorrelationId, currentDocumentId } from '../common/request-conte
 
 export type Severity = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR';
 
-/** Misma tabla que CloudLoggingSeverity de Java: fatal/error → ERROR, trace → DEBUG. */
+/** Severidad de Cloud Logging por nivel: fatal/error → ERROR, trace → DEBUG. */
 export function severityOf(level: string): Severity {
   switch (level) {
     case 'fatal':

@@ -39,7 +39,7 @@ export async function createApp(
 
   @Module({
     imports: [
-      // Como en Java, no se registra cada petición: sin autoLogging y sin el
+      // No se registra cada petición: sin autoLogging y sin el
       // middleware de pino-http (forRoutes vacío), que además registraría una
       // ruta comodín que falsearía la detección de 405 del filtro de errores.
       LoggerModule.forRoot({
@@ -55,7 +55,7 @@ export async function createApp(
   })
   class RootModule {}
 
-  // Rutas estrictas, como Spring 6: /documents/{id}/retry/ (con barra final) no es la misma ruta y responde
+  // Rutas estrictas: /documents/{id}/retry/ (con barra final) no es la misma ruta y responde
   // 404. La opción solo vale si se fija antes de que Express cree su router, de ahí la instancia propia.
   const server = expressFactory();
   server.set('strict routing', true);
@@ -90,8 +90,8 @@ export async function createApp(
       path.startsWith('/actuator/');
     next(known ? undefined : new NotFoundException());
   });
-  // OPTIONS sobre una ruta existente: 200 con Allow y sin cuerpo, como Spring MVC
-  // (dispatchOptionsRequest). Llega ya autenticado: Java no tiene CORS y lo protege igual. Sobre
+  // OPTIONS sobre una ruta existente: 200 con Allow y sin cuerpo. Llega ya autenticado: la API no
+  // tiene CORS y lo protege igual. Sobre
   // una ruta inexistente sigue al 404.
   const express = app.getHttpAdapter().getInstance() as Application;
   app.use((req: Request, res: Response, next: NextFunction) => {

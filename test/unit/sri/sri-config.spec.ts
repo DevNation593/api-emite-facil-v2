@@ -8,7 +8,6 @@ import {
 } from '../../../src/sri/sri-config.js';
 import { testEnv } from '../../support/test-env.js';
 
-// Traducción de sri/SriPropertiesTest.java.
 const TEST = { ...OFFICIAL_ENDPOINTS.test };
 const PRODUCTION = { ...OFFICIAL_ENDPOINTS.production };
 
@@ -91,7 +90,7 @@ it('sendLeaseCoversBothTimeouts', () => {
   expect(sendLeaseMs(properties([], false, TEST))).toBe(100_000);
 });
 
-it('los plazos y el número de intentos se validan como en Java', () => {
+it('los plazos y el número de intentos se validan', () => {
   const base = (overrides: Partial<SriConfigInput>) => () =>
     createSriConfig({
       enabledEnvironments: [],
@@ -116,7 +115,7 @@ it('los plazos y el número de intentos se validan como en Java', () => {
 });
 
 describe('desde el entorno', () => {
-  it('por omisión, los valores de application.yml', () => {
+  it('por omisión, los valores por defecto', () => {
     const { sri } = loadConfig(testEnv);
     expect(sri.enabledEnvironments).toEqual([]);
     expect(sri.allowCustomEndpoints).toBe(false);

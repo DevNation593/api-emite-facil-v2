@@ -32,7 +32,7 @@ const poolLogger = new Logger('DatabasePool');
 const DATE_OID = 1082;
 
 /**
- * Las columnas `date` (LocalDate en Java) llegan como el texto 'YYYY-MM-DD': el parser por
+ * Las columnas `date` llegan como el texto 'YYYY-MM-DD': el parser por
  * defecto de pg las convierte en Date a medianoche local y, en un proceso en UTC, la fecha
  * fiscal que alimenta la clave de acceso puede salir un día antes.
  */
@@ -60,8 +60,7 @@ export function createDatabase(config: AppConfig['database']): Kysely<DB> {
     password: config.password,
     max: config.poolSize,
     idleTimeoutMillis: 120_000,
-    // Como el connection-timeout predeterminado de Hikari en la API Java (30 s): una petición
-    // que espera conexión bajo carga no debe fallar antes que en Java. El health y el cierre
+    // 30 s: una petición que espera conexión bajo carga no debe fallar antes de tiempo. El health y el cierre
     // llevan sus propios plazos.
     connectionTimeoutMillis: 30_000,
     ssl: sslOption(config.params['sslmode']),

@@ -27,7 +27,7 @@ function messageOf(env: NodeJS.ProcessEnv): string {
 }
 
 describe('entrega', () => {
-  it('por defecto está apagada, con los plazos de application.yml', () => {
+  it('por defecto está apagada, con sus plazos por defecto', () => {
     expect(loadConfig(base()).delivery).toEqual({
       email: { enabled: false, from: null },
       retryBackoffMs: 60_000,
@@ -153,6 +153,24 @@ describe('loadConfig', () => {
     );
   });
 
+  it('la verificación de integridad revisa 2000 artefactos cada 15 min, la primera al minuto, y lee sus variables', () => {
+    expect(loadConfig(base()).integrity).toEqual({ batchSize: 2000, intervalMs: 900_000, initialDelayMs: 60_000 });
+    expect(
+      loadConfig({
+        ...base(),
+        EINVOICE_INTEGRITY_BATCH_SIZE: '10',
+        EINVOICE_INTEGRITY_INTERVAL_MS: '5000',
+        EINVOICE_INTEGRITY_INITIAL_DELAY_MS: '0',
+      }).integrity,
+    ).toEqual({ batchSize: 10, intervalMs: 5000, initialDelayMs: 0 });
+    expect(() => loadConfig({ ...base(), EINVOICE_INTEGRITY_BATCH_SIZE: '0' })).toThrow(
+      'EINVOICE_INTEGRITY_BATCH_SIZE',
+    );
+    expect(() => loadConfig({ ...base(), EINVOICE_INTEGRITY_INTERVAL_MS: 'x' })).toThrow(
+      'EINVOICE_INTEGRITY_INTERVAL_MS',
+    );
+  });
+
   it('EINVOICE_WORKER_ENABLED=false desactiva el worker', () => {
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'false' }).workerEnabled).toBe(false);
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'true' }).workerEnabled).toBe(true);
@@ -240,7 +258,7 @@ describe('loadConfig', () => {
 });
 
 describe('configuración de autenticación y correo', () => {
-  it('los plazos y límites son los de application.yml', () => {
+  it('los plazos y límites por defecto', () => {
     const { auth } = loadConfig(base());
     expect(auth).toMatchObject({
       accessTokenTtlMs: 15 * 60_000,
@@ -307,13 +325,13 @@ describe('configuración de autenticación y correo', () => {
     });
   });
 
-  it('el correo lee las variables de Spring', () => {
+  it('el correo lee las variables MAIL_*', () => {
     const mail = loadConfig({
       ...base(),
-      SPRING_MAIL_HOST: 'smtp.example.com',
-      SPRING_MAIL_PORT: '587',
-      SPRING_MAIL_USERNAME: 'apikey',
-      SPRING_MAIL_PASSWORD: 'secreta',
+      MAIL_HOST: 'smtp.example.com',
+      MAIL_PORT: '587',
+      MAIL_USERNAME: 'apikey',
+      MAIL_PASSWORD: 'secreta',
       SMTP_STARTTLS: 'false',
       DELIVERY_EMAIL_FROM: 'no-responder@example.com',
     }).mail;
@@ -346,5 +364,65 @@ describe('límite de consumidor final', () => {
     expect(messageOf({ ...base(), EINVOICE_INVOICE_FINAL_CONSUMER_LIMIT: value })).toContain(
       'EINVOICE_INVOICE_FINAL_CONSUMER_LIMIT debe ser un monto decimal',
     );
+  });
+});
+
+describe('avisos', () => {
+  it('por defecto están apagados, con sus valores por defecto', () => {
+    expect(loadConfig(base()).webhooks).toEqual({
+      enabled: false,
+      allowInsecureHttp: false,
+      allowPrivateAddresses: false,
+      maxSubscriptions: 10,
+      retryBackoffMs: 30_000,
+      retryMaxBackoffMs: 6 * 3_600_000,
+      retryMaxAttempts: 14,
+      sendLeaseMs: 120_000,
+      connectTimeoutMs: 5_000,
+      totalTimeoutMs: 10_000,
+      disableAfterFailures: 100,
+      disableAfterFailingForMs: 3 * 86_400_000,
+      secretOverlapMs: 86_400_000,
+      historyRetentionMs: 90 * 86_400_000,
+      purgeIntervalMs: 3_600_000,
+      maxConcurrentPerTenant: 2,
+      busyDelayMs: 5_000,
+    });
+  });
+
+  it('lee los interruptores y los plazos del entorno', () => {
+    const config = loadConfig({
+      ...base(),
+      EINVOICE_WEBHOOKS_ENABLED: 'on',
+      EINVOICE_WEBHOOKS_ALLOW_INSECURE_HTTP: 'true',
+      EINVOICE_WEBHOOKS_ALLOW_PRIVATE_ADDRESSES: 'yes',
+      EINVOICE_WEBHOOKS_MAX_SUBSCRIPTIONS: '3',
+      EINVOICE_WEBHOOKS_TOTAL_TIMEOUT: '2s',
+      EINVOICE_WEBHOOKS_SEND_LEASE: '3s',
+      EINVOICE_WEBHOOKS_PURGE_INTERVAL_MS: '1000',
+      EINVOICE_WEBHOOKS_MAX_CONCURRENT_PER_TENANT: '5',
+    });
+    expect(config.webhooks).toMatchObject({
+      enabled: true,
+      allowInsecureHttp: true,
+      allowPrivateAddresses: true,
+      maxSubscriptions: 3,
+      totalTimeoutMs: 2_000,
+      sendLeaseMs: 3_000,
+      purgeIntervalMs: 1_000,
+      maxConcurrentPerTenant: 5,
+    });
+  });
+
+  it('un valor que no se entiende detiene el arranque', () => {
+    expect(
+      messageOf({ ...base(), EINVOICE_WEBHOOKS_ENABLED: 'quizá' }),
+    ).toContain('EINVOICE_WEBHOOKS_ENABLED');
+    expect(
+      messageOf({ ...base(), EINVOICE_WEBHOOKS_RETRY_BACKOFF: 'x' }),
+    ).toContain('EINVOICE_WEBHOOKS_RETRY_BACKOFF');
+    expect(
+      messageOf({ ...base(), EINVOICE_WEBHOOKS_SEND_LEASE: '10s' }),
+    ).toContain('send-lease debe ser mayor que total-timeout');
   });
 });

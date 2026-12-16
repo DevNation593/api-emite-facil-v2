@@ -5,7 +5,7 @@ import { createSriConfig, type SriConfigInput } from '../../../src/sri/sri-confi
 import { authorized, errorMsg, fault, received, returned } from '../../support/sri-soap-samples.js';
 import { Reply, SriStub } from '../../support/sri-stub.js';
 
-// Traducción de sri/HttpSriGatewayTest.java, contra el SRI simulado.
+// Cliente SOAP del SRI, contra el SRI simulado.
 const SOAP = 'http://schemas.xmlsoap.org/soap/envelope/';
 
 let stub: SriStub;

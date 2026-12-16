@@ -4,7 +4,6 @@ import { hasMessage } from '../../../src/sri/sri-results.js';
 import * as samples from '../../support/sri-soap-samples.js';
 import { errorMsg, msg } from '../../support/sri-soap-samples.js';
 
-// Traducción de sri/SriResponseParserTest.java.
 const KEY = '0503201201176001321000110010030009900641234567814';
 const bytes = (xml: string) => Buffer.from(xml, 'utf8');
 

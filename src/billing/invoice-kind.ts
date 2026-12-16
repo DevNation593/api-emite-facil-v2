@@ -22,7 +22,7 @@ import type { RideEnvelope } from './ride-envelope.js';
 export type { InvoiceBody } from './fiscal-document.repository.js';
 
 /**
- * La factura como tipo de comprobante (billing/InvoiceKind.java). Su contenido vive en las tablas de
+ * La factura como tipo de comprobante. Su contenido vive en las tablas de
  * líneas, impuestos y pagos, no en content; el XML sale del generador de siempre, sin cambiar un byte.
  */
 export class InvoiceKind implements DocumentKind<InvoiceBody> {

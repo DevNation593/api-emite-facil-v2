@@ -4,8 +4,7 @@ import type { DB } from '../database/schema.js';
 import { describeError } from '../orchestration/fixed-delay-scheduler.js';
 
 /**
- * Cada cuánto corre la purga. Es un valor fijo: Java lo admite como propiedad
- * (einvoice.auth.purge-interval-ms), pero no lo documenta ni lo usa ningún despliegue.
+ * Cada cuánto corre la purga. Es un valor fijo: ningún despliegue necesita cambiarlo.
  */
 export const AUTH_PURGE_INTERVAL_MS = 3_600_000;
 

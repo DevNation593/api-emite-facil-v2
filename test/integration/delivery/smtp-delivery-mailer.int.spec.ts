@@ -4,7 +4,7 @@ import type { DeliveryEmail } from '../../../src/delivery/delivery-email.js';
 import { SmtpDeliveryMailer } from '../../../src/delivery/smtp-delivery-mailer.js';
 import { startCannedSmtp } from '../../support/scripted-smtp.js';
 
-// Cómo clasifica SmtpDeliveryMailer de Java cada respuesta del servidor (familia delivery, parte `mailer`) y cómo
+// Cómo clasifica el envío por SMTP cada respuesta del servidor (familia delivery, parte `mailer`) y cómo
 // sale el mensaje. Sin contenedores: usa sockets locales.
 interface MailerCase {
   name: string;
@@ -37,12 +37,12 @@ const mailer = (port: number, extra: Partial<ConstructorParameters<typeof SmtpDe
   );
 
 /**
- * Diferencias deliberadas con Java: 251 al final es un mensaje aceptado (Java lo daría por fallo y lo repetiría),
- * el texto del servidor se lee en UTF-8 (Java lo lee en Latin-1) y una lista o un grupo no se envía nunca (en Java
- * lo descarta antes DeliveryService).
+ * Casos donde el resultado difiere del golden a propósito: 251 al final es un mensaje aceptado (no un fallo que se
+ * repita), el texto del servidor se lee en UTF-8 (no en Latin-1) y una lista o un grupo no se envía nunca (lo
+ * descarta antes DeliveryService).
  */
 const ELSEWHERE = new Set(['fin 251', 'dirección en grupo']);
-const asJava = (text: string | null) => (text === null ? null : Buffer.from(text, 'utf8').toString('latin1'));
+const asLatin1 = (text: string | null) => (text === null ? null : Buffer.from(text, 'utf8').toString('latin1'));
 
 describe('cada respuesta del servidor', () => {
   it.each(golden.mailer.filter((c) => !ELSEWHERE.has(c.name)))(
@@ -64,7 +64,7 @@ describe('cada respuesta del servidor', () => {
         } else {
           expect(sent).toMatchObject({ sent: false, permanent: result.permanent });
           const { error } = sent as { error: string };
-          expect([error, asJava(error)]).toContain(result.error);
+          expect([error, asLatin1(error)]).toContain(result.error);
         }
       } finally {
         await server.close();
@@ -139,6 +139,6 @@ it('el mensaje lleva tres partes, un destinatario y los adjuntos byte a byte', a
 
 it('sin servidor configurado no se construye', () => {
   expect(() => mailer(25, { host: null })).toThrow(
-    'El envío de correo está habilitado (einvoice.delivery.email.enabled) pero no hay servidor SMTP configurado: falta spring.mail.host',
+    'El envío de correo está habilitado (DELIVERY_EMAIL_ENABLED) pero no hay servidor SMTP configurado: falta MAIL_HOST',
   );
 });

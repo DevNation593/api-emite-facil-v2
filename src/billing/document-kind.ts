@@ -6,7 +6,7 @@ import type { RideEnvelope } from './ride-envelope.js';
 
 /**
  * Un tipo de comprobante como pieza: qué esquema emite, cómo se llama, cómo guarda y lee su contenido
- * propio y cómo genera su XML y su RIDE a partir del sobre común (billing/DocumentKind.java). Hay una implementación por tipo habilitado; `DocumentKinds` las reúne. Los métodos se declaran
+ * propio y cómo genera su XML y su RIDE a partir del sobre común. Hay una implementación por tipo habilitado; `DocumentKinds` las reúne. Los métodos se declaran
  * con sintaxis de método para que un `DocumentKind<InvoiceBody>` sirva donde se pide `DocumentKind<unknown>`.
  */
 export interface DocumentKind<C> {

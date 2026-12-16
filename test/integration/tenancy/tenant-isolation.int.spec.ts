@@ -19,7 +19,7 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de TenantIsolationIT, con las rutas portadas hasta la emisión de facturas. Dos empresas, A y B: ninguna
+ * Aislamiento entre empresas en las rutas hasta la emisión de facturas. Dos empresas, A y B: ninguna
  * petición de B lee ni modifica nada de A, y la respuesta no distingue un recurso ajeno de uno
  * inexistente.
  */

@@ -10,8 +10,8 @@ import forge from 'node-forge';
 const { p12, password } = workerData;
 const OIDS = forge.pki.oids;
 
-// forge deriva PBES2 con cada carácter de la contraseña como un byte; Java usa su UTF-8, y así cifra
-// keytool. Además se usa el PBKDF2 nativo de Node, mucho más rápido que el de forge.
+// forge deriva PBES2 con cada carácter de la contraseña como un byte; los archivos PKCS#12 usan su UTF-8,
+// y así se derivan aquí. Además se usa el PBKDF2 nativo de Node, mucho más rápido que el de forge.
 forge.pkcs5.pbkdf2 = (pass, salt, iterations, keyLength, md) => {
   const digest = md === undefined ? 'sha1' : typeof md === 'string' ? md : md.algorithm;
   return pbkdf2Sync(
@@ -25,7 +25,7 @@ forge.pkcs5.pbkdf2 = (pass, salt, iterations, keyLength, md) => {
 
 // Los bytes de los que salió cada estructura ASN.1: el certificado se devuelve tal como venía en el
 // archivo. forge, al volver a codificarlo, reescribe el algoritmo de firma (NULL de más, parámetros
-// de RSA-PSS explícitos) y la huella dejaría de ser la de Java.
+// de RSA-PSS explícitos) y la huella dejaría de ser la del certificado original.
 const raw = new WeakMap();
 const fromDer = forge.asn1.fromDer;
 forge.asn1.fromDer = (input, options) => {

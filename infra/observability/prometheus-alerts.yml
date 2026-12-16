@@ -1,5 +1,5 @@
 # Reglas de alerta de partida para Prometheus. Los umbrales son un punto de inicio: ajústelos a la
-# operación real. Una prueba (OperationalMetricsIT) comprueba que cada métrica nombrada aquí existe.
+# operación real. Cada métrica nombrada aquí debe existir en /actuator/prometheus.
 groups:
   - name: einvoice
     rules:

@@ -24,14 +24,15 @@ import { TenancyModule } from '../tenancy/tenancy.module.js';
 import { DocumentPipeline } from './document-pipeline.js';
 import { DocumentRetryController } from './document-retry.controller.js';
 import { DocumentProcessor } from './document-processor.js';
+import { WebhookModule } from '../webhook/webhook.module.js';
 import { DueDocumentScheduler } from './due-document-scheduler.js';
 import { OutboxRelay } from './outbox-relay.js';
-import { NoWebhooks, WEBHOOK_RECORDER, type WebhookRecorder } from './webhook-recorder.js';
+import { WEBHOOK_RECORDER, type WebhookRecorder } from './webhook-recorder.js';
 
 /**
  * Avance de los comprobantes: generación y firma, pipeline ante el SRI, relay del outbox, atrasados y el
  * reintento manual (POST /documents/{id}/retry, que también atiende una instancia sin worker). Existe
- * también sin worker, como los @Service de Java: lo que lo pone en marcha (el consumidor y el latido) está en
+ * también sin worker: lo que lo pone en marcha (el consumidor y el latido) está en
  * WorkerModule, que solo se carga en modo worker.
  */
 @Module({
@@ -45,11 +46,11 @@ import { NoWebhooks, WEBHOOK_RECORDER, type WebhookRecorder } from './webhook-re
     RabbitModule,
     TenancyModule,
     ComplianceModule,
+    // El registro de avisos (WEBHOOK_RECORDER) que el pipeline llama con cada cambio de estado.
+    WebhookModule,
   ],
   controllers: [DocumentRetryController],
   providers: [
-    // Los webhooks llegan en E6; hasta entonces el pipeline avisa a un registro que no hace nada.
-    { provide: WEBHOOK_RECORDER, useFactory: () => new NoWebhooks() },
     {
       provide: DocumentProcessor,
       useFactory: (
@@ -109,6 +110,6 @@ import { NoWebhooks, WEBHOOK_RECORDER, type WebhookRecorder } from './webhook-re
       inject: [DATABASE, OutboxWriter],
     },
   ],
-  exports: [DocumentProcessor, DocumentPipeline, OutboxRelay, DueDocumentScheduler, WEBHOOK_RECORDER],
+  exports: [DocumentProcessor, DocumentPipeline, OutboxRelay, DueDocumentScheduler],
 })
 export class OrchestrationModule {}

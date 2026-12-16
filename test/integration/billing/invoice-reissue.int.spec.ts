@@ -20,9 +20,9 @@ import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de InvoiceReissueIT. Un comprobante que el SRI devolvió o no autorizó no se corrige: se
+ * Un comprobante que el SRI devolvió o no autorizó no se corrige: se
  * emite otro que lo reemplaza, con su propio número y su propia clave, y ambos quedan enlazados. El
- * rechazado llega a su estado por el pipeline con el SRI simulado, como en Java.
+ * rechazado llega a su estado por el pipeline con el SRI simulado.
  */
 let stack: StackHandle;
 let testApp: TestApp;

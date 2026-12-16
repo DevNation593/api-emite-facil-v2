@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Regla de lint del diseño (docs/superpowers/specs/2026-10-29-api-nestjs-design.md): en el código
+ * Regla de lint del proyecto: en el código
  * fiscal los importes y las cantidades van en BigDecimal, nunca en `number`. Falla, con archivo y
  * línea, ante:
  *   - parseFloat o Number.parseFloat, y Math.round;

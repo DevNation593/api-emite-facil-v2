@@ -23,7 +23,7 @@ const auth = { ...testConfig.auth, jwtSecret: fixture.secret };
 const decode = (part: string) =>
   JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 
-describe('AccessTokens contra los tokens de Java', () => {
+describe('AccessTokens contra los tokens de referencia', () => {
   it('hay casos', () => {
     expect(fixture.cases.length).toBeGreaterThan(0);
   });
@@ -49,7 +49,7 @@ describe('AccessTokens contra los tokens de Java', () => {
     'caso %i: issue produce la misma cabecera y los mismos claims',
     async (_i, c) => {
       const [h, p] = c.token.split('.') as [string, string];
-      const javaClaims = decode(p);
+      const expectedClaims = decode(p);
       const now = new Date(c.issuedAtEpochSeconds * 1000);
       const tokens = new AccessTokens(
         { ...auth, accessTokenTtlMs: c.ttlSeconds * 1000 },
@@ -60,11 +60,11 @@ describe('AccessTokens contra los tokens de Java', () => {
         c.sessionId,
         c.email,
         c.emailVerified,
-        javaClaims.jti as string,
+        expectedClaims.jti as string,
       );
       const [h2, p2] = issued.value.split('.') as [string, string];
       expect(decode(h2)).toEqual(decode(h));
-      expect(decode(p2)).toEqual(javaClaims);
+      expect(decode(p2)).toEqual(expectedClaims);
       expect(issued.expiresAt.getTime()).toBe((c.issuedAtEpochSeconds + c.ttlSeconds) * 1000);
     },
   );

@@ -16,7 +16,7 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de certificate/CertificateRotationIT.java: renovar el certificado de un emisor. Lo nuevo se firma
+// Renovar el certificado de un emisor. Lo nuevo se firma
 // con el nuevo, y lo ya firmado con el anterior sigue siendo verificable y nadie lo vuelve a firmar.
 let stack: StackHandle;
 let testApp: TestApp;

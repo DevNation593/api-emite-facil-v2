@@ -26,8 +26,8 @@ export class SequenceService {
   ) {}
 
   /**
-   * Entrega el siguiente secuencial dentro de la transacción en curso, que es obligatoria
-   * (Propagation.MANDATORY). La fecha de emisión (YYYY-MM-DD) no puede ser anterior a la del último
+   * Entrega el siguiente secuencial dentro de la transacción en curso, que es obligatoria.
+   * La fecha de emisión (YYYY-MM-DD) no puede ser anterior a la del último
    * comprobante del contador (orden cronológico, ficha 9.18).
    */
   async reserve(

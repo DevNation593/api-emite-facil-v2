@@ -6,8 +6,8 @@ import { ArtifactStore } from '../../../src/storage/artifact-store.js';
 import { expectConstraintViolation, insertDocument, newScenario, type Scenario } from '../../support/billing-data.js';
 import { startDb, type DbHandle } from '../../support/db-handle.js';
 
-// Traducción de storage/ArtifactImmutabilityIT.java más las comprobaciones de ArtifactStore. El XML sin
-// firmar se guarda con ArtifactStore.save (el procesador que lo genera llega en la Task 6).
+// Inmutabilidad de los artefactos y comprobaciones de ArtifactStore. El XML sin
+// firmar se guarda con ArtifactStore.save.
 const artifacts = new ArtifactStore();
 
 let handle: DbHandle;

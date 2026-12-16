@@ -13,7 +13,7 @@ import {
 import { Type } from 'class-transformer';
 import type { Response } from 'express';
 import { IsPositive, ValidateNested } from 'class-validator';
-import { JsonString, NotBlank, Size } from '../../src/common/bean-validation.js';
+import { JsonString, NotBlank, Size } from '../../src/common/constraints.js';
 import { AcceptsMultipart } from '../../src/common/validation.js';
 import { ApiException } from '../../src/common/api-exception.js';
 import { UuidPipe } from '../../src/common/uuid.pipe.js';

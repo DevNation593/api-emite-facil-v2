@@ -3,7 +3,7 @@ import { ApiException } from '../../../src/common/api-exception.js';
 import { IntQueryPipe, RequiredUuidQueryPipe, StringQueryPipe } from '../../../src/common/query-params.js';
 import { UuidPipe } from '../../../src/common/uuid.pipe.js';
 
-// Respuestas de la API Java (tools/java-probe, test/golden/http/e2.json).
+// Respuestas esperadas (test/golden/http/e2.json).
 interface Result {
   name: string;
   request: { path: string; query?: string };
@@ -33,7 +33,7 @@ function malformed(run: () => unknown): void {
   }
 }
 
-describe('IntQueryPipe, como la conversión de Spring', () => {
+describe('IntQueryPipe', () => {
   const cases = results.filter(
     (r) => r.request.path === '/api/v1/customers' && /^(page|size)=/.test(r.request.query ?? '') && !r.request.query!.includes('&q'),
   );

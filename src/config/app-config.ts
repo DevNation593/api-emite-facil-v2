@@ -7,6 +7,7 @@ import {
 import { type DeliveryConfig, loadDeliveryConfig } from '../delivery/delivery-config.js';
 import { loadSriConfig, type SriConfig } from '../sri/sri-config.js';
 import { parseDuration } from './durations.js';
+import { loadWebhookConfig, type WebhookConfig } from '../webhook/webhook-config.js';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
@@ -16,7 +17,7 @@ export interface AppConfig {
   rabbit: RabbitConnection;
   redis: { url: string; timeoutMs: number };
   workerEnabled: boolean;
-  /** Latido del worker y consumidores de la cola de comprobantes (einvoice.worker.*, spring.rabbitmq.listener.*). */
+  /** Latido del worker y consumidores de la cola de comprobantes (EINVOICE_WORKER_*). */
   worker: { pollIntervalMs: number; consumers: number; maxConsumers: number };
   logFormat: 'text' | 'json';
   masterKey: Buffer;
@@ -41,6 +42,9 @@ export interface AppConfig {
     from: string | null;
   };
   delivery: DeliveryConfig;
+  webhooks: WebhookConfig;
+  /** Verificación periódica de la huella de los artefactos (EINVOICE_INTEGRITY_*), solo en el worker. */
+  integrity: { batchSize: number; intervalMs: number; initialDelayMs: number };
   metricsToken: string | null;
   rateLimit: { requestsPerMinute: number; writesPerMinute: number };
   sri: SriConfig;
@@ -57,7 +61,7 @@ const MIN_METRICS_TOKEN_LENGTH = 24;
 export const TOKEN_ISSUER = 'einvoice-api';
 export const TOKEN_AUDIENCE = 'einvoice-api';
 
-// Plazos de application.yml (einvoice.auth.*); en Java no se leen del entorno.
+// Plazos fijos de la autenticación; no se leen del entorno.
 const ACCESS_TOKEN_TTL_MS = parseDuration('15m');
 const SESSION_TTL_MS = parseDuration('12h');
 const VERIFICATION_TTL_MS = parseDuration('24h');
@@ -84,7 +88,7 @@ function requirePositive(name: string, value: number): void {
   if (!(value > 0)) throw new Error(`einvoice.auth.${name} debe ser positivo`);
 }
 
-/** Valor de una variable; una variable vacía cuenta como ausente (como `${X:}` en Spring). */
+/** Valor de una variable; una variable vacía cuenta como ausente. */
 function read(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name]?.trim();
   return value === undefined || value === '' ? undefined : value;
@@ -151,11 +155,11 @@ function loadFinalConsumerLimit(env: NodeJS.ProcessEnv): string {
 }
 
 function loadMail(env: NodeJS.ProcessEnv): AppConfig['mail'] {
-  const password = env.SPRING_MAIL_PASSWORD;
+  const password = env.MAIL_PASSWORD;
   return {
-    host: read(env, 'SPRING_MAIL_HOST') ?? null,
-    port: integer(env, 'SPRING_MAIL_PORT', 25, 1, 65_535),
-    user: read(env, 'SPRING_MAIL_USERNAME') ?? null,
+    host: read(env, 'MAIL_HOST') ?? null,
+    port: integer(env, 'MAIL_PORT', 25, 1, 65_535),
+    user: read(env, 'MAIL_USERNAME') ?? null,
     password: password === undefined || password === '' ? null : password,
     startTls: read(env, 'SMTP_STARTTLS') !== 'false',
     from: read(env, 'DELIVERY_EMAIL_FROM') ?? null,
@@ -300,6 +304,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     auth: loadAuth(env),
     mail: loadMail(env),
     delivery: loadDeliveryConfig(env),
+    webhooks: loadWebhookConfig(env),
+    integrity: {
+      batchSize: integer(env, 'EINVOICE_INTEGRITY_BATCH_SIZE', 2000, 1),
+      intervalMs: integer(env, 'EINVOICE_INTEGRITY_INTERVAL_MS', 900_000, 1),
+      initialDelayMs: integer(env, 'EINVOICE_INTEGRITY_INITIAL_DELAY_MS', 60_000, 0),
+    },
     metricsToken: loadMetricsToken(env),
     rateLimit: {
       requestsPerMinute: integer(env, 'EINVOICE_RATE_LIMIT_REQUESTS', 1200, 1),

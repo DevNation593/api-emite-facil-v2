@@ -1,18 +1,16 @@
 # DEVELOPMENT — Guía maestra de implementación
 
 ## 1. Objetivo y decisiones irrevocables del MVP
-Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **factura (01)** con flujo completo firmado, recibido, autorizado y entregado; resto de documentos por fase. Backend **Java 25 + Spring Boot + JPA/Hibernate + Flyway**, PostgreSQL, RabbitMQ, Redis, S3/MinIO, frontend Next.js/TypeScript, Docker. Arquitectura monolito modular + workers.
+Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **factura (01)** con flujo completo firmado, recibido, autorizado y entregado; resto de documentos por fase. Backend **Node 24 + TypeScript + NestJS 12 + Kysely + Flyway**, PostgreSQL, RabbitMQ, Redis, frontend Next.js/TypeScript, Docker. Arquitectura monolito modular + workers.
 
 ## 2. Documentos que debe leer el equipo
 1 PRD; 2 Cumplimiento SRI; 3 Arquitectura; 4 PostgreSQL; 5 Flujo; 6 Clave; 7 Firma; 8 SOAP; 9 Errores; 10 Seguridad; 11 API; 12 Pruebas; 13 Despliegue; 14 Integración XSD; 15 Certificación y paso a producción.
 
-El desglose ejecutable de estas etapas está en el [plan maestro](superpowers/plans/2026-10-10-plan-maestro.md).
-
 ## 3. Orden exacto de trabajo
-- **Etapa 0 (conformidad)**: verificar ficha v2.34, resolución de proveedores y anexos desde el SRI; contrastar con el paquete oficial los XSD/XML de comprobantes y `xmldsig-core-schema.xsd` ya incorporados en `src/main/resources/xsd/`, y registrar URL, hash, fecha y texto normativo. Ver [anexo de integración de XSD](14-xsd-integration.md). Crear tabla `schema_registry`/catálogos. Confirmar aplicación de `RUC Proveedor` y habilitación del emisor.
-- **Etapa 1 (infra)**: repositorio con Maven, Docker Compose, PostgreSQL/Flyway, RabbitMQ, Redis; CI, healthchecks y Testcontainers. Next.js llega en el Plan 7 y el almacenamiento S3 local queda pendiente de elegir (doc 13).
-- **Etapa 2 (seguridad)**: identidad (hoy, cuentas propias de la API: Plan 10), tenants, memberships/RBAC, taxpayers, sucursales/puntos; tenant isolation tests.
-- **Etapa 3 (datos)**: clientes/productos, tasas efectivas por fecha, validaciones, BigDecimal, persistencia secuenciales, outbox transaccional, idempotencia.
+- **Etapa 0 (conformidad)**: verificar ficha v2.34, resolución de proveedores y anexos desde el SRI; contrastar con el paquete oficial los XSD/XML de comprobantes y `xmldsig-core-schema.xsd` ya incorporados en `resources/xsd/`, y registrar URL, hash, fecha y texto normativo. Ver [anexo de integración de XSD](14-xsd-integration.md). Crear tabla `schema_registry`/catálogos. Confirmar aplicación de `RUC Proveedor` y habilitación del emisor.
+- **Etapa 1 (infra)**: repositorio con npm, Docker Compose, PostgreSQL/Flyway, RabbitMQ, Redis; CI, healthchecks y Testcontainers. El almacenamiento de objetos queda pendiente de elegir (doc 13).
+- **Etapa 2 (seguridad)**: identidad (cuentas propias de la API), tenants, memberships/RBAC, taxpayers, sucursales/puntos; tenant isolation tests.
+- **Etapa 3 (datos)**: clientes/productos, tasas efectivas por fecha, validaciones, importes con `decimal.js`, persistencia secuenciales, outbox transaccional, idempotencia.
 - **Etapa 4 (fiscal)**: generador XML factura por versión, validación XSD y firma XAdES-BES. Fixture aceptado SRI es obligatorio antes de integrar emisión real.
 - **Etapa 5 (SRI)**: clientes SOAP, mapping de estados, workers, reconciliación y DLQ; nunca equiparar RECIBIDA a AUTORIZADO.
 - **Etapa 6 (documentos)**: RIDE, almacenamiento inmutable, entrega y auditoría.
@@ -34,7 +32,7 @@ El desglose ejecutable de estas etapas está en el [plan maestro](superpowers/pl
 
 ## 5. Primer sprint — Definition of Done
 - `docker compose up -d` levanta infra local con credenciales provistas por `.env` privado.
-- Spring Boot `/actuator/health`, OpenAPI e integración Testcontainers funcionando.
+- `/actuator/health`, OpenAPI e integración Testcontainers funcionando.
 - Migraciones de tenants, taxpayers, branches, points, sequences, invoice, outbox.
 - Endpoints: crear emisor, cliente, producto y `POST /invoices` (aún **sin** transmisión real).
 - Prueba concurrente demuestra secuenciales exclusivos; prueba de aislamiento bloquea lectura entre empresas.
@@ -50,20 +48,24 @@ El desglose ejecutable de estas etapas está en el [plan maestro](superpowers/pl
 ```bash
 # Infraestructura local: desde la raíz. Antes, copiar .env.example a .env y poner valores locales.
 docker compose --env-file .env -f infra/docker-compose.yml up -d
-# Compilar y probar: desde la raíz de este repositorio. Las pruebas *IT levantan sus propios contenedores (requiere Docker).
-./mvnw clean verify
-# Arrancar la API contra la infraestructura local: desde la raíz de este repositorio, con las variables de abajo definidas.
-./mvnw spring-boot:run
-# Pruebas con navegador del recorrido completo: desde /e2e, con su propia infraestructura (e2e/README.md).
-npm run stack:up && npm run e2e
+# Migraciones con Flyway (lee el .env de la raíz).
+npm run migrate
+# Comprobar y probar: desde la raíz de este repositorio. Las de integración levantan sus propios contenedores (requiere Docker).
+npm ci
+npm run lint && npm run typecheck
+npm test
+npm run test:integration
+# Arrancar la API contra la infraestructura local: desde la raíz de este repositorio, con las variables de abajo en el .env.
+npm run build
+node --env-file=.env dist/main.js
 ```
-Para `spring-boot:run` la aplicación necesita `EINVOICE_JWT_SECRET` (clave con la que firma sus tokens, al menos 32 bytes: `openssl rand -base64 48`), `EINVOICE_WEB_URL` (dirección de la web, `http://localhost:3000`) y `EINVOICE_MASTER_KEY` (clave maestra de 32 bytes en Base64 que cifra los certificados; para desarrollo, `openssl rand -base64 32`); sin ellas no arranca. La base de datos, RabbitMQ y Redis se conectan con las mismas `DATABASE_URL`, `RABBITMQ_URL` y `REDIS_URL` del `.env` con las que se levantó la infraestructura: basta exportarlas.
+Para arrancar, la aplicación necesita `EINVOICE_JWT_SECRET` (clave con la que firma sus tokens, al menos 32 bytes: `openssl rand -base64 48`), `EINVOICE_WEB_URL` (dirección de la web, `http://localhost:3000`) y `EINVOICE_MASTER_KEY` (clave maestra de 32 bytes en Base64 que cifra los certificados; para desarrollo, `openssl rand -base64 32`); sin ellas no arranca. La base de datos, RabbitMQ y Redis se conectan con las mismas `DATABASE_URL`, `RABBITMQ_URL` y `REDIS_URL` del `.env` con las que se levantó la infraestructura: basta exportarlas.
 
 **Transmisión al SRI.** Por defecto la aplicación **no transmite**: genera y firma, y los comprobantes esperan en `SIGNED`. Para enviar al ambiente de pruebas del SRI hay que definir `SRI_ENABLED_ENVIRONMENTS=1` (y `1,2` para producción, solo después de la certificación). El procesamiento en segundo plano necesita RabbitMQ en marcha; `EINVOICE_WORKER_ENABLED=false` lo apaga en esa instancia. Los tiempos de espera y reintentos están en el doc 08.
 
-**Entrega por correo.** Apagada por defecto: el comprobante autorizado se archiva (XML autorizado y RIDE) pero no se envía. Para probarla en local hace falta un servidor SMTP de desarrollo (por ejemplo uno que solo capture los mensajes) y definir `DELIVERY_EMAIL_ENABLED=true`, `DELIVERY_EMAIL_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` y, si ese servidor no habla TLS, `SMTP_STARTTLS=false`. Los RIDE de referencia, generados con la API Java, están en `test/golden/ride/`.
+**Entrega por correo.** Apagada por defecto: el comprobante autorizado se archiva (XML autorizado y RIDE) pero no se envía. Para probarla en local hace falta un servidor SMTP de desarrollo (por ejemplo uno que solo capture los mensajes) y definir `DELIVERY_EMAIL_ENABLED=true`, `DELIVERY_EMAIL_FROM`, `MAIL_HOST`, `MAIL_PORT` y, si ese servidor no habla TLS, `SMTP_STARTTLS=false`. Los RIDE de referencia están en `test/golden/ride/`.
 
-**Cobertura y certificación.** `./mvnw verify` falla si la cobertura de líneas de algún paquete crítico baja del 90 %. La cobertura se mide con todas las pruebas: al ejecutar solo algunas (`-Dtest=…`, `-Dit.test=…`) hay que añadir `-Djacoco.skip=true`, o la comprobación fallará. `./mvnw -B verify -Pcertification` es la certificación contra el SRI de pruebas: transmite comprobantes reales y solo corre con sus variables definidas ([doc 15](15-produccion.md)).
+**Certificación.** La certificación contra el SRI de pruebas transmite comprobantes reales y se hace con un certificado y un RUC habilitados ([doc 15](15-produccion.md)).
 
 **Dependencias con licencia a tener en cuenta.** El RIDE se genera con `pdfkit` y `bwip-js` (las dos MIT), usadas como bibliotecas sin modificar.
 
@@ -71,9 +73,10 @@ Para `spring-boot:run` la aplicación necesita `EINVOICE_JWT_SECRET` (clave con 
 
 No hace falta proveedor de identidad: las cuentas las lleva la API.
 
-1. API, desde la raíz de este repositorio, con las variables de arriba (y, si se quieren recibir los correos de la cuenta, un SMTP en `SPRING_MAIL_*` y `DELIVERY_EMAIL_FROM`):
+1. API, desde la raíz de este repositorio, con las variables de arriba (y, si se quieren recibir los correos de la cuenta, un SMTP en `MAIL_*` y `DELIVERY_EMAIL_FROM`):
    ```bash
-   ./mvnw spring-boot:run
+   npm run build
+   node --env-file=.env dist/main.js
    ```
 2. Aplicación web, desde el repositorio de la web (`client-factura-facil`), tras copiar `.env.example` a `.env.local` y poner un `SESSION_SECRET`:
    ```bash

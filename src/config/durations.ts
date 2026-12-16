@@ -7,7 +7,7 @@ const UNIT_MS = {
 } as const;
 
 /**
- * Duraciones como las lee Spring Boot en application.yml y .env.example:
+ * Duraciones de la configuración (.env.example):
  * `500ms`, `10s`, `15m`, `6h`, `3d`; un entero sin unidad son milisegundos.
  */
 export function parseDuration(value: string): number {

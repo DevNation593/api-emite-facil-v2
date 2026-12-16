@@ -10,7 +10,7 @@ import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { type AttemptView, SriAttemptLog } from './sri-attempt-log.js';
 
 /**
- * Intentos de un comprobante ante el SRI, con los mensajes que devolvió, como sri/SriAttemptController.java.
+ * Intentos de un comprobante ante el SRI, con los mensajes que devolvió.
  * Es lo que mira un operador para saber por qué un comprobante no avanza. Nunca expone la respuesta cruda.
  */
 @Controller('documents/:id/sri-attempts')
@@ -29,7 +29,7 @@ export class SriAttemptController {
       .setAccessMode('read only')
       .execute(async (trx) => {
         if ((await this.documents.processingState(trx, access.tenantId, id)) === null) throw ApiException.notFound();
-        // Las propiedades en el orden de SriAttemptView de Java; la respuesta cruda no está en la vista.
+        // Las propiedades en un orden fijo; la respuesta cruda no está en la vista.
         return (await this.attempts.list(trx, access.tenantId, id)).map((attempt) => ({
           id: attempt.id,
           operation: attempt.operation,

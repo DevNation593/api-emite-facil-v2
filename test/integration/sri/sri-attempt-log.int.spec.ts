@@ -4,7 +4,7 @@ import type { AuthorizationResult, ReceptionResult } from '../../../src/sri/sri-
 import { insertDocument, newScenario, type Scenario } from '../../support/billing-data.js';
 import { startDb, type DbHandle } from '../../support/db-handle.js';
 
-// SriAttemptLog: SQL de sri/SriAttemptLog.java y el histograma einvoice_sri_calls_seconds.
+// SriAttemptLog: su SQL y el histograma einvoice_sri_calls_seconds.
 let handle: DbHandle;
 beforeAll(async () => {
   handle = await startDb();

@@ -1,0 +1,5331 @@
+{
+  "results": [
+    {
+      "name": "lista inicial",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": [
+        {
+          "id": "{subscriptionId}",
+          "url": "https://93.184.216.34/sembrada",
+          "eventTypes": [
+            "document.authorized",
+            "document.received"
+          ],
+          "description": "Sembrada",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{disabledSubscriptionId}",
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "DISABLED",
+          "disabledReason": "MANUAL",
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        }
+      ]
+    },
+    {
+      "name": "lista con Accept json y charset",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "headers": {
+          "accept": "application/json;charset=UTF-8"
+        }
+      },
+      "status": 200,
+      "contentType": "application/json;charset=UTF-8",
+      "allow": null,
+      "body": [
+        {
+          "id": "{subscriptionId}",
+          "url": "https://93.184.216.34/sembrada",
+          "eventTypes": [
+            "document.authorized",
+            "document.received"
+          ],
+          "description": "Sembrada",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{disabledSubscriptionId}",
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "DISABLED",
+          "disabledReason": "MANUAL",
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        }
+      ]
+    },
+    {
+      "name": "lista con Accept con q inválido",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "headers": {
+          "accept": "application/json;q=abc"
+        }
+      },
+      "status": 406,
+      "contentType": null,
+      "allow": null,
+      "body": ""
+    },
+    {
+      "name": "lista con Accept text/html",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "headers": {
+          "accept": "text/html"
+        }
+      },
+      "status": 406,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 406,
+        "title": "Not Acceptable",
+        "errorCode": "REQUEST_REJECTED"
+      }
+    },
+    {
+      "name": "lista con rol BILLER",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "biller"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "lista con rol AUDITOR",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "auditor"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "lista sin membresía",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "stranger"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Sin acceso al tenant indicado",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "TENANT_FORBIDDEN"
+      }
+    },
+    {
+      "name": "lista sin autenticación",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "lista con barra final",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "lista con PATCH",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "GET, POST",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "lista con OPTIONS",
+      "request": {
+        "method": "OPTIONS",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": null,
+      "allow": "GET,HEAD,OPTIONS,POST",
+      "body": ""
+    },
+    {
+      "name": "lista con cuerpo ilegible",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json",
+          "content-length": "1"
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": [
+        {
+          "id": "{subscriptionId}",
+          "url": "https://93.184.216.34/sembrada",
+          "eventTypes": [
+            "document.authorized",
+            "document.received"
+          ],
+          "description": "Sembrada",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{disabledSubscriptionId}",
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "DISABLED",
+          "disabledReason": "MANUAL",
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        }
+      ]
+    },
+    {
+      "name": "alta válida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "Mi ERP"
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/x",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": "Mi ERP",
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta con tipos repetidos",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/repetidos",
+          "eventTypes": [
+            "document.received",
+            "document.received",
+            "document.delivered"
+          ]
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/repetidos",
+        "eventTypes": [
+          "document.received",
+          "document.delivered"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta con IPv6 global",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://[2606:4700:4700::1111]/aviso",
+          "eventTypes": [
+            "document.rejected"
+          ]
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://[2606:4700:4700::1111]/aviso",
+        "eventTypes": [
+          "document.rejected"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta con descripción en blanco",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/blanco",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "   "
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/blanco",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta con descripción con espacios",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/espacios",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "  ERP  "
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/espacios",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": "ERP",
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta sin cuerpo",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "alta con objeto vacío",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes",
+            "message": "must not be empty"
+          },
+          {
+            "field": "url",
+            "message": "must not be blank"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con null",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": null
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "alta con lista",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": []
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "alta con JSON ilegible",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "alta con texto plano",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "rawBody": "hola",
+        "headers": {
+          "content-type": "text/plain"
+        }
+      },
+      "status": 415,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 415,
+        "title": "Unsupported Media Type",
+        "errorCode": "UNSUPPORTED_MEDIA_TYPE"
+      }
+    },
+    {
+      "name": "alta con propiedad desconocida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/desconocida",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "otra": 1
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/desconocida",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta sin url",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "url",
+            "message": "must not be blank"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con url vacía",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "url",
+            "message": "must not be blank"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con url en blanco",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "   ",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "url",
+            "message": "must not be blank"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con url numérica",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": 123,
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe empezar por https://",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url de 2049",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "url",
+            "message": "size must be between 0 and 2048"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con url http://93.184.216.34/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "http://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe empezar por https://",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://localhost/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://localhost/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://127.0.0.1/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://127.0.0.1/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://10.0.0.1/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://10.0.0.1/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://169.254.169.254/latest/meta-data",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://169.254.169.254/latest/meta-data",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://[::1]/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://[::1]/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://192.168.1.10:8443/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://192.168.1.10:8443/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url ftp://93.184.216.34/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "ftp://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe empezar por https://",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://usuario:clave@93.184.216.34/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://usuario:clave@93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección no puede llevar usuario ni contraseña",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://93.184.216.34/x#fragmento",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x#fragmento",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección no puede llevar fragmento (#)",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://93.184.216.34:0/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34:0/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El puerto de la dirección no es válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://93.184.216.34:65536/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34:65536/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El puerto de la dirección no es válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://ejemplo.example./x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://ejemplo.example./x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El nombre del servidor no puede acabar en punto",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://93.184.216.34/canción",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/canción",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://93.184.216.34/a b",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/a b",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección solo puede llevar letras sin tilde, dígitos y signos; codifique lo demás con %",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://mi_servidor.example/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://mi_servidor.example/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección no indica un servidor válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://[2001:db8::1]/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://[2001:db8::1]/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://[::ffff:10.0.0.1]/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://[::ffff:10.0.0.1]/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://100.64.0.1/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://100.64.0.1/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://nombre-que-no-existe.invalid/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://nombre-que-no-existe.invalid/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "No se encontró el servidor de la dirección",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https:///x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https:///x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección no indica un servidor válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://93.184.216.34/%zz",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/%zz",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección no está bien escrita",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url https://[::1/x",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://[::1/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección no está bien escrita",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url mailto:alguien@example.test",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "mailto:alguien@example.test",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe empezar por https://",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta con url /relativa",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "/relativa",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe empezar por https://",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "alta sin tipos",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes",
+            "message": "must not be empty"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con tipos vacíos",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": []
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes",
+            "message": "must not be empty"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con nueve tipos",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.received",
+            "document.received",
+            "document.received",
+            "document.received",
+            "document.received",
+            "document.received",
+            "document.received",
+            "document.received",
+            "document.received"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes",
+            "message": "size must be between 0 and 8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con tipo nulo",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            null
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes[0]",
+            "message": "must not be null"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con tipo desconocido",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.other"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes[0]",
+            "message": "must match \"document\\.(received|authorized|rejected|delivered)\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con tipo en mayúsculas",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "DOCUMENT.RECEIVED"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes[0]",
+            "message": "must match \"document\\.(received|authorized|rejected|delivered)\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con tipo como texto",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": "document.received"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "alta con tipo numérico",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            1
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes[0]",
+            "message": "must match \"document\\.(received|authorized|rejected|delivered)\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con descripción de 201",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "description",
+            "message": "size must be between 0 and 200"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con descripción numérica",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/numerica",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": 5
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/numerica",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": "5",
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta con varios errores",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "",
+          "eventTypes": [],
+          "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "description",
+            "message": "size must be between 0 and 200"
+          },
+          {
+            "field": "eventTypes",
+            "message": "must not be empty"
+          },
+          {
+            "field": "url",
+            "message": "must not be blank"
+          }
+        ]
+      }
+    },
+    {
+      "name": "alta con rol BILLER",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "biller",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "alta con rol AUDITOR",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "auditor",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "alta sin membresía",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "stranger",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Sin acceso al tenant indicado",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "TENANT_FORBIDDEN"
+      }
+    },
+    {
+      "name": "alta sin autenticación",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "none",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "alta con rol BILLER y JSON ilegible",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "biller",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "alta de relleno 1",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/relleno-1",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/relleno-1",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "alta de relleno 2",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/relleno-2",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La empresa ya tiene el máximo de suscripciones; borre alguna",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_LIMIT_REACHED"
+      }
+    },
+    {
+      "name": "alta de relleno 3",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/relleno-3",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La empresa ya tiene el máximo de suscripciones; borre alguna",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_LIMIT_REACHED"
+      }
+    },
+    {
+      "name": "alta de relleno 4",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/relleno-4",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La empresa ya tiene el máximo de suscripciones; borre alguna",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_LIMIT_REACHED"
+      }
+    },
+    {
+      "name": "alta de relleno 5",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/relleno-5",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La empresa ya tiene el máximo de suscripciones; borre alguna",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_LIMIT_REACHED"
+      }
+    },
+    {
+      "name": "alta de relleno 6",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/relleno-6",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La empresa ya tiene el máximo de suscripciones; borre alguna",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_LIMIT_REACHED"
+      }
+    },
+    {
+      "name": "alta por encima del tope con dirección no admitida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://10.0.0.1/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "lista completa",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": [
+        {
+          "id": "{subscriptionId}",
+          "url": "https://93.184.216.34/sembrada",
+          "eventTypes": [
+            "document.authorized",
+            "document.received"
+          ],
+          "description": "Sembrada",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{disabledSubscriptionId}",
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "DISABLED",
+          "disabledReason": "MANUAL",
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{createdSubscriptionId}",
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "Mi ERP",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/repetidos",
+          "eventTypes": [
+            "document.received",
+            "document.delivered"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://[2606:4700:4700::1111]/aviso",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/blanco",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/espacios",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "ERP",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/desconocida",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/numerica",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "5",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/relleno-1",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        }
+      ]
+    },
+    {
+      "name": "cambio válido",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/cambiada",
+          "eventTypes": [
+            "document.delivered",
+            "document.authorized"
+          ],
+          "description": "Cambiada",
+          "enabled": true
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/cambiada",
+        "eventTypes": [
+          "document.delivered",
+          "document.authorized"
+        ],
+        "description": "Cambiada",
+        "status": "ACTIVE",
+        "disabledReason": null,
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio apagando",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/cambiada",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": false
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/cambiada",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "DISABLED",
+        "disabledReason": "MANUAL",
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio apagada con dirección no admitida",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://10.0.0.1/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": false
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "cambio apagada otra vez",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/cambiada",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": " ",
+          "enabled": false
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/cambiada",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "DISABLED",
+        "disabledReason": "MANUAL",
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio encendiendo",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/cambiada",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/cambiada",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "disabledReason": null,
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio sin enabled",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "enabled",
+            "message": "must not be null"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cambio con enabled nulo",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": null
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "enabled",
+            "message": "must not be null"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cambio con enabled texto",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": "true"
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/x",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "disabledReason": null,
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio con enabled numérico",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": 1
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/x",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "disabledReason": null,
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio con url no admitida",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://127.0.0.1/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La dirección debe ser de un servidor público de internet, no de una red local o privada",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "WEBHOOK_URL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "cambio con tipos vacíos",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [],
+          "enabled": true
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no cumple las reglas de validación",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "field": "eventTypes",
+            "message": "must not be empty"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cambio sin cuerpo",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "cambio con JSON ilegible",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "cambio encendiendo la apagada",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{disabledSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{disabledSubscriptionId}",
+        "url": "https://93.184.216.34/apagada",
+        "eventTypes": [
+          "document.rejected"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "disabledReason": null,
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio apagando la del escenario otra vez",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{disabledSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "enabled": false
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{disabledSubscriptionId}",
+        "url": "https://93.184.216.34/apagada",
+        "eventTypes": [
+          "document.rejected"
+        ],
+        "description": null,
+        "status": "DISABLED",
+        "disabledReason": "MANUAL",
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio de otra empresa",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "cambio desconocida",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/00000000-0000-4000-8000-000000000000",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{uuid}",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "cambio con id mal formado",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/no-es-un-uuid",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/subscriptions/no-es-un-uuid",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "cambio con id en mayúsculas",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionIdUpper}",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/cambiada",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{createdSubscriptionId}",
+        "url": "https://93.184.216.34/cambiada",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "disabledReason": null,
+        "consecutiveFailures": 0,
+        "createdAt": "{timestamp}",
+        "previousSecretExpiresAt": null
+      }
+    },
+    {
+      "name": "cambio con rol BILLER",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "biller",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "cambio sin autenticación",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "none",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "cambio con PATCH",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "DELETE, PUT",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "cambio con barra final",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/x",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "enabled": true
+        }
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "historial sembrado",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{webhookSendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENDING",
+            "attemptCount": 2,
+            "lastStatus": null,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:12Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T05:08:12Z"
+          },
+          {
+            "id": "{webhookPendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "PENDING",
+            "attemptCount": 3,
+            "lastStatus": 503,
+            "lastError": "El receptor respondió 503",
+            "occurredAt": "2001-03-04T05:06:11.000001Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T06:00:00Z"
+          },
+          {
+            "id": "{webhookTestFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "webhook.test",
+            "documentId": null,
+            "status": "FAILED",
+            "attemptCount": 1,
+            "lastStatus": null,
+            "lastError": "No se pudo conectar con el receptor",
+            "occurredAt": "{timestamp}",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "document.received",
+            "documentId": "{invoiceId}",
+            "status": "FAILED",
+            "attemptCount": 14,
+            "lastStatus": 500,
+            "lastError": "El receptor respondió 500",
+            "occurredAt": "2001-03-04T05:06:09Z",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookSentId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENT",
+            "attemptCount": 1,
+            "lastStatus": 204,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:07.123456Z",
+            "sentAt": "{timestamp}",
+            "nextAttemptAt": null
+          }
+        ],
+        "page": 0,
+        "size": 20,
+        "total": 5
+      }
+    },
+    {
+      "name": "historial página 1 de 2",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "page=1&size=2"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{webhookTestFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "webhook.test",
+            "documentId": null,
+            "status": "FAILED",
+            "attemptCount": 1,
+            "lastStatus": null,
+            "lastError": "No se pudo conectar con el receptor",
+            "occurredAt": "{timestamp}",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "document.received",
+            "documentId": "{invoiceId}",
+            "status": "FAILED",
+            "attemptCount": 14,
+            "lastStatus": 500,
+            "lastError": "El receptor respondió 500",
+            "occurredAt": "2001-03-04T05:06:09Z",
+            "sentAt": null,
+            "nextAttemptAt": null
+          }
+        ],
+        "page": 1,
+        "size": 2,
+        "total": 5
+      }
+    },
+    {
+      "name": "historial con size 100",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "size=100"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{webhookSendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENDING",
+            "attemptCount": 2,
+            "lastStatus": null,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:12Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T05:08:12Z"
+          },
+          {
+            "id": "{webhookPendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "PENDING",
+            "attemptCount": 3,
+            "lastStatus": 503,
+            "lastError": "El receptor respondió 503",
+            "occurredAt": "2001-03-04T05:06:11.000001Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T06:00:00Z"
+          },
+          {
+            "id": "{webhookTestFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "webhook.test",
+            "documentId": null,
+            "status": "FAILED",
+            "attemptCount": 1,
+            "lastStatus": null,
+            "lastError": "No se pudo conectar con el receptor",
+            "occurredAt": "{timestamp}",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "document.received",
+            "documentId": "{invoiceId}",
+            "status": "FAILED",
+            "attemptCount": 14,
+            "lastStatus": 500,
+            "lastError": "El receptor respondió 500",
+            "occurredAt": "2001-03-04T05:06:09Z",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookSentId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENT",
+            "attemptCount": 1,
+            "lastStatus": 204,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:07.123456Z",
+            "sentAt": "{timestamp}",
+            "nextAttemptAt": null
+          }
+        ],
+        "page": 0,
+        "size": 100,
+        "total": 5
+      }
+    },
+    {
+      "name": "historial con size 101",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "size=101"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "page debe estar entre 0 y 100000 y size entre 1 y 100",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "historial con size 0",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "size=0"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "page debe estar entre 0 y 100000 y size entre 1 y 100",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "historial con page negativa",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "page=-1"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "page debe estar entre 0 y 100000 y size entre 1 y 100",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "historial con size texto",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "size=abc"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "historial con page enorme",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "page=100001"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "page debe estar entre 0 y 100000 y size entre 1 y 100",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "historial vacío",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/deliveries",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [],
+        "page": 0,
+        "size": 20,
+        "total": 0
+      }
+    },
+    {
+      "name": "historial de la apagada",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{disabledSubscriptionId}/deliveries",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{disabledWebhookFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "document.received",
+            "documentId": "{invoiceId}",
+            "status": "FAILED",
+            "attemptCount": 14,
+            "lastStatus": 500,
+            "lastError": "El receptor respondió 500",
+            "occurredAt": "2001-03-04T05:06:09Z",
+            "sentAt": null,
+            "nextAttemptAt": null
+          }
+        ],
+        "page": 0,
+        "size": 20,
+        "total": 1
+      }
+    },
+    {
+      "name": "historial de otra empresa",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}/deliveries",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}/deliveries",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "historial desconocida",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/00000000-0000-4000-8000-000000000000/deliveries",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{uuid}/deliveries",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "historial con id mal formado",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/no-es-un-uuid/deliveries",
+        "auth": "owner"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/subscriptions/no-es-un-uuid/deliveries",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "historial con rol BILLER",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "biller"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "historial con rol AUDITOR",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "auditor"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "historial sin autenticación",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "historial con cuerpo ilegible",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json",
+          "content-length": "1"
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{webhookSendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENDING",
+            "attemptCount": 2,
+            "lastStatus": null,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:12Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T05:08:12Z"
+          },
+          {
+            "id": "{webhookPendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "PENDING",
+            "attemptCount": 3,
+            "lastStatus": 503,
+            "lastError": "El receptor respondió 503",
+            "occurredAt": "2001-03-04T05:06:11.000001Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T06:00:00Z"
+          },
+          {
+            "id": "{webhookTestFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "webhook.test",
+            "documentId": null,
+            "status": "FAILED",
+            "attemptCount": 1,
+            "lastStatus": null,
+            "lastError": "No se pudo conectar con el receptor",
+            "occurredAt": "{timestamp}",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "document.received",
+            "documentId": "{invoiceId}",
+            "status": "FAILED",
+            "attemptCount": 14,
+            "lastStatus": 500,
+            "lastError": "El receptor respondió 500",
+            "occurredAt": "2001-03-04T05:06:09Z",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookSentId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENT",
+            "attemptCount": 1,
+            "lastStatus": 204,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:07.123456Z",
+            "sentAt": "{timestamp}",
+            "nextAttemptAt": null
+          }
+        ],
+        "page": 0,
+        "size": 20,
+        "total": 5
+      }
+    },
+    {
+      "name": "historial con POST",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "GET",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "reintento de uno fallido",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookFailedId}/retry",
+        "auth": "owner"
+      },
+      "status": 202,
+      "contentType": null,
+      "allow": null,
+      "body": ""
+    },
+    {
+      "name": "reintento del mismo, ya pendiente",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookFailedId}/retry",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Solo se reintenta un aviso que falló; este está pendiente o ya se entregó",
+        "instance": "/api/v1/webhooks/deliveries/{webhookFailedId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_DELIVERY_NOT_RETRYABLE"
+      }
+    },
+    {
+      "name": "reintento de uno de prueba",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookTestFailedId}/retry",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Un aviso de prueba no se reintenta: envíe otro",
+        "instance": "/api/v1/webhooks/deliveries/{webhookTestFailedId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_DELIVERY_NOT_RETRYABLE"
+      }
+    },
+    {
+      "name": "reintento de uno entregado",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookSentId}/retry",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Solo se reintenta un aviso que falló; este está pendiente o ya se entregó",
+        "instance": "/api/v1/webhooks/deliveries/{webhookSentId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_DELIVERY_NOT_RETRYABLE"
+      }
+    },
+    {
+      "name": "reintento de uno pendiente",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Solo se reintenta un aviso que falló; este está pendiente o ya se entregó",
+        "instance": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_DELIVERY_NOT_RETRYABLE"
+      }
+    },
+    {
+      "name": "reintento de uno enviándose",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookSendingId}/retry",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Solo se reintenta un aviso que falló; este está pendiente o ya se entregó",
+        "instance": "/api/v1/webhooks/deliveries/{webhookSendingId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_DELIVERY_NOT_RETRYABLE"
+      }
+    },
+    {
+      "name": "reintento de uno de una suscripción apagada",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{disabledWebhookFailedId}/retry",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La suscripción está desactivada; actívela antes de reintentar sus avisos",
+        "instance": "/api/v1/webhooks/deliveries/{disabledWebhookFailedId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_SUBSCRIPTION_DISABLED"
+      }
+    },
+    {
+      "name": "reintento desconocido",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/00000000-0000-4000-8000-000000000000/retry",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/deliveries/{uuid}/retry",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "reintento con id mal formado",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/no-es-un-uuid/retry",
+        "auth": "owner"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/deliveries/no-es-un-uuid/retry",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "reintento con rol BILLER",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "auth": "biller"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "reintento sin autenticación",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "reintento con cuerpo ilegible",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Solo se reintenta un aviso que falló; este está pendiente o ya se entregó",
+        "instance": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_DELIVERY_NOT_RETRYABLE"
+      }
+    },
+    {
+      "name": "reintento con GET",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "auth": "owner"
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "POST",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/deliveries/{webhookPendingId}/retry",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "historial tras el reintento",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{webhookSendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENDING",
+            "attemptCount": 2,
+            "lastStatus": null,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:12Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T05:08:12Z"
+          },
+          {
+            "id": "{webhookPendingId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "PENDING",
+            "attemptCount": 3,
+            "lastStatus": 503,
+            "lastError": "El receptor respondió 503",
+            "occurredAt": "2001-03-04T05:06:11.000001Z",
+            "sentAt": null,
+            "nextAttemptAt": "2001-03-04T06:00:00Z"
+          },
+          {
+            "id": "{webhookTestFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "webhook.test",
+            "documentId": null,
+            "status": "FAILED",
+            "attemptCount": 1,
+            "lastStatus": null,
+            "lastError": "No se pudo conectar con el receptor",
+            "occurredAt": "{timestamp}",
+            "sentAt": null,
+            "nextAttemptAt": null
+          },
+          {
+            "id": "{webhookFailedId}",
+            "eventId": "{uuid}",
+            "eventType": "document.received",
+            "documentId": "{invoiceId}",
+            "status": "PENDING",
+            "attemptCount": 0,
+            "lastStatus": 500,
+            "lastError": "El receptor respondió 500",
+            "occurredAt": "2001-03-04T05:06:09Z",
+            "sentAt": null,
+            "nextAttemptAt": "{timestamp}"
+          },
+          {
+            "id": "{webhookSentId}",
+            "eventId": "{uuid}",
+            "eventType": "document.authorized",
+            "documentId": "{invoiceId}",
+            "status": "SENT",
+            "attemptCount": 1,
+            "lastStatus": 204,
+            "lastError": null,
+            "occurredAt": "2001-03-04T05:06:07.123456Z",
+            "sentAt": "{timestamp}",
+            "nextAttemptAt": null
+          }
+        ],
+        "page": 0,
+        "size": 20,
+        "total": 5
+      }
+    },
+    {
+      "name": "prueba de una activa",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/test",
+        "auth": "owner"
+      },
+      "status": 202,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "eventId": "{uuid}",
+        "eventType": "webhook.test",
+        "documentId": null,
+        "status": "PENDING",
+        "attemptCount": 0,
+        "lastStatus": null,
+        "lastError": null,
+        "occurredAt": "{timestamp}",
+        "sentAt": null,
+        "nextAttemptAt": "{timestamp}"
+      }
+    },
+    {
+      "name": "prueba con otra pendiente",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/test",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Ya hay un aviso de prueba en camino a esta dirección; espere a que termine",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/test",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_TEST_PENDING"
+      }
+    },
+    {
+      "name": "prueba de una apagada",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{disabledSubscriptionId}/test",
+        "auth": "owner"
+      },
+      "status": 409,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La suscripción está desactivada; actívela antes de probarla",
+        "instance": "/api/v1/webhooks/subscriptions/{disabledSubscriptionId}/test",
+        "status": 409,
+        "title": "Conflict",
+        "errorCode": "WEBHOOK_SUBSCRIPTION_DISABLED"
+      }
+    },
+    {
+      "name": "prueba de otra empresa",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}/test",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}/test",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "prueba desconocida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/00000000-0000-4000-8000-000000000000/test",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{uuid}/test",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "prueba con id mal formado",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/no-es-un-uuid/test",
+        "auth": "owner"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/subscriptions/no-es-un-uuid/test",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "prueba con rol BILLER",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "auth": "biller"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "prueba sin autenticación",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "prueba con cuerpo ilegible",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 202,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "eventId": "{uuid}",
+        "eventType": "webhook.test",
+        "documentId": null,
+        "status": "PENDING",
+        "attemptCount": 0,
+        "lastStatus": null,
+        "lastError": null,
+        "occurredAt": "{timestamp}",
+        "sentAt": null,
+        "nextAttemptAt": "{timestamp}"
+      }
+    },
+    {
+      "name": "prueba con GET",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "auth": "owner"
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "POST",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/test",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "historial tras la prueba",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries",
+        "auth": "owner",
+        "query": "size=1"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "items": [
+          {
+            "id": "{uuid}",
+            "eventId": "{uuid}",
+            "eventType": "webhook.test",
+            "documentId": null,
+            "status": "PENDING",
+            "attemptCount": 0,
+            "lastStatus": null,
+            "lastError": null,
+            "occurredAt": "{timestamp}",
+            "sentAt": null,
+            "nextAttemptAt": "{timestamp}"
+          }
+        ],
+        "page": 0,
+        "size": 1,
+        "total": 6
+      }
+    },
+    {
+      "name": "rotación válida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "secret": "whsec_{secret}",
+        "previousSecretExpiresAt": "{timestamp}"
+      }
+    },
+    {
+      "name": "rotación de una apagada",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{disabledSubscriptionId}/secret",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "secret": "whsec_{secret}",
+        "previousSecretExpiresAt": "{timestamp}"
+      }
+    },
+    {
+      "name": "rotación con cuerpo ilegible",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/secret",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "secret": "whsec_{secret}",
+        "previousSecretExpiresAt": "{timestamp}"
+      }
+    },
+    {
+      "name": "rotación de otra empresa",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}/secret",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}/secret",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "rotación desconocida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/00000000-0000-4000-8000-000000000000/secret",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{uuid}/secret",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "rotación con id mal formado",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/no-es-un-uuid/secret",
+        "auth": "owner"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/subscriptions/no-es-un-uuid/secret",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "rotación con rol BILLER",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "auth": "biller"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "rotación sin autenticación",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "rotación con PUT",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "POST",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/webhooks/subscriptions/{subscriptionId}/secret",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "lista tras rotar",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": [
+        {
+          "id": "{subscriptionId}",
+          "url": "https://93.184.216.34/sembrada",
+          "eventTypes": [
+            "document.authorized",
+            "document.received"
+          ],
+          "description": "Sembrada",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": "{timestamp}"
+        },
+        {
+          "id": "{disabledSubscriptionId}",
+          "url": "https://93.184.216.34/apagada",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "DISABLED",
+          "disabledReason": "MANUAL",
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": "{timestamp}"
+        },
+        {
+          "id": "{createdSubscriptionId}",
+          "url": "https://93.184.216.34/cambiada",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": "{timestamp}"
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/repetidos",
+          "eventTypes": [
+            "document.received",
+            "document.delivered"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://[2606:4700:4700::1111]/aviso",
+          "eventTypes": [
+            "document.rejected"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/blanco",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/espacios",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "ERP",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/desconocida",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/numerica",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": "5",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        },
+        {
+          "id": "{uuid}",
+          "url": "https://93.184.216.34/relleno-1",
+          "eventTypes": [
+            "document.authorized"
+          ],
+          "description": null,
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "consecutiveFailures": 0,
+          "createdAt": "{timestamp}",
+          "previousSecretExpiresAt": null
+        }
+      ]
+    },
+    {
+      "name": "borrado de otra empresa",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{otherSubscriptionId}",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "borrado desconocida",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/00000000-0000-4000-8000-000000000000",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{uuid}",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "borrado con id mal formado",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/no-es-un-uuid",
+        "auth": "owner"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/webhooks/subscriptions/no-es-un-uuid",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "borrado con rol BILLER",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "biller"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "borrado sin autenticación",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "borrado con cuerpo ilegible",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json",
+          "content-length": "1"
+        }
+      },
+      "status": 204,
+      "contentType": null,
+      "allow": null,
+      "body": ""
+    },
+    {
+      "name": "borrado repetido",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "historial de una borrada",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/deliveries",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/webhooks/subscriptions/{createdSubscriptionId}/deliveries",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "alta tras liberar sitio",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/webhooks/subscriptions",
+        "auth": "owner",
+        "body": {
+          "url": "https://93.184.216.34/liberada",
+          "eventTypes": [
+            "document.authorized"
+          ]
+        }
+      },
+      "status": 201,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{uuid}",
+        "url": "https://93.184.216.34/liberada",
+        "eventTypes": [
+          "document.authorized"
+        ],
+        "description": null,
+        "status": "ACTIVE",
+        "createdAt": "{timestamp}",
+        "secret": "whsec_{secret}"
+      }
+    },
+    {
+      "name": "preparación con evidencia",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": "2099-12-31T23:59:59Z",
+        "authorizedTestDocuments": 1,
+        "transmissionOpen": false,
+        "activatedAt": null,
+        "missing": []
+      }
+    },
+    {
+      "name": "preparación sin evidencia",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-readiness",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": null,
+        "authorizedTestDocuments": 0,
+        "transmissionOpen": false,
+        "activatedAt": null,
+        "missing": [
+          "CERTIFICATE",
+          "TEST_AUTHORIZATION"
+        ]
+      }
+    },
+    {
+      "name": "preparación con rol AUDITOR",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "auditor"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": "2099-12-31T23:59:59Z",
+        "authorizedTestDocuments": 1,
+        "transmissionOpen": false,
+        "activatedAt": null,
+        "missing": []
+      }
+    },
+    {
+      "name": "preparación con rol BILLER",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-readiness",
+        "auth": "biller"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": null,
+        "authorizedTestDocuments": 0,
+        "transmissionOpen": false,
+        "activatedAt": null,
+        "missing": [
+          "CERTIFICATE",
+          "TEST_AUTHORIZATION"
+        ]
+      }
+    },
+    {
+      "name": "preparación sin membresía",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "stranger"
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Sin acceso al tenant indicado",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "TENANT_FORBIDDEN"
+      }
+    },
+    {
+      "name": "preparación sin autenticación",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "preparación de otra empresa",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{otherTaxpayerId}/production-readiness",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/taxpayers/{otherTaxpayerId}/production-readiness",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "preparación desconocido",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/00000000-0000-4000-8000-000000000000/production-readiness",
+        "auth": "owner"
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/taxpayers/{uuid}/production-readiness",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "preparación con id mal formado",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/no-es-un-uuid/production-readiness",
+        "auth": "owner"
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/taxpayers/no-es-un-uuid/production-readiness",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "preparación con cuerpo ilegible",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json",
+          "content-length": "1"
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": "2099-12-31T23:59:59Z",
+        "authorizedTestDocuments": 1,
+        "transmissionOpen": false,
+        "activatedAt": null,
+        "missing": []
+      }
+    },
+    {
+      "name": "preparación con PUT",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "GET",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "activación sin cuerpo",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "activación con objeto vacío",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "sriProductionAuthorized",
+            "message": "Debe declarar que el SRI habilitó este RUC para emitir en producción"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con null",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": null
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "activación con JSON ilegible",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "rawBody": "{",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "activación con texto plano",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "rawBody": "hola",
+        "headers": {
+          "content-type": "text/plain"
+        }
+      },
+      "status": 415,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 415,
+        "title": "Unsupported Media Type",
+        "errorCode": "UNSUPPORTED_MEDIA_TYPE"
+      }
+    },
+    {
+      "name": "activación con declaración falsa",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": false
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "sriProductionAuthorized",
+            "message": "Debe declarar que el SRI habilitó este RUC para emitir en producción"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con declaración nula",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": null
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "sriProductionAuthorized",
+            "message": "Debe declarar que el SRI habilitó este RUC para emitir en producción"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con declaración texto",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": "yes"
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El cuerpo de la petición no es JSON válido",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "activación con declaración \"true\"",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": "true"
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con declaración numérica",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": 1
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con propiedad desconocida",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": true,
+          "otra": 1
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación sin evidencia con declaración",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{bareTaxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "certificate",
+            "message": "El emisor no tiene un certificado de firma vigente"
+          },
+          {
+            "field": "testAuthorization",
+            "message": "El SRI aún no ha autorizado ningún comprobante de este emisor en el ambiente de pruebas"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con evidencia sin declaración",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {}
+      },
+      "status": 422,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El emisor todavía no cumple los requisitos para pasar a producción",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "status": 422,
+        "title": "Unprocessable Content",
+        "errorCode": "PRODUCTION_REQUIREMENTS_NOT_MET",
+        "errors": [
+          {
+            "field": "sriProductionAuthorized",
+            "message": "Debe declarar que el SRI habilitó este RUC para emitir en producción"
+          }
+        ]
+      }
+    },
+    {
+      "name": "activación con rol BILLER",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "biller",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "activación con rol AUDITOR",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "auditor",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 403,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "El rol no permite esta operación",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "status": 403,
+        "title": "Forbidden",
+        "errorCode": "ROLE_FORBIDDEN"
+      }
+    },
+    {
+      "name": "activación sin autenticación",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "none",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 401,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Se requiere un token de acceso válido",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "status": 401,
+        "title": "Unauthorized",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "name": "activación de otra empresa",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{otherTaxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/taxpayers/{otherTaxpayerId}/production-activation",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "activación desconocido",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/00000000-0000-4000-8000-000000000000/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 404,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "Recurso no encontrado",
+        "instance": "/api/v1/taxpayers/{uuid}/production-activation",
+        "status": 404,
+        "title": "Not Found",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    {
+      "name": "activación con id mal formado",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/no-es-un-uuid/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 400,
+      "contentType": "application/problem+json",
+      "allow": null,
+      "body": {
+        "detail": "La petición está mal formada",
+        "instance": "/api/v1/taxpayers/no-es-un-uuid/production-activation",
+        "status": 400,
+        "title": "Bad Request",
+        "errorCode": "MALFORMED_REQUEST"
+      }
+    },
+    {
+      "name": "activación con GET",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "owner"
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "POST",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "activación con evidencia y declaración",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": true
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": "2099-12-31T23:59:59Z",
+        "authorizedTestDocuments": 1,
+        "transmissionOpen": false,
+        "activatedAt": "{timestamp}",
+        "missing": []
+      }
+    },
+    {
+      "name": "activación repetida, ya activado",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-activation",
+        "auth": "owner",
+        "body": {
+          "sriProductionAuthorized": false
+        }
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": "2099-12-31T23:59:59Z",
+        "authorizedTestDocuments": 1,
+        "transmissionOpen": false,
+        "activatedAt": "{timestamp}",
+        "missing": []
+      }
+    },
+    {
+      "name": "preparación tras activar",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}/production-readiness",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "certificateValidUntil": "2099-12-31T23:59:59Z",
+        "authorizedTestDocuments": 1,
+        "transmissionOpen": false,
+        "activatedAt": "{timestamp}",
+        "missing": []
+      }
+    },
+    {
+      "name": "emisor tras activar",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/taxpayers/{taxpayerId}",
+        "auth": "owner"
+      },
+      "status": 200,
+      "contentType": "application/json",
+      "allow": null,
+      "body": {
+        "id": "{taxpayerId}",
+        "ruc": "1790012345001",
+        "legalName": "Emisor de Sondeo S.A.",
+        "tradeName": null,
+        "headOfficeAddress": "Av. Amazonas 100",
+        "phone": null,
+        "defaultEnvironment": "2",
+        "accountingRequired": false,
+        "specialTaxpayerCode": null,
+        "withholdingAgentCode": null,
+        "rimpeRegime": "NONE",
+        "productionEnabledAt": "{timestamp}"
+      }
+    },
+    {
+      "name": "prometheus sin cabecera",
+      "request": {
+        "method": "GET",
+        "path": "/actuator/prometheus",
+        "auth": "none"
+      },
+      "status": 401,
+      "contentType": null,
+      "allow": null,
+      "body": "",
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "name": "prometheus con ficha incorrecta",
+      "request": {
+        "method": "GET",
+        "path": "/actuator/prometheus",
+        "auth": "none",
+        "headers": {
+          "authorization": "Bearer otra-ficha-que-alguien-prueba-0000"
+        }
+      },
+      "status": 401,
+      "contentType": null,
+      "allow": null,
+      "body": "",
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "name": "prometheus con la ficha sin Bearer",
+      "request": {
+        "method": "GET",
+        "path": "/actuator/prometheus",
+        "auth": "none",
+        "headers": {
+          "authorization": "ficha-de-metricas-solo-para-pruebas"
+        }
+      },
+      "status": 401,
+      "contentType": null,
+      "allow": null,
+      "body": "",
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "name": "prometheus con bearer en minúsculas",
+      "request": {
+        "method": "GET",
+        "path": "/actuator/prometheus",
+        "auth": "none",
+        "headers": {
+          "authorization": "bearer ficha-de-metricas-solo-para-pruebas"
+        }
+      },
+      "status": 401,
+      "contentType": null,
+      "allow": null,
+      "body": "",
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "name": "prometheus con token de usuario",
+      "request": {
+        "method": "GET",
+        "path": "/actuator/prometheus",
+        "auth": "owner"
+      },
+      "status": 401,
+      "contentType": null,
+      "allow": null,
+      "body": "",
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "name": "prometheus con la ficha",
+      "request": {
+        "method": "GET",
+        "path": "/actuator/prometheus",
+        "auth": "none",
+        "headers": {
+          "authorization": "Bearer ficha-de-metricas-solo-para-pruebas"
+        }
+      },
+      "status": 200,
+      "contentType": "text/plain;version=0.0.4;charset=utf-8",
+      "allow": null,
+      "body": [
+        "# HELP einvoice_artifacts_corrupt Artefactos cuyo contenido ya no corresponde a su huella, según la última verificación",
+        "# HELP einvoice_artifacts_unverified Artefactos que aún no se han verificado nunca, según la última pasada",
+        "# HELP einvoice_artifacts_unverified_oldest_seconds Antigüedad del artefacto más antiguo que aún no se ha verificado nunca",
+        "# HELP einvoice_auth_logins_total Intentos de ingreso con correo y contraseña, por resultado",
+        "# HELP einvoice_certificates_expiring Certificados activos caducados o que caducan en menos de 30 días",
+        "# HELP einvoice_deliveries Entregas por estado, sin las enviadas",
+        "# HELP einvoice_documents Comprobantes por estado, sin los autorizados",
+        "# HELP einvoice_documents_oldest_seconds Cuánto lleva en ese estado el comprobante que más tiempo lleva en él",
+        "# HELP einvoice_outbox_oldest_seconds Antigüedad del evento más antiguo sin publicar",
+        "# HELP einvoice_outbox_pending Eventos del outbox aún sin publicar",
+        "# HELP einvoice_queue_messages Mensajes en la cola",
+        "# HELP einvoice_ratelimit_unavailable_total Peticiones que pasaron sin contarse porque Redis no respondió",
+        "# HELP einvoice_webhooks Avisos a sistemas de las empresas por estado, sin los entregados",
+        "# HELP einvoice_webhooks_disabled Suscripciones que se apagaron solas por fallar demasiadas veces seguidas",
+        "# TYPE einvoice_artifacts_corrupt gauge",
+        "# TYPE einvoice_artifacts_unverified gauge",
+        "# TYPE einvoice_artifacts_unverified_oldest_seconds gauge",
+        "# TYPE einvoice_auth_logins_total counter",
+        "# TYPE einvoice_certificates_expiring gauge",
+        "# TYPE einvoice_deliveries gauge",
+        "# TYPE einvoice_documents gauge",
+        "# TYPE einvoice_documents_oldest_seconds gauge",
+        "# TYPE einvoice_outbox_oldest_seconds gauge",
+        "# TYPE einvoice_outbox_pending gauge",
+        "# TYPE einvoice_queue_messages gauge",
+        "# TYPE einvoice_ratelimit_unavailable_total counter",
+        "# TYPE einvoice_webhooks gauge",
+        "# TYPE einvoice_webhooks_disabled gauge",
+        "einvoice_artifacts_corrupt",
+        "einvoice_artifacts_unverified",
+        "einvoice_artifacts_unverified_oldest_seconds",
+        "einvoice_auth_logins_total{result=\"failure\"}",
+        "einvoice_auth_logins_total{result=\"locked\"}",
+        "einvoice_auth_logins_total{result=\"success\"}",
+        "einvoice_certificates_expiring",
+        "einvoice_deliveries{status=\"FAILED\"}",
+        "einvoice_deliveries{status=\"PENDING\"}",
+        "einvoice_deliveries{status=\"SENDING\"}",
+        "einvoice_documents_oldest_seconds{state=\"GENERATED\"}",
+        "einvoice_documents_oldest_seconds{state=\"RECEIVED\"}",
+        "einvoice_documents_oldest_seconds{state=\"RESERVED\"}",
+        "einvoice_documents_oldest_seconds{state=\"SENDING\"}",
+        "einvoice_documents_oldest_seconds{state=\"SIGNED\"}",
+        "einvoice_documents{state=\"GENERATED\"}",
+        "einvoice_documents{state=\"NOT_AUTHORIZED\"}",
+        "einvoice_documents{state=\"RECEIVED\"}",
+        "einvoice_documents{state=\"RESERVED\"}",
+        "einvoice_documents{state=\"RETURNED\"}",
+        "einvoice_documents{state=\"SENDING\"}",
+        "einvoice_documents{state=\"SIGNATURE_FAILED\"}",
+        "einvoice_documents{state=\"SIGNED\"}",
+        "einvoice_documents{state=\"XSD_INVALID\"}",
+        "einvoice_outbox_oldest_seconds",
+        "einvoice_outbox_pending",
+        "einvoice_queue_messages{queue=\"document.deliver\"}",
+        "einvoice_queue_messages{queue=\"document.deliver.dlq\"}",
+        "einvoice_queue_messages{queue=\"document.issue\"}",
+        "einvoice_queue_messages{queue=\"document.issue.dlq\"}",
+        "einvoice_queue_messages{queue=\"webhook.deliver\"}",
+        "einvoice_queue_messages{queue=\"webhook.deliver.dlq\"}",
+        "einvoice_ratelimit_unavailable_total",
+        "einvoice_webhooks_disabled",
+        "einvoice_webhooks{status=\"FAILED\"}",
+        "einvoice_webhooks{status=\"PENDING\"}",
+        "einvoice_webhooks{status=\"SENDING\"}"
+      ],
+      "headers": {
+        "www-authenticate": null,
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "name": "prometheus con la ficha y POST",
+      "request": {
+        "method": "POST",
+        "path": "/actuator/prometheus",
+        "auth": "none",
+        "headers": {
+          "authorization": "Bearer ficha-de-metricas-solo-para-pruebas"
+        }
+      },
+      "status": 405,
+      "contentType": "application/problem+json",
+      "allow": "GET",
+      "body": {
+        "detail": "La petición no se pudo procesar",
+        "instance": "/actuator/prometheus",
+        "status": 405,
+        "title": "Method Not Allowed",
+        "errorCode": "METHOD_NOT_ALLOWED"
+      },
+      "headers": {
+        "www-authenticate": null,
+        "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff"
+      }
+    }
+  ]
+}

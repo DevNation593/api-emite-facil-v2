@@ -13,7 +13,7 @@ import {
   WEBHOOK_ROUTING_KEY,
 } from '../../../src/orchestration/messaging.js';
 
-// Traducción de orchestration/MessagingConfigTest.java más los nombres de MessagingConfig.
+// Topología de RabbitMQ y sus nombres.
 it('legacyAndNewReservedEventsGoToIssue', () => {
   expect(routingKey('DOCUMENT_RESERVED')).toBe(ISSUE_ROUTING_KEY);
   expect(routingKey('INVOICE_RESERVED')).toBe(ISSUE_ROUTING_KEY);
@@ -27,7 +27,7 @@ it('cada tipo de evento va a su cola', () => {
   expect(routingKey('WEBHOOK_DUE')).toBe(WEBHOOK_ROUTING_KEY);
 });
 
-it('los nombres son los de Java', () => {
+it('los nombres de colas e intercambios son fijos', () => {
   expect([EVENTS_EXCHANGE, DEAD_LETTER_EXCHANGE]).toEqual(['fiscal.events', 'fiscal.dlx']);
   expect([ISSUE_QUEUE, DELIVER_QUEUE, WEBHOOK_QUEUE]).toEqual(['document.issue', 'document.deliver', 'webhook.deliver']);
   expect([DEAD_LETTER_QUEUE, DELIVER_DEAD_LETTER_QUEUE, WEBHOOK_DEAD_LETTER_QUEUE]).toEqual([

@@ -10,7 +10,7 @@ import {
   type EnvelopeViolation,
 } from '../../../src/xml/envelope-rules.js';
 
-// Traducción de EnvelopeRulesTest.
+// Reglas del sobre que el XSD no restringe.
 const ACCESS_KEY = '0710202601179001234500110010020000001231234567816';
 
 /** Comprobante mínimo coherente con la clave de acceso del doc 06 (07/10/2026, 001-002, secuencial 123). */

@@ -5,7 +5,7 @@ import type { DB } from '../../../src/database/schema.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import { registerAndLogin, startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de CatalogIT: los catálogos sembrados son los de la ficha técnica v2.34 (tablas 6, 17 y 24).
+// Los catálogos sembrados son los de la ficha técnica v2.34 (tablas 6, 17 y 24).
 let stack: StackHandle;
 let testApp: TestApp;
 let catalogs: CatalogRepository;

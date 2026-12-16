@@ -14,7 +14,7 @@ import {
   type SchemaFile,
 } from '../../../src/xml/xsd-validator.js';
 
-// Traducción de InvoiceXsdIT, DocumentSamplesXsdIT y ClasspathSchemaResolverTest.rejectsEverythingElse.
+// Validación XSD de la factura y de los ejemplos del SRI, y el resolver que rechaza todo lo demás.
 const readFileSpy = vi.hoisted(() => vi.fn());
 vi.mock('node:fs/promises', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs/promises')>();

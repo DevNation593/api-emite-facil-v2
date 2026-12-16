@@ -4,8 +4,7 @@ import { authorized, received } from './sri-soap-samples.js';
 
 /*
  * SRI simulado: un servidor HTTP local (127.0.0.1, puerto libre) que responde a la recepción y a la
- * autorización según un guion por clave de acceso. Sin guion, recibe y autoriza todo. Port de
- * support/SriStub.java.
+ * autorización según un guion por clave de acceso. Sin guion, recibe y autoriza todo.
  */
 
 const ACCESS_KEY_IN_INVOICE = /<claveAcceso>([0-9]{49})<\/claveAcceso>/;
@@ -183,7 +182,7 @@ async function respond(response: ServerResponse, reply: Reply & { headers?: Reco
 
 /**
  * Variables con las que la aplicación de pruebas habla con el SRI simulado: solo el ambiente 1 habilitado,
- * con esperas mínimas (simulatedSri de AbstractIntegrationTest).
+ * con esperas mínimas.
  */
 export function sriTestEnv(stub: SriStub): Record<string, string> {
   return {

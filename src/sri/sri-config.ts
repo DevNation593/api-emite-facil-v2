@@ -2,7 +2,7 @@ import { parseDuration } from '../config/durations.js';
 import { codeOf, type SriEnvironment } from './sri-environment.js';
 
 /*
- * Configuración de la conexión con el SRI, como sri/SriProperties.java. Las direcciones solo salen de aquí
+ * Configuración de la conexión con el SRI. Las direcciones solo salen de aquí
  * —ningún cliente de la API las envía— y se validan al arrancar: HTTPS y un host oficial, salvo que se
  * permitan expresamente direcciones propias (pruebas con un SRI simulado).
  */
@@ -29,7 +29,7 @@ interface EndpointsInput {
   authorization: string | null;
 }
 
-/** Lo que se valida: las direcciones aún como texto (o nulas), como llegan a Spring. */
+/** Lo que se valida: las direcciones aún como texto (o nulas), como llegan del entorno. */
 export interface SriConfigInput {
   enabledEnvironments: readonly string[] | null;
   allowCustomEndpoints: boolean;
@@ -48,7 +48,7 @@ const OFFICIAL_HOSTS = new Set(['celcer.sri.gob.ec', 'cel.sri.gob.ec']);
 /** Margen que se añade a los tiempos de espera para dar por muerto un envío sin respuesta. */
 const LEASE_MARGIN_MS = 30_000;
 
-/** Servicios off-line oficiales (ficha técnica v2.34, numeral 7.2), los de application.yml. */
+/** Servicios off-line oficiales (ficha técnica v2.34, numeral 7.2). */
 export const OFFICIAL_ENDPOINTS = {
   test: {
     reception: 'https://celcer.sri.gob.ec/comprobantes-electronicos-ws/RecepcionComprobantesOffline',
@@ -133,7 +133,7 @@ export function sendLeaseMs(config: SriConfig): number {
   return config.connectTimeoutMs + config.readTimeoutMs + LEASE_MARGIN_MS;
 }
 
-/** Valor de una variable; una vacía cuenta como ausente (como `${X:}` en Spring). */
+/** Valor de una variable; una vacía cuenta como ausente. */
 function read(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name]?.trim();
   return value === undefined || value === '' ? undefined : value;
@@ -149,8 +149,7 @@ function duration(env: NodeJS.ProcessEnv, name: string, fallback: string): numbe
 }
 
 /**
- * Lee la configuración del entorno con los nombres de application.yml (`SRI_*`) y los relajados de Spring
- * para lo que allí no tiene variable propia (`EINVOICE_SRI_*`). Los ambientes habilitados los lee
+ * Lee la configuración del entorno: `SRI_*` y, para el resto, `EINVOICE_SRI_*`. Los ambientes habilitados los lee
  * `loadConfig`, que ya validaba SRI_ENABLED_ENVIRONMENTS con su propio mensaje.
  */
 export function loadSriConfig(env: NodeJS.ProcessEnv, enabledEnvironments: readonly string[]): SriConfig {

@@ -9,7 +9,7 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de InvoiceIdempotencyIT, más los casos de huella de e3.json.
+// Idempotencia de la emisión, con los casos de huella de e3.json.
 let stack: StackHandle;
 let testApp: TestApp;
 let db: pg.Client;

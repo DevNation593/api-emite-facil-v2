@@ -12,6 +12,8 @@ Base `/api/v1`, JSON UTF-8, JWT de la API para personas o API key (`X-Api-Key`) 
   - Tiene su propio cupo de peticiones por minuto, aparte del de su creador.
 - **Tenant activo:** se resuelve con las membresías del usuario. Si pertenece a una sola empresa no envía nada; si pertenece a varias envía la cabecera `X-Tenant-Id` (`400 TENANT_REQUIRED` si falta, `400 TENANT_HEADER_INVALID` si no es un UUID). Una empresa ajena, inexistente o suspendida responde `403 TENANT_FORBIDDEN` con el mismo cuerpo. El `tenantId` nunca se lee del cuerpo.
 - **Roles por membresía:** `OWNER`, `ADMIN`, `BILLER`, `AUDITOR`. Todos leen; solo `OWNER` y `ADMIN` crean emisores, establecimientos y puntos (`403 ROLE_FORBIDDEN` en otro caso). Las API keys no tienen rol propio: usan el de `BILLER` y, además, crean productos.
+- **Suscripción y submódulos:** cada empresa tiene una suscripción (plan, estado, vigencia y submódulos de comprobantes). Una empresa nueva queda en `TRIAL`, sin vencimiento, con `INVOICE`, `CREDIT_NOTE` y `DEBIT_NOTE`; las que existían antes de `V20` quedaron `ACTIVE` con esos mismos. `POST /invoices`, `/credit-notes` y `/debit-notes` responden `403 SUBSCRIPTION_INACTIVE` si la suscripción está suspendida, cancelada o pasó su `validUntil` (fecha de Ecuador), y `403 MODULE_NOT_ENABLED` si no tiene el submódulo del tipo; en ambos casos antes de reservar el secuencial. Repetir la clave de idempotencia de un comprobante ya emitido lo sigue devolviendo. El cupo del plan solo se muestra: la emisión no se corta al llegar a él.
+- **Administración de la plataforma:** las rutas `/admin/*` son de las cuentas con `users.platform_admin`, que no se concede por la API (se pone en la base). A cualquier otra persona responden `403 FORBIDDEN`, y a una API key `403 API_KEY_NOT_ALLOWED`. `GET /auth/me` dice si la cuenta lo es (`platformAdmin`).
 - **Aislamiento:** un recurso de otra empresa responde `404 NOT_FOUND` igual que uno inexistente.
 - **Correlación:** toda respuesta lleva `X-Correlation-ID`; se respeta el enviado por el cliente si cumple `[A-Za-z0-9._-]{1,64}`. El mismo valor aparece en cada línea de log de la petición y en el cuerpo de los errores.
 - **Texto libre:** nombres y direcciones no admiten caracteres de control (`400 VALIDATION_FAILED`).
@@ -24,6 +26,10 @@ El contrato vigente es [`contracts/openapi.yaml`](../contracts/openapi.yaml); un
 | POST | `/tenants` | cualquier usuario autenticado | 201; el creador queda como `OWNER` |
 | GET | `/tenants` | cualquier usuario autenticado | empresas donde tiene membresía activa |
 | GET | `/tenants/current` | miembro o API key | empresa activa y rol |
+| GET | `/tenants/current/subscription` | miembro o API key | plan, estado, vigencia, si hoy puede emitir (`active`), submódulos y comprobantes de producción del mes frente al cupo del plan |
+| GET | `/admin/subscriptions?page=&size=&q=&status=` | `platformAdmin` | suscripciones de todas las empresas por nombre, paginadas; `q` busca por nombre, comienzo del RUC o correo del propietario |
+| GET | `/admin/subscriptions/{tenantId}` | `platformAdmin` | la suscripción de una empresa; 404 si no existe |
+| PUT | `/admin/subscriptions/{tenantId}` | `platformAdmin` | cambia plan, estado, vigencia y submódulos, con auditoría `SUBSCRIPTION_UPDATED` en la empresa (lo nuevo y lo anterior) |
 | POST | `/webhooks/subscriptions` | `OWNER`, `ADMIN` | 201 con el secreto de firma, que solo aparece aquí; `422 WEBHOOK_URL_NOT_ALLOWED`, `409 WEBHOOK_LIMIT_REACHED`, `409 WEBHOOKS_DISABLED` |
 | GET | `/webhooks/subscriptions` | `OWNER`, `ADMIN` | suscripciones de la empresa, sin su secreto |
 | PUT | `/webhooks/subscriptions/{id}` | `OWNER`, `ADMIN` | cambia dirección, eventos y descripción; apaga o enciende (`enabled`) |
@@ -122,7 +128,7 @@ Content-Type: application/json
 ```
 
 ## Webhooks salientes
-Implementados en el Plan 6b; vienen apagados (`EINVOICE_WEBHOOKS_ENABLED`). Una empresa registra hasta 10 direcciones `https` y elige qué eventos quiere en cada una.
+Vienen apagados (`EINVOICE_WEBHOOKS_ENABLED`). Una empresa registra hasta 10 direcciones `https` y elige qué eventos quiere en cada una.
 
 | Evento | Cuándo |
 |---|---|
@@ -169,7 +175,7 @@ def es_nuestro(secreto: str, cabeceras: dict, cuerpo: bytes) -> bool:
 **Entrega.** Al menos una vez, no exactamente una: el receptor debe tolerar repetidos y avisos fuera de orden. Cuenta como entregado cualquier respuesta 2xx recibida en 10 segundos; el cuerpo de la respuesta no se lee y las redirecciones no se siguen. Si no, se reintenta con una espera que se duplica (30 s, 1 min, 2 min...) hasta un tope de 6 h: 14 intentos en total, el último unas 26 horas después del primero. Después el aviso queda `FAILED` y se puede reintentar a mano. Una dirección que no resuelve o que ha dejado de ser pública se trata igual: no se conecta, y se reintenta. Una suscripción se apaga sola cuando acumula 100 intentos fallidos seguidos **y** lleva más de 3 días sin un solo envío correcto; una caída corta, aunque afecte a muchos comprobantes, no la apaga. La dirección debe ir en ASCII (lo demás, codificado con `%`) y su nombre no puede acabar en punto.
 
 
-**Aviso de prueba** (Plan 6c). `POST /webhooks/subscriptions/{id}/test` envía a una dirección activa un aviso `webhook.test`, firmado igual que los demás y por la misma cola, sin emitir nada. Su cuerpo no lleva comprobante:
+**Aviso de prueba.** `POST /webhooks/subscriptions/{id}/test` envía a una dirección activa un aviso `webhook.test`, firmado igual que los demás y por la misma cola, sin emitir nada. Su cuerpo no lleva comprobante:
 
 ```json
 {"eventId": "…", "eventType": "webhook.test", "occurredAt": "2026-10-14T05:00:00Z", "tenantId": "…", "subscriptionId": "…"}
@@ -177,13 +183,13 @@ def es_nuestro(secreto: str, cabeceras: dict, cuerpo: bytes) -> bool:
 
 Se intenta una sola vez: no se reintenta (para probar de nuevo se pide otro) y su resultado no cuenta para apagar la suscripción. Mientras uno esté en camino no se admite otro (`409 WEBHOOK_TEST_PENDING`). Aparece en el historial con `eventType` `webhook.test` y `documentId` nulo.
 
-**Reparto y retención.** Como mucho dos avisos de una misma empresa se envían a la vez (`einvoice.webhooks.max-concurrent-per-tenant`). Los demás esperan unos segundos sin gastar un intento, de modo que un receptor lento no retrasa los avisos de otras empresas. El historial guarda los avisos entregados o fallidos 90 días (`einvoice.webhooks.history-retention`); el worker borra cada hora los más antiguos. Los pendientes no se borran.
+**Reparto y retención.** Como mucho dos avisos de una misma empresa se envían a la vez (`EINVOICE_WEBHOOKS_MAX_CONCURRENT_PER_TENANT`). Los demás esperan unos segundos sin gastar un intento, de modo que un receptor lento no retrasa los avisos de otras empresas. El historial guarda los avisos entregados o fallidos 90 días (`EINVOICE_WEBHOOKS_HISTORY_RETENTION`); el worker borra cada hora los más antiguos. Los pendientes no se borran.
 
 ## Políticas
 `Idempotency-Key` obligatorio en POST de emisión; 409 al variar payload; 429 por tenant y token; `X-Correlation-ID` opcional para diagnósticos; no exponer SOAP interno ni XML de otros tenants. `GET /documents/{id}` refleja que autorizado y recibido son estados distintos.
 
 ## OpenAPI y generación
-Archivo OpenAPI versionado en `/contracts/openapi.yaml`; cada plan añade ahí sus rutas junto con los controladores, y `OpenApiContractIT` comprueba que ambos describen las mismas. Pendiente: generar el cliente TS para Next.js (Plan 7) y validar también los esquemas de respuesta.
+Archivo OpenAPI versionado en `/contracts/openapi.yaml`; cada ruta nueva se añade ahí junto con su controlador, y [route-inventory.md](route-inventory.md) compara ambos; `test/unit/common/error-codes.spec.ts` comprueba el enum `errorCode`. Pendiente: una prueba automática que compare rutas y esquemas de respuesta con el contrato.
 
 ## Fuentes oficiales y control de cambios
 - [SRI — Facturación electrónica](https://www.sri.gob.ec/facturacion-electronica): ficha técnica esquema off-line v2.34 (julio 2026), XSD y normativa.

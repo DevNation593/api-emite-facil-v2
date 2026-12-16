@@ -11,6 +11,7 @@ import { ApiException, type FieldError } from './api-exception.js';
 import { CORRELATION_ID_HEADER } from './correlation-id.middleware.js';
 import type { ErrorCode } from './error-codes.js';
 import { reasonPhrase } from './http-reason.js';
+import { UnparseableAcceptException } from './json-response.interceptor.js';
 import { currentCorrelationId } from './request-context.js';
 import { allowedMethods } from './route-methods.js';
 
@@ -81,14 +82,20 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       return;
     }
 
+    if (exception instanceof UnparseableAcceptException) {
+      // Con un Accept ilegible tampoco el error se puede negociar, y sale sin cuerpo.
+      res.status(406).end();
+      return;
+    }
+
     const resolved = this.resolve(exception, req);
     const correlationId =
       (res.getHeader(CORRELATION_ID_HEADER) as string | undefined) ??
       currentCorrelationId() ??
       '';
 
-    // Como lo escribe Spring (sondeado en test/golden/http): sin "type" (about:blank no se
-    // serializa), los campos de ProblemDetail en orden alfabético y luego sus propiedades en el
+    // Como lo fijan los casos de test/golden/http: sin "type" (about:blank no se
+    // serializa), los campos del problema en orden alfabético y luego sus propiedades en el
     // orden en que se añaden.
     const body = {
       detail: resolved.detail,
@@ -104,7 +111,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     for (const [name, value] of Object.entries(resolved.headers)) {
       res.setHeader(name, value);
     }
-    // res.end y no res.send: send añade `; charset=utf-8` y un ETag que Spring no emite.
+    // res.end y no res.send: send añade `; charset=utf-8` y un ETag que no corresponde.
     res.setHeader('Content-Type', 'application/problem+json');
     res.end(JSON.stringify(body));
   }
@@ -156,7 +163,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         req.method !== 'OPTIONS'
       ) {
         status = 405;
-        // Como el 405 de Spring: los métodos declarados (sin el HEAD que Express añade a cada GET),
+        // 405: los métodos declarados (sin el HEAD que Express añade a cada GET),
         // separados por ", ". El Allow de OPTIONS sí lleva HEAD y va sin espacios (bootstrap.ts).
         headers = { Allow: allowed.filter((method) => method !== 'HEAD').join(', ') };
       }

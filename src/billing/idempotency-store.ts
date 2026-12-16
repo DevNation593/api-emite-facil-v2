@@ -3,7 +3,7 @@ import { ApiException } from '../common/api-exception.js';
 import type { DB } from '../database/schema.js';
 
 /**
- * Registro de claves de idempotencia por tenant (billing/IdempotencyStore.java). La unicidad la
+ * Registro de claves de idempotencia por tenant. La unicidad la
  * garantiza la clave primaria: un segundo intento simultáneo espera a que el primero confirme o
  * revierta, y entonces o encuentra el documento ya creado o toma él la clave.
  */

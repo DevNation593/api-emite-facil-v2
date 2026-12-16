@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import { type Kysely, type Transaction, sql } from 'kysely';
 import { Counter, type Registry } from 'prom-client';
 import { ApiException } from '../common/api-exception.js';
-import { codePointLength, strip } from '../common/java-text.js';
+import { codePointLength, strip } from '../common/text.js';
 import { type AppConfig, authLink } from '../config/app-config.js';
 import type { DB } from '../database/schema.js';
 import type { AccessTokens } from './access-tokens.js';
@@ -94,7 +94,7 @@ export class AuthService {
       labelNames: ['result'],
       registers: [registry],
     });
-    // Como en Java, los tres resultados existen desde el arranque, aunque valgan cero.
+    // Los tres resultados existen desde el arranque, aunque valgan cero.
     for (const result of ['success', 'failure', 'locked']) {
       this.logins.inc({ result }, 0);
     }
@@ -167,7 +167,7 @@ export class AuthService {
         // Argon2 corrió fuera de la transacción: un cambio o una recuperación de la contraseña pudo
         // confirmarse entre medias y cerrar ya las sesiones. Con la fila bloqueada se comprueba que
         // el hash validado siga vigente; si no, esta sesión nacería tras el cierre y sobreviviría.
-        // Java tiene esta carrera; aquí se cierra sin cambiar ninguna respuesta sin concurrencia.
+        // Así se cierra la carrera sin cambiar ninguna respuesta sin concurrencia.
         const current = await trx
           .selectFrom('users')
           .select('password_hash')
@@ -333,7 +333,7 @@ export class AuthService {
    */
   async resetPassword(token: string, newPassword: string): Promise<void> {
     // Argon2 fuera de la transacción. Si la longitud ya no sirve, se deja que la regla rechace
-    // dentro, después de consumir el enlace, como Java.
+    // dentro, después de consumir el enlace.
     const hash = isPlausibleLength(newPassword)
       ? await this.passwords.hash(newPassword)
       : null;
@@ -485,8 +485,8 @@ export class AuthService {
   ): Promise<void> {
     const purpose = kind === VERIFY_EMAIL ? VERIFY_EMAIL : RESET_PASSWORD;
     // El count(*) no bloquea las altas de otras transacciones: sin ordenar por usuario, varias
-    // peticiones simultáneas leerían el mismo contador y pasarían todas el cupo. Java tiene esta
-    // carrera; el bloqueo solo la cierra.
+    // peticiones simultáneas leerían el mismo contador y pasarían todas el cupo. El bloqueo
+    // cierra esa carrera.
     await trx.selectFrom('users').select('id').where('id', '=', userId).forUpdate().execute();
     const recent = await trx
       .selectFrom('user_tokens')

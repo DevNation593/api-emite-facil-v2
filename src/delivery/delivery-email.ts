@@ -1,12 +1,11 @@
 import { documentNumber } from '../billing/document-envelope.js';
 import type { RideEnvelope } from '../billing/ride-envelope.js';
-import { isIsoControl, isJavaWhitespace, javaTrim } from '../common/java-text.js';
-import { localDateText } from '../common/java-time.js';
+import { isIsoControl, isWhitespaceChar, trimControlChars } from '../common/text.js';
+import { localDateText } from '../common/date-time.js';
 
 /*
  * Redacta el correo de entrega de un comprobante autorizado, con el RIDE y el XML autorizado adjuntos (ficha
- * técnica, 4.7: el emisor debe enviar el comprobante al receptor por correo electrónico), como
- * delivery/DeliveryEmailFactory.java.
+ * técnica, 4.7: el emisor debe enviar el comprobante al receptor por correo electrónico).
  */
 
 export interface DeliveryAttachment {
@@ -72,12 +71,12 @@ export function headerSafe(value: string | null, max: number): string {
   if (value === null) return '';
   let out = '';
   for (const character of value) {
-    if (isIsoControl(character) || isJavaWhitespace(character)) {
+    if (isIsoControl(character) || isWhitespaceChar(character)) {
       if (out !== '' && !out.endsWith(' ')) out += ' ';
     } else {
       out += character;
     }
   }
-  const clean = javaTrim(out);
-  return clean.length <= max ? clean : javaTrim(clean.slice(0, max));
+  const clean = trimControlChars(out);
+  return clean.length <= max ? clean : trimControlChars(clean.slice(0, max));
 }

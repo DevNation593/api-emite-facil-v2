@@ -26,7 +26,7 @@ import { authorized, processing } from '../../support/sri-soap-samples.js';
 import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// De orchestration/PipelineEndToEndIT.java: el recorrido completo con el worker encendido (outbox, RabbitMQ,
+// El recorrido completo con el worker encendido (outbox, RabbitMQ,
 // generación, firma, recepción, autorización, archivo y correo) sin ninguna llamada manual al pipeline. Las de webhooks y
 // llegan en E6.
 const PATIENCE_MS = 40_000;

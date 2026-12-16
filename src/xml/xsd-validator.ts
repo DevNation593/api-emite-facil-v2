@@ -2,12 +2,10 @@
  * Valida un XML contra el XSD de un comprobante en una versión. Nunca lanza por el contenido del XML
  * (un XML ilegible, un DOCTYPE o un error de esquema son un `ValidationResult` inválido), pero sí cuando
  * falla el motor: un plazo vencido o un worker caído no dicen nada del XML, así que son un error
- * interno y no un XML inválido. Rechaza cualquier DOCTYPE antes de pasarlo a libxml2 (docs/10-security.md). Port de xml/XsdValidator.java,
- * xml/DocumentSchemas.java y xml/ClasspathSchemaResolver.java.
+ * interno y no un XML inválido. Rechaza cualquier DOCTYPE antes de pasarlo a libxml2 (docs/10-security.md).
  *
  * libxml2 (xmllint-wasm) corre en un worker con un sistema de archivos en memoria que solo contiene el XSD
- * del esquema, el XMLDSig compartido y un `XMLSchema.dtd` vacío: es la misma lista cerrada del resolver de
- * Java. No ve el disco ni la red, de modo que un `import` o un `schemaLocation` externo no se resuelve.
+ * del esquema, el XMLDSig compartido y un `XMLSchema.dtd` vacío, una lista cerrada. No ve el disco ni la red, de modo que un `import` o un `schemaLocation` externo no se resuelve.
  */
 import { readFile } from 'node:fs/promises';
 import { Counter, type Registry } from 'prom-client';

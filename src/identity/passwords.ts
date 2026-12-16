@@ -1,11 +1,11 @@
 import argon2 from 'argon2';
 import { ApiException } from '../common/api-exception.js';
-import { codePointLength, strip } from '../common/java-text.js';
+import { codePointLength, strip } from '../common/text.js';
 
 const MIN_LENGTH = 12;
 const MAX_LENGTH = 128;
 
-// Los de Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(): así los hashes de Java siguen valiendo.
+// Parámetros fijos de Argon2id: así los hashes ya guardados siguen valiendo.
 const ARGON2_OPTIONS = {
   type: argon2.argon2id,
   memoryCost: 16384,
@@ -30,11 +30,11 @@ export class Passwords {
   }
 
   /**
-   * node-argon2 escribe los parámetros como m,p,t; Spring los lee por posición (m,t,p), así que un
-   * hash en el otro orden se leería con iteraciones y paralelismo cambiados si hubiera que volver a Java.
+   * node-argon2 escribe los parámetros como m,p,t; los hashes guardados los llevan como m,t,p y se
+   * reescriben en ese orden para que todos tengan la misma forma.
    */
   async hash(password: string, salt?: Buffer): Promise<string> {
-    // `salt` solo lo da la prueba golden, para reproducir un hash de Java.
+    // `salt` solo lo da la prueba golden, para reproducir un hash conocido.
     const phc = await argon2.hash(password, salt ? { ...ARGON2_OPTIONS, salt } : ARGON2_OPTIONS);
     return phc.replace(/\$m=(\d+),p=(\d+),t=(\d+)\$/, (_all, m, p, t) => `$m=${m},t=${t},p=${p}$`);
   }

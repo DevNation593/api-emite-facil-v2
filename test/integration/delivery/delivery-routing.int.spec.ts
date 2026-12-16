@@ -13,7 +13,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { newOwner } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de delivery/DeliveryRoutingIT.java: cada tipo de evento del outbox va a su cola. Con el worker apagado
+// Cada tipo de evento del outbox va a su cola. Con el worker apagado
 // nadie consume.
 let stack: StackHandle;
 let testApp: TestApp;

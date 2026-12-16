@@ -1,6 +1,5 @@
 import { retryDelayMs } from '../../../src/orchestration/retry-policy.js';
 
-// Traducción de orchestration/RetryPolicyTest.java.
 const BASE = 15_000;
 const MAX = 3_600_000;
 

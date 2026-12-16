@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { JsonString, NoControlChars, NotBlank, Size } from '../common/bean-validation.js';
+import { JsonString, NoControlChars, NotBlank, Size } from '../common/constraints.js';
 import { CurrentUser, CurrentUserGuard } from '../identity/current-user.guard.js';
 import type { UserIdentity } from '../identity/request-identity.js';
 import type { TenantView } from './memberships.js';

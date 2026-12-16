@@ -5,7 +5,7 @@ import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { CreateTaxpayerDto, UpdateTaxpayerDto } from './taxpayer.dto.js';
 import { TaxpayerService, type TaxpayerView } from './taxpayer.service.js';
 
-/** Emisores de la empresa activa. Los métodos van en el orden del controlador de Java. */
+/** Emisores de la empresa activa. */
 @Controller('taxpayers')
 @UseGuards(TenantAccessGuard)
 export class TaxpayerController {

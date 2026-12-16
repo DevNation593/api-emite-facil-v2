@@ -29,7 +29,7 @@ function client(url: string, timeoutMs: number): Redis {
   return redis;
 }
 
-it('crea las claves de Java con el resumen SHA-256 y TTL de hasta 120 s', async () => {
+it('crea las claves con el resumen SHA-256 y TTL de hasta 120 s', async () => {
   const limiter = new RateLimiter(
     client(handle.redisUrl, 2_000),
     LIMITS,
@@ -87,7 +87,7 @@ async function closedPort(): Promise<number> {
   return port;
 }
 
-it('con Redis inalcanzable toda petición pasa y se cuenta (RateLimiterTest)', async () => {
+it('con Redis inalcanzable toda petición pasa y se cuenta', async () => {
   const registry = new Registry();
   const limiter = new RateLimiter(
     client(`redis://127.0.0.1:${await closedPort()}`, 2_000),

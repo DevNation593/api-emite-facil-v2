@@ -1,15 +1,15 @@
-import { toSpringFieldPath } from '../../../src/common/validation.js';
+import { toFieldPath } from '../../../src/common/validation.js';
 
-it('formatea índices como Spring', () => {
-  expect(toSpringFieldPath(['lines', 0, 'quantity'])).toBe('lines[0].quantity');
+it('formatea índices', () => {
+  expect(toFieldPath(['lines', 0, 'quantity'])).toBe('lines[0].quantity');
 });
 
 it('une propiedades anidadas con punto', () => {
-  expect(toSpringFieldPath(['buyer', 'email'])).toBe('buyer.email');
+  expect(toFieldPath(['buyer', 'email'])).toBe('buyer.email');
 });
 
 it('acepta índices como texto (class-validator)', () => {
-  expect(toSpringFieldPath(['lines', '1', 'quantity'])).toBe('lines[1].quantity');
+  expect(toFieldPath(['lines', '1', 'quantity'])).toBe('lines[1].quantity');
 });
 
 describe('consulta y ruta', () => {

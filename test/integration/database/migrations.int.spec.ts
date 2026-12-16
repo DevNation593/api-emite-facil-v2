@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 describe('migraciones con Flyway', () => {
-  it('Flyway 12.4.0 aplica V1–V19 sobre una base vacía y valida sus checksums', async () => {
+  it('Flyway 12.4.0 aplica V1–V20 sobre una base vacía y valida sus checksums', async () => {
     const pgc = await startPostgres();
     cleanups.push(() => pgc.stop());
     expect((await runFlyway(pgc.internalUrl, pgc.network, 'migrate')).exitCode).toBe(0);
@@ -47,7 +47,7 @@ describe('migraciones con Flyway', () => {
       pgc.databaseUrl,
       'SELECT version, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank',
     );
-    expect(rows.map((r) => r.version)).toEqual(Array.from({ length: 19 }, (_, i) => String(i + 1)));
+    expect(rows.map((r) => r.version)).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1)));
     expect(rows.every((r) => r.success)).toBe(true);
     expect((await runFlyway(pgc.internalUrl, pgc.network, 'validate')).exitCode).toBe(0);
   });
@@ -75,16 +75,16 @@ describe('migraciones con Flyway', () => {
     expect(await db.selectFrom('tenants').select('id').execute()).toEqual([]);
   });
 
-  it('migrate.sh sin credenciales en la URL usa SPRING_FLYWAY_USER y SPRING_FLYWAY_PASSWORD', async () => {
+  it('migrate.sh sin credenciales en la URL usa MIGRATE_DB_USER y MIGRATE_DB_PASSWORD', async () => {
     const pgc = await startPostgres();
     cleanups.push(() => pgc.stop());
     const bare = pgc.internalUrl.replace(/\/\/[^@]*@/, '//');
     const run = await runFlyway(bare, pgc.network, 'migrate', {
-      SPRING_FLYWAY_USER: 'test',
-      SPRING_FLYWAY_PASSWORD: 'test',
+      MIGRATE_DB_USER: 'test',
+      MIGRATE_DB_PASSWORD: 'test',
     });
     expect(run.exitCode, run.output).toBe(0);
-    expect(run.output).not.toContain('SPRING_FLYWAY_PASSWORD');
+    expect(run.output).not.toContain('MIGRATE_DB_PASSWORD');
   });
 
   it.each(['a,b', '', '%20', 'a%2Cb'])(

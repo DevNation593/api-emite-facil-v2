@@ -1,7 +1,7 @@
 /**
  * Lector XML seguro sobre `saxes`: con espacios de nombres, sin resolver entidades (solo las cinco
  * predefinidas y las numéricas), sin abrir archivos ni red, y con rechazo de cualquier DOCTYPE
- * (docs/10-security.md). Equivale al `XMLReader` de Java con `disallow-doctype-decl`.
+ * (docs/10-security.md).
  */
 import { SaxesParser } from 'saxes';
 

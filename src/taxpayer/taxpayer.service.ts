@@ -1,15 +1,21 @@
-import type { Kysely, Selectable, Transaction } from 'kysely';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
+import { isoInstant } from '../common/date-time.js';
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB, Taxpayers } from '../database/schema.js';
 import { isUniqueViolation } from '../database/unique-violation.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
 import type { RimpeRegime } from './taxpayer.dto.js';
 
-export type TaxpayerRow = Selectable<Taxpayers>;
+/** La fila, con el instante de activación en UTC y con sus microsegundos (`Date` solo guarda milisegundos). */
+export type TaxpayerRow = Selectable<Taxpayers> & { production_enabled_utc: string | null };
 
-/** Las propiedades de TaxpayerResponse de Java, en su orden. */
+const PRODUCTION_ENABLED_UTC = sql<
+  string | null
+>`to_char(production_enabled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`.as('production_enabled_utc');
+
+/** Las propiedades de la vista de un emisor, en su orden. */
 export interface TaxpayerView {
   id: string;
   ruc: string;
@@ -41,16 +47,11 @@ export interface CreateTaxpayerInput {
 
 type Db = Kysely<DB> | Transaction<DB>;
 
-/** En blanco es null; si no, el texto recortado (`blankToNull` de Java). */
+/** En blanco es null; si no, el texto recortado. */
 export function blankToNull(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
   const stripped = strip(value);
   return stripped === '' ? null : stripped;
-}
-
-function iso(value: Date | string | null): string | null {
-  if (value === null) return null;
-  return (value instanceof Date ? value : new Date(value)).toISOString();
 }
 
 export function taxpayerView(row: TaxpayerRow): TaxpayerView {
@@ -66,7 +67,7 @@ export function taxpayerView(row: TaxpayerRow): TaxpayerView {
     specialTaxpayerCode: row.special_taxpayer_code,
     withholdingAgentCode: row.withholding_agent_code,
     rimpeRegime: row.rimpe_regime as RimpeRegime,
-    productionEnabledAt: iso(row.production_enabled_at as Date | string | null),
+    productionEnabledAt: row.production_enabled_utc === null ? null : isoInstant(row.production_enabled_utc),
   };
 }
 
@@ -115,6 +116,7 @@ export class TaxpayerService {
             rimpe_regime: input.rimpeRegime,
           })
           .returningAll()
+          .returning(PRODUCTION_ENABLED_UTC)
           .executeTakeFirstOrThrow();
       } catch (error) {
         // La restricción UNIQUE de la base decide, también cuando dos tenants registran a la vez.
@@ -132,6 +134,7 @@ export class TaxpayerService {
     const rows = await this.db
       .selectFrom('taxpayers')
       .selectAll()
+      .select(PRODUCTION_ENABLED_UTC)
       .where('tenant_id', '=', access.tenantId)
       .orderBy('legal_name')
       .execute();
@@ -154,6 +157,7 @@ export class TaxpayerService {
         .where('id', '=', id)
         .where('tenant_id', '=', access.tenantId)
         .returningAll()
+        .returning(PRODUCTION_ENABLED_UTC)
         .executeTakeFirstOrThrow();
       await this.audit.recordFor(trx, access, 'TAXPAYER_UPDATED', 'TAXPAYER', id, { field: 'phone' });
       return taxpayerView(row);
@@ -165,6 +169,7 @@ export class TaxpayerService {
     const row = await db
       .selectFrom('taxpayers')
       .selectAll()
+      .select(PRODUCTION_ENABLED_UTC)
       .where('id', '=', id)
       .where('tenant_id', '=', tenantId)
       .executeTakeFirst();

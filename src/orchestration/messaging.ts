@@ -1,7 +1,7 @@
 import type { Channel } from 'amqplib';
 
 /*
- * Topología de RabbitMQ, como orchestration/MessagingConfig.java. Los eventos del outbox llegan a la cola de
+ * Topología de RabbitMQ. Los eventos del outbox llegan a la cola de
  * procesamiento de comprobantes; un mensaje que el worker rechaza definitivamente pasa a la cola de mensajes
  * muertos, donde espera a un operador.
  */

@@ -3,8 +3,8 @@ import { DOCUMENT_SCHEMAS } from '../../src/xml/document-type.js';
 import { checkEnvelope } from '../../src/xml/envelope-rules.js';
 import { XsdValidator } from '../../src/xml/xsd-validator.js';
 
-// Validación XSD y reglas del sobre de Java (XsdValidator y EnvelopeRules) sobre los ejemplos del SRI y variantes
-// de la factura estándar (tools/golden-generator, familia xsd). libxml2 no da los mensajes de Xerces: solo se compara
+// Validación XSD y reglas del sobre (XsdValidator y EnvelopeRules) sobre los ejemplos del SRI y variantes
+// de la factura estándar (xsd.json). Los mensajes de libxml2 no son fijos: solo se compara
 // si el XML es válido y qué violaciones del sobre tiene.
 interface Case {
   name: string;

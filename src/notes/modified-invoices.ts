@@ -2,7 +2,7 @@ import type { Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import type { BigDecimal } from '../common/big-decimal.js';
 import type { ErrorCode } from '../common/error-codes.js';
-import { localDateIsAfter } from '../common/java-time.js';
+import { localDateIsAfter } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
 import { DOCUMENT_TYPES } from '../xml/document-type.js';
@@ -15,7 +15,7 @@ import {
 import type { FiscalDocumentRepository, LineRow } from '../billing/fiscal-document.repository.js';
 
 /*
- * La factura que modifica una nota (notes/ModifiedInvoices.java): la de la plataforma se busca en la
+ * La factura que modifica una nota: la de la plataforma se busca en la
  * empresa, se valida y se bloquea; la escrita a mano solo trae su número y su fecha.
  */
 

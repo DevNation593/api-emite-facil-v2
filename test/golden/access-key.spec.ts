@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { buildAccessKey, isValidAccessKey } from '../../src/sequence/access-key.js';
 import { AccessKeyParts } from '../../src/sequence/access-key-parts.js';
 
-// Claves de acceso generadas con AccessKeyParts y AccessKey de Java (tools/golden-generator).
+// Claves de acceso de referencia (access-key.json): partes, clave de 48 dígitos y dígito verificador.
 interface Case {
   issueDate: string;
   documentType: string;

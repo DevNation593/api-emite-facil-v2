@@ -16,7 +16,7 @@ import { errorMsg, msg, notAuthorized, returned } from '../../support/sri-soap-s
 import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de sri/SriAttemptApiIT.java: consulta de los intentos ante el SRI y de los datos de autorización.
+// Consulta de los intentos ante el SRI y de los datos de autorización.
 let stack: StackHandle;
 let sri: SriStub;
 let testApp: TestApp;

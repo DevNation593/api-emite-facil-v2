@@ -23,7 +23,7 @@ export interface RetryAccepted {
 }
 
 /**
- * Reintento manual de un comprobante que quedó a medio camino, como orchestration/DocumentRetryController.java:
+ * Reintento manual de un comprobante que quedó a medio camino:
  * sin firmar por falta de certificado, o sin respuesta definitiva del SRI tras agotar los reintentos
  * automáticos. No cambia el estado: devuelve el documento a la cola para que el worker lo retome donde está.
  */

@@ -12,13 +12,13 @@ import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { artifactKindOf, mediaTypeOf, pathNameOf } from './artifact-kind.js';
 import { ArtifactStore } from './artifact-store.js';
 
-/** Si alguna de las etiquetas de If-None-Match es esa, sin distinguir las débiles; `*` no cuenta, como en Spring. */
+/** Si alguna de las etiquetas de If-None-Match es esa, sin distinguir las débiles; `*` no cuenta. */
 function matchesEtag(ifNoneMatch: string | undefined, etag: string): boolean {
   for (const [, tag] of (ifNoneMatch ?? '').matchAll(/(?:W\/)?("[^"]*")/g)) if (tag === etag) return true;
   return false;
 }
 
-/** Descarga de los artefactos de un comprobante de la empresa activa, como storage/ArtifactController.java. */
+/** Descarga de los artefactos de un comprobante de la empresa activa. */
 @Controller('documents/:id/artifacts')
 @UseGuards(TenantAccessGuard)
 export class ArtifactController {

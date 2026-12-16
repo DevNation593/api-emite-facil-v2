@@ -4,7 +4,7 @@ import type {
   InvoiceXmlLine,
 } from '../../../src/xml/invoice-xml.js';
 
-// Traducción de xml/InvoiceXmlFixtures.java: dos líneas, dos tarifas de IVA y dos pagos.
+// Dos líneas, dos tarifas de IVA y dos pagos.
 
 /** Vector del doc 06: 07/10/2026, RUC 1790012345001, ambiente 1, 001-002, secuencial 123. */
 export const ACCESS_KEY = '0710202601179001234500110010020000001231234567816';

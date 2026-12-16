@@ -13,7 +13,7 @@ import {
   randomAccessKey,
 } from '../../support/billing-data.js';
 
-// Traducción de BillingSchemaIT: unicidad de secuencial, clave de acceso e idempotencia, y pertenencia
+// Unicidad de secuencial, clave de acceso e idempotencia, y pertenencia
 // al tenant, sostenidas en la base.
 let handle: DbHandle;
 beforeAll(async () => {

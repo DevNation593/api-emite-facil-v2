@@ -1,11 +1,11 @@
 import { Body, Controller, Param, Put, UseGuards } from '@nestjs/common';
-import { JsonInteger, JsonString, Max, Min, NotNull, Pattern } from '../common/bean-validation.js';
+import { JsonInteger, JsonString, Max, Min, NotNull, Pattern } from '../common/constraints.js';
 import { UuidPipe } from '../common/uuid.pipe.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { SequenceService, type SequenceView } from './sequence.service.js';
 
-// Por ahora solo se emiten facturas (01), como en Java.
+// Por ahora el secuencial solo se fija para facturas (01).
 export class SetSequenceDto {
   @JsonString()
   @NotNull()

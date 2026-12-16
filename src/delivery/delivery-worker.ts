@@ -5,8 +5,8 @@ import { QueueConsumer } from '../orchestration/queue-consumer.js';
 import type { DeliveryService } from './delivery.service.js';
 
 /**
- * Consume la cola de entrega: archiva el comprobante autorizado y envía sus entregas pendientes, como
- * delivery/DeliveryWorker.java. Recibir dos veces el mismo evento es inocuo: cada entrega se reserva antes de
+ * Consume la cola de entrega: archiva el comprobante autorizado y envía sus entregas pendientes.
+ * Recibir dos veces el mismo evento es inocuo: cada entrega se reserva antes de
  * enviarse. Solo existe en modo worker.
  */
 export class DeliveryWorker extends QueueConsumer {

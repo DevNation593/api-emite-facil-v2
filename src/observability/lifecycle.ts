@@ -8,8 +8,7 @@ export type ReadinessState = 'UP' | 'OUT_OF_SERVICE';
 let state: ReadinessState = 'OUT_OF_SERVICE';
 
 /**
- * Estado de readiness del proceso. Empieza fuera de servicio (como Spring antes de
- * ApplicationReadyEvent): main.ts lo marca listo al inicializarse, justo antes de escuchar, y lo baja
+ * Estado de readiness del proceso. Empieza fuera de servicio: main.ts lo marca listo al inicializarse, justo antes de escuchar, y lo baja
  * al recibir SIGTERM.
  */
 export const readiness = {
@@ -46,7 +45,7 @@ const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Cierre ordenado, como el graceful shutdown de Spring: readiness pasa a OUT_OF_SERVICE, el
+ * Cierre ordenado: readiness pasa a OUT_OF_SERVICE, el
  * servidor deja de aceptar conexiones nuevas, se espera a las peticiones en curso (hasta
  * `timeoutMs`; las conexiones que ya existían siguen respondiendo mientras tanto) y por último
  * app.close() cierra pool, Redis y RabbitMQ (cada uno con su propio plazo).

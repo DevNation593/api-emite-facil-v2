@@ -1,8 +1,8 @@
-import { isIsoControl, isJavaWhitespace } from '../common/java-text.js';
-import { parseDuration } from '../config/durations.js';
+import { isIsoControl, isWhitespaceChar } from '../common/text.js';
+import { envBoolean, envDuration, envInteger } from '../config/env-values.js';
 
 /*
- * Configuración de la entrega de comprobantes, como delivery/DeliveryProperties.java. El correo está desactivado
+ * Configuración de la entrega de comprobantes. El correo está desactivado
  * mientras no se habilite expresamente; habilitado, exige un remitente válido para arrancar.
  */
 
@@ -40,9 +40,9 @@ const MAX_ADDRESS = 254;
 /** Los que el formato de correo usa para expresar varias direcciones en un valor, que el servidor expandiría. */
 const SEPARATORS = ',;:<>()"';
 
-/** Lo que `validAddress` de Java excluye antes de leer la dirección: controles, espacios y esos separadores. */
+/** Lo que se excluye antes de leer la dirección: controles, espacios y esos separadores. */
 function excluded(character: string): boolean {
-  return isIsoControl(character) || isJavaWhitespace(character) || SEPARATORS.includes(character);
+  return isIsoControl(character) || isWhitespaceChar(character) || SEPARATORS.includes(character);
 }
 
 /** Los `specialsNoDot` de InternetAddress que no se excluyen antes y no tienen regla propia. */
@@ -50,7 +50,7 @@ const LOCAL_SPECIALS = /[[\]]/;
 
 const LETTER_OR_DIGIT = /^[\p{L}\p{Nd}]$/u;
 
-/** `InternetAddress.checkAddress(addr, true, true)` de Jakarta Mail sobre un texto sin los caracteres excluidos. */
+/** Comprobación estricta de la sintaxis RFC 822 de la dirección, sobre un texto sin los caracteres excluidos. */
 function isSingleAddress(address: string): boolean {
   if (address.startsWith('@')) return false;
   let c = '';
@@ -97,46 +97,16 @@ export function validAddress(address: string | null): boolean {
   return isSingleAddress(address);
 }
 
-/** Valor de una variable; una vacía cuenta como ausente (como `${X:}` en Spring). */
-function read(env: NodeJS.ProcessEnv, name: string): string | undefined {
-  const value = env[name]?.trim();
-  return value === undefined || value === '' ? undefined : value;
-}
-
-function duration(env: NodeJS.ProcessEnv, name: string, fallback: string): number {
-  const raw = read(env, name) ?? fallback;
-  try {
-    return parseDuration(raw);
-  } catch {
-    throw new Error(`${name} no es una duración válida (por ejemplo ${fallback})`);
-  }
-}
-
-function integer(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
-  const raw = read(env, name) ?? String(fallback);
-  if (!/^-?\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw new Error(`${name} debe ser un entero`);
-  return Number(raw);
-}
-
-/** Los textos que el conversor de Spring lee como booleano. */
-function boolean(env: NodeJS.ProcessEnv, name: string): boolean {
-  const raw = (read(env, name) ?? 'false').toLowerCase();
-  if (['true', 'on', 'yes', '1'].includes(raw)) return true;
-  if (['false', 'off', 'no', '0'].includes(raw)) return false;
-  throw new Error(`${name} debe ser true o false`);
-}
-
 /**
- * Lee la configuración del entorno con los nombres de application.yml (`DELIVERY_EMAIL_*`) y los relajados de
- * Spring para lo que allí no tiene variable propia (`EINVOICE_DELIVERY_*`).
+ * Lee la configuración del entorno: `DELIVERY_EMAIL_*` y, para el resto, `EINVOICE_DELIVERY_*`.
  */
 export function loadDeliveryConfig(env: NodeJS.ProcessEnv): DeliveryConfig {
   return createDeliveryConfig({
-    email: { enabled: boolean(env, 'DELIVERY_EMAIL_ENABLED'), from: env.DELIVERY_EMAIL_FROM ?? null },
-    retryBackoffMs: duration(env, 'EINVOICE_DELIVERY_RETRY_BACKOFF', '1m'),
-    retryMaxBackoffMs: duration(env, 'EINVOICE_DELIVERY_RETRY_MAX_BACKOFF', '6h'),
-    retryMaxAttempts: integer(env, 'EINVOICE_DELIVERY_RETRY_MAX_ATTEMPTS', 12),
-    sendLeaseMs: duration(env, 'EINVOICE_DELIVERY_SEND_LEASE', '10m'),
-    maxPerDocument: integer(env, 'EINVOICE_DELIVERY_MAX_PER_DOCUMENT', 10),
+    email: { enabled: envBoolean(env, 'DELIVERY_EMAIL_ENABLED'), from: env.DELIVERY_EMAIL_FROM ?? null },
+    retryBackoffMs: envDuration(env, 'EINVOICE_DELIVERY_RETRY_BACKOFF', '1m'),
+    retryMaxBackoffMs: envDuration(env, 'EINVOICE_DELIVERY_RETRY_MAX_BACKOFF', '6h'),
+    retryMaxAttempts: envInteger(env, 'EINVOICE_DELIVERY_RETRY_MAX_ATTEMPTS', 12),
+    sendLeaseMs: envDuration(env, 'EINVOICE_DELIVERY_SEND_LEASE', '10m'),
+    maxPerDocument: envInteger(env, 'EINVOICE_DELIVERY_MAX_PER_DOCUMENT', 10),
   });
 }

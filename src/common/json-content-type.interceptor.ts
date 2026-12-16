@@ -19,7 +19,7 @@ const JSON_MEDIA_TYPE = /^\s*application\/(?:json|[^;\s/]+\+json)\s*(?:;|$)/i;
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
 /**
- * Si el handler declara @Body(). Spring solo da 415 al convertir un @RequestBody: un handler que
+ * Si el handler declara @Body(). Solo se da 415 al leer el cuerpo: un handler que
  * no lee el cuerpo lo ignora, llegue con el tipo que llegue.
  */
 function readsBody(context: ExecutionContext): boolean {
@@ -35,7 +35,7 @@ function readsBody(context: ExecutionContext): boolean {
 
 /**
  * 415 si llega un cuerpo que no es JSON, o ninguno con un tipo que no lo es, salvo en handlers con @AcceptsMultipart(). Es un
- * interceptor y no un guard para que corra después de los guards de seguridad: Spring decide
+ * interceptor y no un guard para que corra después de los guards de seguridad: se deciden
  * 401 y 403 antes que el tipo de contenido.
  */
 @Injectable()
@@ -57,7 +57,7 @@ export class JsonContentTypeInterceptor implements NestInterceptor {
         multipart !== true &&
         !JSON_MEDIA_TYPE.test(contentType)
       ) {
-        // Salta al leer el cuerpo, después de los parámetros de la ruta, como en Spring.
+        // Salta al leer el cuerpo, después de los parámetros de la ruta.
         req.body = new UnreadableBody(
           new ApiException(415, 'UNSUPPORTED_MEDIA_TYPE', 'La petición no se pudo procesar'),
         );

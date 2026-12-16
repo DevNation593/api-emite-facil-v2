@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import { C14nCanonicalization } from 'xml-crypto';
 import type { SigningMaterial } from '../certificate/pkcs12-inspector.js';
 import { FISCAL_ZONE } from '../sequence/fiscal-clock.js';
-import { serializeLikeJdk } from './jdk-serializer.js';
+import { serializeSignedXml } from './xml-serializer.js';
 import {
   C14N,
   DOCUMENT_ID,
@@ -18,13 +18,13 @@ import {
 } from './xades-profile.js';
 
 /*
- * Firma XAdES-BES con la estructura del Anexo 14 de la ficha técnica del SRI, como
- * signature/XadesBesSigner.java: la firma cubre el comprobante, el elemento SignedProperties y el
- * KeyInfo que lleva el certificado. El XML firmado sale byte a byte como el de Java: mismos elementos,
- * mismo orden, misma C14N inclusiva y la serialización del Transformer del JDK (jdk-serializer.ts).
+ * Firma XAdES-BES con la estructura del Anexo 14 de la ficha técnica del SRI: la firma cubre el
+ * comprobante, el elemento SignedProperties y el KeyInfo que lleva el certificado. El XML firmado es
+ * determinista byte a byte: elementos y orden fijos, C14N inclusiva y la serialización de
+ * xml-serializer.ts.
  */
 
-/** El comprobante no se puede firmar tal como llega (el IllegalArgumentException de Java). */
+/** El comprobante no se puede firmar tal como llega. */
 export class SignatureInputError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -32,7 +32,7 @@ export class SignatureInputError extends Error {
   }
 }
 
-/** Falló la firma en sí (el IllegalStateException de Java). El mensaje no lleva datos de la clave. */
+/** Falló la firma en sí. El mensaje no lleva datos de la clave. */
 export class SigningError extends Error {
   constructor(options?: ErrorOptions) {
     super('No se pudo firmar el comprobante', options);
@@ -97,14 +97,14 @@ export class XadesBesSigner {
     }
     try {
       this.signInto(document, root, material, signingTime);
-      return serializeLikeJdk(document);
+      return serializeSignedXml(document);
     } catch (error) {
       throw new SigningError({ cause: error });
     }
   }
 
   private signInto(document: Document, root: Element, material: SigningMaterial, signingTime: Date): void {
-    // SHA1withRSA de Java no admite otra clave: el SignatureMethod es rsa-sha1.
+    // RSA-SHA1 no admite otra clave: el SignatureMethod es rsa-sha1.
     if (material.privateKey.asymmetricKeyType !== 'rsa') throw new Error('La clave de firma no es RSA');
     const ds = (name: string) => document.createElementNS(DS, `ds:${name}`);
     const etsi = (name: string) => document.createElementNS(XADES, `etsi:${name}`);
@@ -127,7 +127,7 @@ export class XadesBesSigner {
     const documentReferenceId = `Reference-ID-${this.nextNumber()}`;
 
     // etsi:QualifyingProperties con las propiedades firmadas que pide XAdES-BES; la declaración va en
-    // el propio elemento, como en Java.
+    // el propio elemento.
     const qualifying = etsi('QualifyingProperties');
     qualifying.setAttributeNS(XMLNS_NS, 'xmlns:etsi', XADES);
     qualifying.setAttribute('Target', `#${signatureId}`);
@@ -151,7 +151,7 @@ export class XadesBesSigner {
     text(child(dataObjectFormat, etsi('Description')), 'contenido comprobante');
     text(child(dataObjectFormat, etsi('MimeType')), 'text/xml');
 
-    // Los Id se piden en el orden en que Java construye las piezas de XMLDSig.
+    // Los Id se piden en un orden fijo, el de construcción de las piezas de XMLDSig.
     const signedPropertiesReferenceId = `SignedPropertiesID${this.nextNumber()}`;
     const signedInfoId = `Signature-SignedInfo${this.nextNumber()}`;
     const objectId = `${signatureId}-Object${this.nextNumber()}`;

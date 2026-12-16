@@ -29,7 +29,7 @@ services:
       retries: 5
   # Aplica db/migration con Flyway: npm run migrate (docker compose --profile migrate run --rm migrate).
   # DATABASE_URL del .env apunta a localhost; dentro de la red de compose la base es "postgres", así que
-  # MIGRATE_DATABASE_URL (opcional) permite darle otra. Credenciales de Flyway: SPRING_FLYWAY_* o las de la URL.
+  # MIGRATE_DATABASE_URL (opcional) permite darle otra. Credenciales de Flyway: MIGRATE_DB_USER y MIGRATE_DB_PASSWORD, o las de la URL.
   migrate:
     image: flyway/flyway:12.4.0
     profiles: ["migrate"]
@@ -38,8 +38,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: ${MIGRATE_DATABASE_URL:-${DATABASE_URL:?set}}
-      SPRING_FLYWAY_USER: ${SPRING_FLYWAY_USER:-}
-      SPRING_FLYWAY_PASSWORD: ${SPRING_FLYWAY_PASSWORD:-}
+      MIGRATE_DB_USER: ${MIGRATE_DB_USER:-}
+      MIGRATE_DB_PASSWORD: ${MIGRATE_DB_PASSWORD:-}
     entrypoint: ["sh", "/scripts/migrate.sh", "migrate"]
     volumes:
       - ../db/migration:/flyway/sql:ro

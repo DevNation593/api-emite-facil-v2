@@ -13,7 +13,7 @@ import {
 } from './invoice-calculator.js';
 
 /*
- * Reglas de las líneas que comparten la factura y las notas (billing/CatalogLines.java): el producto del
+ * Reglas de las líneas que comparten la factura y las notas: el producto del
  * catálogo con su tarifa de IVA, y el cálculo de la factura con sus errores (INVALID_LINE,
  * AMOUNT_TOO_LARGE).
  */

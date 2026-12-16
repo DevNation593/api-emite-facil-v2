@@ -1,4 +1,4 @@
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 
 /** Más larga que cualquier IPv6 escrita; lo que la supere no es una dirección. */
 const MAX_LENGTH = 64;

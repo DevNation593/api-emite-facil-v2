@@ -1,11 +1,11 @@
 import type { Issuer, Recipient } from '../billing/document-envelope.js';
 import { BigDecimal } from '../common/big-decimal.js';
-import { isIsoControl, isJavaWhitespace, javaTrim } from '../common/java-text.js';
-import { ecuadorDateTime, localDateText } from '../common/java-time.js';
+import { isIsoControl, isWhitespaceChar, trimControlChars } from '../common/text.js';
+import { ecuadorDateTime, localDateText } from '../common/date-time.js';
 import { type Align, type Cell, type FontStyle, padding, PdfTable } from './pdf-table.js';
 
 /*
- * Piezas comunes del RIDE, como delivery/RideLayout.java: letras y colores, cabecera con emisor, RUC, título,
+ * Piezas comunes del RIDE: letras y colores, cabecera con emisor, RUC, título,
  * número, autorización y código de barras de la clave de acceso, bloques con franja azul de título (cliente,
  * información adicional), detalle, totales y pie. La factura y las notas las componen. Usa Helvetica, así que los
  * caracteres que esa letra no tiene (fuera de CP1252) se omiten.
@@ -403,8 +403,8 @@ export function clean(value: string | null): string {
   if (value === null) return '';
   let out = '';
   for (const character of value) {
-    if (isIsoControl(character) || isJavaWhitespace(character)) out += ' ';
+    if (isIsoControl(character) || isWhitespaceChar(character)) out += ' ';
     else if (inCp1252(character)) out += character;
   }
-  return javaTrim(out);
+  return trimControlChars(out);
 }
