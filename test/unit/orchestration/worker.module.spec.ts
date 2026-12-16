@@ -42,6 +42,7 @@ describe('WorkerModule en la aplicación', () => {
       'auth-purge',
       'worker-tick',
       'webhook-purge',
+      'artifact-integrity',
     ]);
     // Arrancar y cerrar no necesita la base ni RabbitMQ: la primera purga es dentro de una hora, el primer latido
     // dentro de un intervalo y el consumidor reintenta en segundo plano.

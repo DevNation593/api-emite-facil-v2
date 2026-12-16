@@ -9,6 +9,8 @@ import { DeliveryWorker } from '../delivery/delivery-worker.js';
 import { DueDeliveryScheduler } from '../delivery/due-delivery-scheduler.js';
 import { AUTH_PURGE_INTERVAL_MS, AuthPurge } from '../identity/auth-purge.js';
 import { RabbitConnection, RabbitModule } from '../infrastructure/rabbit.module.js';
+import { ARTIFACT_INTEGRITY, ArtifactIntegrityVerifier } from '../storage/artifact-integrity-verifier.js';
+import { StorageModule } from '../storage/storage.module.js';
 import { DueWebhookScheduler } from '../webhook/due-webhook-scheduler.js';
 import { WebhookDeliveryService } from '../webhook/webhook-delivery.service.js';
 import { WEBHOOK_PURGE, WebhookHistoryPurge } from '../webhook/webhook-history-purge.js';
@@ -35,7 +37,7 @@ export class WorkerModule {
     if (!workerEnabled) return { module: WorkerModule };
     return {
       module: WorkerModule,
-      imports: [DatabaseModule, RabbitModule, OrchestrationModule, DeliveryModule, WebhookModule],
+      imports: [DatabaseModule, RabbitModule, OrchestrationModule, DeliveryModule, WebhookModule, StorageModule],
       providers: [
         { provide: AuthPurge, useFactory: (db: Kysely<DB>) => new AuthPurge(db), inject: [DATABASE] },
         {
@@ -72,6 +74,7 @@ export class WorkerModule {
             authPurge: AuthPurge,
             schedule: WorkerSchedule,
             webhookPurge: WebhookHistoryPurge,
+            integrity: ArtifactIntegrityVerifier,
             config: AppConfig,
           ) =>
             new FixedDelayScheduler([
@@ -93,8 +96,16 @@ export class WorkerModule {
                 intervalMs: config.webhooks.purgeIntervalMs,
                 run: () => webhookPurge.scheduled(),
               },
+              {
+                // La huella de los artefactos, por lotes (IntegritySchedule de Java). Una pasada larga solo retrasa
+                // su propia siguiente: cada tarea lleva su propio temporizador.
+                name: ARTIFACT_INTEGRITY,
+                initialDelayMs: config.integrity.initialDelayMs,
+                intervalMs: config.integrity.intervalMs,
+                run: () => integrity.scheduled(config.integrity.batchSize),
+              },
             ]),
-          inject: [AuthPurge, WorkerSchedule, WebhookHistoryPurge, APP_CONFIG],
+          inject: [AuthPurge, WorkerSchedule, WebhookHistoryPurge, ArtifactIntegrityVerifier, APP_CONFIG],
         },
       ],
     };

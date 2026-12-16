@@ -153,6 +153,24 @@ describe('loadConfig', () => {
     );
   });
 
+  it('la verificación de integridad revisa 2000 artefactos cada 15 min, la primera al minuto, y lee sus variables', () => {
+    expect(loadConfig(base()).integrity).toEqual({ batchSize: 2000, intervalMs: 900_000, initialDelayMs: 60_000 });
+    expect(
+      loadConfig({
+        ...base(),
+        EINVOICE_INTEGRITY_BATCH_SIZE: '10',
+        EINVOICE_INTEGRITY_INTERVAL_MS: '5000',
+        EINVOICE_INTEGRITY_INITIAL_DELAY_MS: '0',
+      }).integrity,
+    ).toEqual({ batchSize: 10, intervalMs: 5000, initialDelayMs: 0 });
+    expect(() => loadConfig({ ...base(), EINVOICE_INTEGRITY_BATCH_SIZE: '0' })).toThrow(
+      'EINVOICE_INTEGRITY_BATCH_SIZE',
+    );
+    expect(() => loadConfig({ ...base(), EINVOICE_INTEGRITY_INTERVAL_MS: 'x' })).toThrow(
+      'EINVOICE_INTEGRITY_INTERVAL_MS',
+    );
+  });
+
   it('EINVOICE_WORKER_ENABLED=false desactiva el worker', () => {
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'false' }).workerEnabled).toBe(false);
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'true' }).workerEnabled).toBe(true);

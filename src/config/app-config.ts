@@ -43,6 +43,8 @@ export interface AppConfig {
   };
   delivery: DeliveryConfig;
   webhooks: WebhookConfig;
+  /** Verificación periódica de la huella de los artefactos (einvoice.integrity de Java), solo en el worker. */
+  integrity: { batchSize: number; intervalMs: number; initialDelayMs: number };
   metricsToken: string | null;
   rateLimit: { requestsPerMinute: number; writesPerMinute: number };
   sri: SriConfig;
@@ -303,6 +305,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     mail: loadMail(env),
     delivery: loadDeliveryConfig(env),
     webhooks: loadWebhookConfig(env),
+    integrity: {
+      batchSize: integer(env, 'EINVOICE_INTEGRITY_BATCH_SIZE', 2000, 1),
+      intervalMs: integer(env, 'EINVOICE_INTEGRITY_INTERVAL_MS', 900_000, 1),
+      initialDelayMs: integer(env, 'EINVOICE_INTEGRITY_INITIAL_DELAY_MS', 60_000, 0),
+    },
     metricsToken: loadMetricsToken(env),
     rateLimit: {
       requestsPerMinute: integer(env, 'EINVOICE_RATE_LIMIT_REQUESTS', 1200, 1),
