@@ -7,14 +7,20 @@ import { ComplianceModule } from '../compliance/compliance.module.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, DatabaseModule } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
+import { WEBHOOK_RECORDER } from '../orchestration/webhook-recorder.js';
 import { TenancyModule } from '../tenancy/tenancy.module.js';
+import { SqlWebhookRecorder } from './sql-webhook-recorder.js';
+import { WebhookDeliveryService } from './webhook-delivery.service.js';
+import { WebhookRepository } from './webhook.repository.js';
+import { WebhookSender } from './webhook-sender.js';
 import { WebhookSubscriptionService } from './webhook-subscription.service.js';
 import { WebhookUrlPolicy } from './webhook-url-policy.js';
 import { WebhookController } from './webhook.controller.js';
 
 /**
- * Avisos a los sistemas de cada empresa: suscripciones y su historial. Existe también sin worker; lo que envía los
- * avisos (el consumidor y la recogida de atrasados) lo pone en marcha WorkerModule.
+ * Avisos a los sistemas de cada empresa: suscripciones, su historial, el registro que los anota con cada cambio de
+ * estado (WEBHOOK_RECORDER, para el pipeline y las entregas) y el envío. Existe también sin worker; lo que pone en
+ * marcha el envío (el consumidor y la recogida de atrasados) está en WorkerModule.
  */
 @Module({
   imports: [DatabaseModule, CertificateModule, ComplianceModule, TenancyModule],
@@ -37,7 +43,31 @@ import { WebhookController } from './webhook.controller.js';
       ) => new WebhookSubscriptionService(db, audit, cipher, urls, config.webhooks),
       inject: [DATABASE, AuditLog, SECRET_CIPHER, WebhookUrlPolicy, APP_CONFIG],
     },
+    {
+      provide: WEBHOOK_RECORDER,
+      useFactory: (config: AppConfig) => new SqlWebhookRecorder(config.webhooks.enabled),
+      inject: [APP_CONFIG],
+    },
+    { provide: WebhookRepository, useFactory: () => new WebhookRepository() },
+    {
+      provide: WebhookSender,
+      useFactory: (config: AppConfig) =>
+        new WebhookSender(config.webhooks.connectTimeoutMs, config.webhooks.totalTimeoutMs),
+      inject: [APP_CONFIG],
+    },
+    {
+      provide: WebhookDeliveryService,
+      useFactory: (
+        db: Kysely<DB>,
+        repository: WebhookRepository,
+        sender: WebhookSender,
+        urls: WebhookUrlPolicy,
+        cipher: AesGcmSecretCipher,
+        config: AppConfig,
+      ) => new WebhookDeliveryService(db, repository, sender, urls, cipher, config.webhooks),
+      inject: [DATABASE, WebhookRepository, WebhookSender, WebhookUrlPolicy, SECRET_CIPHER, APP_CONFIG],
+    },
   ],
-  exports: [WebhookUrlPolicy, WebhookSubscriptionService],
+  exports: [WEBHOOK_RECORDER, WebhookUrlPolicy, WebhookSubscriptionService, WebhookRepository, WebhookDeliveryService],
 })
 export class WebhookModule {}

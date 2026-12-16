@@ -8,7 +8,7 @@ import type { DeliveryMailer } from '../../../src/delivery/delivery-mailer.js';
 import { DeliveryRepository } from '../../../src/delivery/delivery.repository.js';
 import { DELIVERY_MAILER, DeliveryService } from '../../../src/delivery/delivery.service.js';
 import { DocumentArchiver } from '../../../src/delivery/document-archiver.js';
-import { NoWebhooks, type WebhookRecorder } from '../../../src/orchestration/webhook-recorder.js';
+import type { WebhookRecorder } from '../../../src/orchestration/webhook-recorder.js';
 import { ArtifactStore } from '../../../src/storage/artifact-store.js';
 import { type AuthorizedInvoice, DeliveryHarness } from '../../support/delivery-scenario.js';
 import { SmtpReply } from '../../support/scripted-smtp.js';
@@ -43,7 +43,7 @@ function service(
     app.get(ArtifactStore),
     properties(),
     overrides.mailer ?? app.get<symbol, DeliveryMailer>(DELIVERY_MAILER),
-    overrides.webhooks ?? new NoWebhooks(),
+    overrides.webhooks ?? silentRecorder(),
     app.get(DocumentKinds),
   );
 }
@@ -53,6 +53,11 @@ const update = (set: string, ...values: unknown[]) =>
 
 /** Da por cumplida la espera del reintento, como si hubiera pasado el tiempo. */
 const waitIsOver = () => update("retry_after = now() - interval '1 second'");
+
+/** Un registro de avisos que no anota nada; cada prueba cambia lo que necesita. */
+function silentRecorder(): WebhookRecorder {
+  return { stateReached: () => Promise.resolve(), delivered: () => Promise.resolve() };
+}
 
 it('temporaryFailureIsRetriedLater', async () => {
   h.smtp.onRecipient(invoice.email, TEMPORARY(), SmtpReply.accept());
@@ -140,7 +145,7 @@ it('attemptsOverTheCapFailWithoutSending', async () => {
 
 it('aFailureToAnnounceTheDeliveryDoesNotUnmarkASentEmail', async () => {
   // El correo ya salió: si anotar el aviso falla, no puede volver a salir por eso.
-  const failing = new NoWebhooks();
+  const failing = silentRecorder();
   failing.delivered = () => Promise.reject(new Error('no se pudo anotar el aviso'));
   const broken = service({ webhooks: failing });
 
@@ -153,7 +158,7 @@ it('aFailureToAnnounceTheDeliveryDoesNotUnmarkASentEmail', async () => {
 
 it('el aviso se anota una sola vez por entrega, con el envío', async () => {
   const announced: string[] = [];
-  const recorder = new NoWebhooks();
+  const recorder = silentRecorder();
   recorder.delivered = (trx: Transaction<DB>, tenantId: string, documentId: string) => {
     if (!trx.isTransaction) throw new Error('fuera de la transacción');
     announced.push(`${tenantId}|${documentId}`);

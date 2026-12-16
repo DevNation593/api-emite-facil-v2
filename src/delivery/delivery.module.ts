@@ -13,6 +13,7 @@ import { WEBHOOK_RECORDER, type WebhookRecorder } from '../orchestration/webhook
 import { ArtifactStore } from '../storage/artifact-store.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { TenancyModule } from '../tenancy/tenancy.module.js';
+import { WebhookModule } from '../webhook/webhook.module.js';
 import type { DeliveryMailer } from './delivery-mailer.js';
 import { DeliveryController } from './delivery.controller.js';
 import { DeliveryRepository } from './delivery.repository.js';
@@ -26,7 +27,15 @@ import { SmtpDeliveryMailer } from './smtp-delivery-mailer.js';
  * lo pone en marcha (el consumidor y el latido) está en WorkerModule.
  */
 @Module({
-  imports: [DatabaseModule, BillingModule, StorageModule, OrchestrationModule, TenancyModule, ComplianceModule],
+  imports: [
+    DatabaseModule,
+    BillingModule,
+    StorageModule,
+    OrchestrationModule,
+    TenancyModule,
+    ComplianceModule,
+    WebhookModule,
+  ],
   controllers: [DeliveryController],
   providers: [
     { provide: DeliveryRepository, useFactory: () => new DeliveryRepository() },
