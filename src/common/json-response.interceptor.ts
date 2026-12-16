@@ -6,25 +6,38 @@ import { ApiException } from './api-exception.js';
 const JSON_TYPE = 'application/json';
 const SUFFIX_JSON = /^application\/[^*/\s]+\+json$/;
 
+/** Lo que negotiateJson devuelve para un Accept que Spring no sabe leer: responde 406 sin cuerpo. */
+export const UNPARSEABLE_ACCEPT = Symbol('UNPARSEABLE_ACCEPT');
+
+/** El 406 sin cuerpo ni Content-Type de Spring ante un Accept ilegible: ni el error puede negociarse. */
+export class UnparseableAcceptException extends Error {}
+
 /**
  * El Content-Type de una respuesta JSON según Accept, como el conversor de Jackson en Spring MVC,
  * que escribe application/json y application/*+json: el primer tipo aceptado (por calidad) que sea
- * compatible. null si ninguno lo es (406).
+ * compatible. Si es más concreto que el producible (sin comodines), se responde con él y sus parámetros, sin la
+ * calidad, como `getMostSpecificMediaType`. null si ninguno es compatible (406); UNPARSEABLE_ACCEPT si una
+ * calidad no es un número entre 0 y 1.
  */
-export function negotiateJson(accept: string | undefined): string | null {
+export function negotiateJson(accept: string | undefined): string | null | typeof UNPARSEABLE_ACCEPT {
   if (accept === undefined || accept.trim() === '') return JSON_TYPE;
-  const ranges = accept
-    .split(',')
-    .map((part, index) => {
-      const [type = '', ...params] = part.split(';').map((p) => p.trim().toLowerCase());
-      const q = params.find((p) => p.startsWith('q='));
-      return { type, quality: q === undefined ? 1 : Number(q.slice(2)), index };
-    })
+  const ranges = [];
+  for (const [index, part] of accept.split(',').entries()) {
+    const [rawType = '', ...rawParams] = part.split(';').map((p) => p.trim());
+    const params = rawParams.filter((p) => p !== '');
+    const q = params.find((p) => p.toLowerCase().startsWith('q='));
+    const quality = q === undefined ? 1 : Number(q.slice(2));
+    if (q !== undefined && (q.slice(2).trim() === '' || !(quality >= 0 && quality <= 1))) return UNPARSEABLE_ACCEPT;
+    const rest = params.filter((p) => p !== q);
+    ranges.push({ type: rawType.toLowerCase(), params: rest, quality, index });
+  }
+  const ordered = ranges
     .filter((range) => range.quality > 0)
     .sort((a, b) => b.quality - a.quality || a.index - b.index);
-  for (const { type } of ranges) {
-    if (type === '*/*' || type === 'application/*' || type === JSON_TYPE) return JSON_TYPE;
-    if (SUFFIX_JSON.test(type)) return type;
+  for (const { type, params } of ordered) {
+    const concrete = type === JSON_TYPE || SUFFIX_JSON.test(type);
+    if (concrete) return [type, ...params].join(';');
+    if (type === '*/*' || type === 'application/*') return JSON_TYPE;
   }
   return null;
 }
@@ -44,6 +57,7 @@ export class JsonResponseInterceptor implements NestInterceptor {
       map((body: unknown) => {
         if (body === undefined || body === null) return body;
         const type = negotiateJson(req.headers.accept);
+        if (type === UNPARSEABLE_ACCEPT) throw new UnparseableAcceptException();
         if (type === null) {
           throw new ApiException(406, 'REQUEST_REJECTED', 'La petición no se pudo procesar');
         }

@@ -36,11 +36,12 @@ it('fuera del contrato solo quedan los códigos que Java devuelve sin declararlo
     'CREDIT_LINE_UNKNOWN',
     'CREDIT_LINE_EXCEEDS_INVOICE',
     'CREDIT_EXCEEDS_INVOICE',
+    'WEBHOOK_TEST_PENDING',
   ]);
 });
 
 it('todo errorCode que Java devolvió en los sondeos está en la lista', () => {
-  for (const file of ['e2.json', 'e3.json']) {
+  for (const file of ['e2.json', 'e3.json', 'e4.json', 'e5.json', 'e6.json']) {
     const { results } = JSON.parse(readFileSync(`test/golden/http/${file}`, 'utf8')) as {
       results: Array<{ body: { errorCode?: string } | null }>;
     };

@@ -9,6 +9,8 @@ import {
   runScenario,
   SEEDED_ARTIFACTS,
   SEEDED_ATTEMPTS,
+  SEEDED_CERTIFICATE,
+  METRICS_TOKEN,
   type ScenarioHooks,
   sendRaw,
 } from '../../tools/java-probe/probe.mjs';
@@ -24,9 +26,10 @@ import { startTestApp, type TestApp } from '../support/test-app.js';
  * contra Java: el RUC del escenario es único en la plataforma.
  */
 function replay(
-  casesName: 'e2' | 'e3' | 'e4' | 'e5',
+  casesName: 'e2' | 'e3' | 'e4' | 'e5' | 'e6',
   env: Record<string, string>,
   hooksFor?: (testApp: TestApp) => ScenarioHooks,
+  pending: (name: string) => boolean = () => false,
 ): void {
   const cases = JSON.parse(
     readFileSync(new URL(`../../tools/java-probe/cases/${casesName}.json`, import.meta.url), 'utf8'),
@@ -57,14 +60,19 @@ function replay(
       expect(golden.results.map((r) => r.name)).toEqual(cases.map((c) => c.name));
     });
 
-    it.each(golden.results.map((expected, i) => [expected.name, i] as const))('%s', (_name, i) => {
+    const matches = (i: number) => {
       const expected = golden.results[i]!;
       const actual = results[i]!;
       expect({ ...actual, body: JSON.stringify(actual.body) }).toEqual({
         ...expected,
         body: JSON.stringify(expected.body),
       });
-    });
+    };
+    const indexed = golden.results.map((expected, i) => [expected.name, i] as const);
+    it.each(indexed.filter(([name]) => !pending(name)))('%s', (_name, i) => matches(i));
+    // Lo que una tarea posterior de la etapa aún no hizo: falla hasta entonces, y avisa cuando deja de fallar.
+    const later = indexed.filter(([name]) => pending(name));
+    if (later.length > 0) it.fails.each(later)('%s (pendiente)', (_name, i) => matches(i));
   });
 }
 
@@ -165,4 +173,47 @@ replay(
       },
     };
   },
+);
+
+// E6: avisos encendidos sin los interruptores de desarrollo y con la ficha de métricas, como corrió Java. Sin worker
+// nadie envía los avisos sembrados. La activación de producción (Task 8) y /actuator/prometheus (Task 10) aún no están.
+const E6_LATER = /^(preparación|activación|emisor tras activar|prometheus)/;
+// Sin autenticación, de otra empresa o desconocido ya responden como Java: 401 antes de la ruta, 404 sin ella.
+const E6_ALREADY = / (sin autenticación|de otra empresa|desconocido)$/;
+replay(
+  'e6',
+  { ...HIGH_LIMITS, EINVOICE_WEBHOOKS_ENABLED: 'true', EINVOICE_METRICS_TOKEN: METRICS_TOKEN },
+  (testApp) => {
+    const db = () => testApp.app.get<symbol, Kysely<DB>>(DATABASE);
+    return {
+      ...e4Hooks(testApp),
+      async seedWebhookDeliveries(subscriptionId, documentId, deliveries) {
+        const ids: string[] = [];
+        for (const delivery of deliveries) {
+          const test = delivery.documentState === null;
+          const inserted = await sql<{ id: string }>`INSERT INTO webhook_deliveries (tenant_id, subscription_id, event_id,
+              event_type, document_id, document_state, status, attempt_count, last_status, last_error, occurred_at, sent_at,
+              next_attempt_at, sending_since)
+            SELECT tenant_id, id, gen_random_uuid(), ${delivery.eventType}, ${test ? null : documentId},
+              ${delivery.documentState}, ${delivery.status}::text, ${delivery.attemptCount}, ${delivery.lastStatus},
+              ${delivery.lastError}, ${delivery.occurredAt}::timestamptz, ${delivery.sentAt}::timestamptz,
+              ${delivery.nextAttemptAt}::timestamptz,
+              CASE WHEN ${delivery.status}::text = 'SENDING' THEN ${delivery.occurredAt}::timestamptz END
+            FROM webhook_subscriptions WHERE id = ${subscriptionId} RETURNING id`.execute(db());
+          ids.push(inserted.rows[0]!.id);
+        }
+        return ids;
+      },
+      async seedCertificate(taxpayerId) {
+        await sql`INSERT INTO certificates (id, tenant_id, taxpayer_id, subject, issuer, serial_number, valid_from, valid_to,
+            fingerprint_sha256, encrypted_p12, encrypted_password, status, created_by)
+          SELECT gen_random_uuid(), t.tenant_id, t.id, 'CN=Sondeo', 'CN=Sondeo', '01',
+            ${SEEDED_CERTIFICATE.validFrom}::timestamptz, ${SEEDED_CERTIFICATE.validTo}::timestamptz,
+            repeat('ab', 32), decode('00', 'hex'), decode('00', 'hex'), 'ACTIVE',
+            (SELECT user_id FROM memberships m WHERE m.tenant_id = t.tenant_id AND m.role = 'OWNER' LIMIT 1)
+            FROM taxpayers t WHERE t.id = ${taxpayerId}`.execute(db());
+      },
+    };
+  },
+  (name) => E6_LATER.test(name) && !E6_ALREADY.test(name),
 );

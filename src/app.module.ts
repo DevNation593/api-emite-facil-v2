@@ -17,6 +17,7 @@ import { StorageModule } from './storage/storage.module.js';
 import { TaxpayerModule } from './taxpayer/taxpayer.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
 import { HealthModule } from './observability/health.controller.js';
+import { WebhookModule } from './webhook/webhook.module.js';
 
 // Raíz de la aplicación. Los módulos de dominio se irán importando aquí.
 @Module({ imports: [
@@ -38,5 +39,6 @@ import { HealthModule } from './observability/health.controller.js';
     StorageModule,
     TaxpayerModule,
     TenancyModule,
+    WebhookModule,
   ] })
 export class AppModule {}

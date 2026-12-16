@@ -89,6 +89,9 @@ pero no en el enum: `DOCUMENT_XML_INVALID`, `REPLACED_DOCUMENT_OTHER_TYPE`, `MOD
 `INVALID_MODIFIED_DOCUMENT_DATE`, `CREDIT_LINE_UNKNOWN`, `CREDIT_LINE_EXCEEDS_INVOICE` y
 `CREDIT_EXCEEDS_INVOICE`. También están en `JAVA_ONLY_ERROR_CODES`.
 
+Y con `WEBHOOK_TEST_PENDING` (409, al pedir un aviso de prueba mientras otro sigue en camino), que la descripción de
+`POST /webhooks/subscriptions/{id}/test` nombra y el enum no.
+
 ### Detalle de `DOCUMENT_XML_INVALID`
 
 Cuando el XML generado no pasa el XSD del SRI, o no se puede leer, Java pone en `detail` el mensaje de

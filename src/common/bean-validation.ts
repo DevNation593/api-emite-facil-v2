@@ -55,6 +55,10 @@ export const Size = (
     options,
   );
 
+/** `@NotEmpty` sobre una lista: ni null ni vacía. */
+export const NotEmpty = (options?: ValidationOptions): PropertyDecorator =>
+  constraint('notEmpty', 'must not be empty', (v) => Array.isArray(v) && v.length > 0, options);
+
 /** Nombre de la restricción de NotNullElements: validation.ts la reparte en un error por elemento. */
 export const NOT_NULL_ELEMENTS = 'notNullElements';
 
@@ -69,6 +73,33 @@ export const NotNullElements = (options?: ValidationOptions): PropertyDecorator 
     (v) => !Array.isArray(v) || v.every((e) => e !== null && e !== undefined),
     options,
   );
+
+/** Nombre de la restricción de PatternElements: validation.ts la reparte en un error por elemento. */
+export const PATTERN_ELEMENTS = 'patternElements';
+
+const PATTERN_ELEMENT_EXPRESSIONS = new Map<string, RegExp>();
+
+/** Si el elemento incumple el patrón que PatternElements anotó con ese mensaje (un null no lo incumple). */
+export function failsPatternElement(message: string, element: unknown): boolean {
+  const whole = PATTERN_ELEMENT_EXPRESSIONS.get(message);
+  if (whole === undefined || element === null || element === undefined) return false;
+  return !(typeof element === 'string' && whole.test(element));
+}
+
+/**
+ * `List<@Pattern(regexp = …) String>`: cada elemento no null debe coincidir entero. Cada uno que no lo haga da
+ * `must match "…"` en `campo[i]`, como NotNullElements; una lista null no se comprueba aquí.
+ */
+export const PatternElements = (regexp: string, options?: ValidationOptions): PropertyDecorator => {
+  const message = `must match "${regexp}"`;
+  PATTERN_ELEMENT_EXPRESSIONS.set(message, new RegExp('^(?:' + regexp + ')$', 'u'));
+  return constraint(
+    PATTERN_ELEMENTS,
+    message,
+    (v) => !Array.isArray(v) || v.every((e) => !failsPatternElement(message, e)),
+    options,
+  );
+};
 
 /**
  * `@Valid`: valida el objeto anidado, o cada elemento de la lista, con sus propias restricciones.
@@ -326,6 +357,22 @@ export const JsonObject = (type: () => new () => object): PropertyDecorator =>
   jsonCoercion((value) => {
     if (!isPlainObject(value)) throw notJson();
     return plainToInstance(type(), value);
+  });
+
+/**
+ * `List<String>`: una lista JSON con cada elemento leído como JsonString (un número o un booleano pasan a texto;
+ * null se conserva). Un texto suelto no es una lista (Jackson no acepta un valor único como lista), y un elemento
+ * que es objeto o lista no se lee.
+ */
+export const JsonStringList = (): PropertyDecorator =>
+  jsonCoercion((value) => {
+    if (!Array.isArray(value)) throw notJson();
+    return value.map((element: unknown, index: number) => {
+      if (element === null || typeof element === 'string') return element;
+      if (typeof element === 'number') return numberSource(value, index) ?? String(element);
+      if (typeof element === 'boolean') return String(element);
+      throw notJson();
+    });
   });
 
 /**
