@@ -13,7 +13,7 @@ El archivo real es `infra/docker-compose.yml`: PostgreSQL 16, RabbitMQ 4 con su 
 
 - **Google Cloud Storage** por su API XML interoperable: `S3_ENDPOINT=https://storage.googleapis.com`, `S3_REGION=auto` y una clave HMAC de una cuenta de servicio con permiso de objetos solo sobre ese bucket, guardada en Secret Manager (`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`).
 - El bucket debe ser **privado** (acceso uniforme y prevención de acceso público), con **versionado** y una **política de retención** acorde a la conservación exigida (doc 10); un bucket por entorno.
-- La primera vez que arranca un worker con esta versión, la tarea `file-relocation` traslada al bucket por lotes lo que se guardó en la base antes (`EINVOICE_RELOCATION_*`; la métrica `einvoice_files_pending_relocation` dice cuánto falta). Cuando valga 0 en todos los entornos, una migración posterior borrará las columnas de archivos de la base; esa migración se niega a correr si queda algo por trasladar.
+- La primera vez que arranca un worker con esta versión, la tarea `file-relocation` traslada al bucket por lotes lo que se guardó en la base antes (`EINVOICE_RELOCATION_*`; la métrica `einvoice_files_pending_relocation` dice cuánto falta). Un archivo que no se puede comprobar (ya no corresponde a su huella) se registra con sus identificadores y queda pendiente: se vuelve a intentar en cada vuelta, pero no frena a los demás, y hay que resolverlo a mano antes de la segunda fase. Cuando valga 0 en todos los entornos, una migración posterior borrará las columnas de archivos de la base; esa migración se niega a correr si queda algo por trasladar.
 - La tarea diaria `orphan-objects` borra los objetos bajo `tenants/` que ninguna fila referencia y tienen más de 7 días (`EINVOICE_ORPHANS_*`, nunca menos de una hora): son los de transacciones que se deshicieron después de subir el archivo. Cada borrado se hace con la clave bloqueada en PostgreSQL y volviendo a comprobar la base, igual que cada subida bloquea su clave hasta confirmar su fila: un reintento que vuelve a subir un objeto viejo no lo pierde.
 
 No publicar puertos de PostgreSQL, Redis ni RabbitMQ en producción.
@@ -63,21 +63,30 @@ Se despliega con la etiqueta del commit, nunca con `latest`, para saber qué cor
 printf '%s' 'postgresql://…?currentSchema=einvoice&sslmode=require' | gcloud secrets create einvoice-database-url --data-file=-
 # Igual con einvoice-rabbitmq-url, einvoice-redis-url, einvoice-master-key, einvoice-jwt-secret,
 # einvoice-metrics-token, einvoice-smtp-password y einvoice-session-secret (este, de la web).
+# El bucket: privado, con versionado, y una clave HMAC de una cuenta de servicio que solo puede tocar sus objetos.
+gcloud storage buckets create gs://einvoice-produccion --location=$REGION --uniform-bucket-level-access --public-access-prevention
+gcloud storage buckets update gs://einvoice-produccion --versioning
+gcloud iam service-accounts create einvoice-storage
+gcloud storage buckets add-iam-policy-binding gs://einvoice-produccion \
+  --member=serviceAccount:einvoice-storage@$PROJECT.iam.gserviceaccount.com --role=roles/storage.objectAdmin
+gcloud storage hmac create einvoice-storage@$PROJECT.iam.gserviceaccount.com
+# Su accessId y su secret van a los secretos einvoice-s3-access-key-id y einvoice-s3-secret-access-key.
 gcloud iam service-accounts create einvoice-api
 gcloud secrets add-iam-policy-binding einvoice-database-url \
   --member=serviceAccount:einvoice-api@$PROJECT.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
 ```
 
-Con `:latest`, una versión nueva del secreto llega con la siguiente revisión, no a las instancias que ya corren: después de rotar hay que desplegar otra vez. `EINVOICE_MASTER_KEY` no se rota así: cambiarla deja ilegibles los certificados guardados. Las variables que no son secretas (`EINVOICE_WEB_URL`, `SRI_ENABLED_ENVIRONMENTS`, `EINVOICE_PROVIDER_RUC` —obligatoria en la API y en el worker cuando la anterior incluye `2`—, `DELIVERY_EMAIL_*`, `MAIL_HOST`, etc.) van con `--set-env-vars`.
+Con `:latest`, una versión nueva del secreto llega con la siguiente revisión, no a las instancias que ya corren: después de rotar hay que desplegar otra vez. `EINVOICE_MASTER_KEY` no se rota así: cambiarla deja ilegibles los certificados guardados. Las variables que no son secretas (`S3_BUCKET`, `S3_ENDPOINT`, `EINVOICE_WEB_URL`, `SRI_ENABLED_ENVIRONMENTS`, `EINVOICE_PROVIDER_RUC` —obligatoria en la API y en el worker cuando la anterior incluye `2`—, `DELIVERY_EMAIL_*`, `MAIL_HOST`, etc.) van con `--set-env-vars`.
 
 **API.** La autenticación la hace la propia aplicación (tokens y API keys), así que el servicio admite invocaciones sin IAM. Solo la alcanza la web, por la red interna (ver «IP del cliente» más abajo):
 
 ```bash
-SECRETOS=DATABASE_URL=einvoice-database-url:latest,RABBITMQ_URL=einvoice-rabbitmq-url:latest,REDIS_URL=einvoice-redis-url:latest,EINVOICE_MASTER_KEY=einvoice-master-key:latest,EINVOICE_JWT_SECRET=einvoice-jwt-secret:latest,EINVOICE_METRICS_TOKEN=einvoice-metrics-token:latest
+SECRETOS=DATABASE_URL=einvoice-database-url:latest,RABBITMQ_URL=einvoice-rabbitmq-url:latest,REDIS_URL=einvoice-redis-url:latest,EINVOICE_MASTER_KEY=einvoice-master-key:latest,EINVOICE_JWT_SECRET=einvoice-jwt-secret:latest,EINVOICE_METRICS_TOKEN=einvoice-metrics-token:latest,S3_ACCESS_KEY_ID=einvoice-s3-access-key-id:latest,S3_SECRET_ACCESS_KEY=einvoice-s3-secret-access-key:latest
+BUCKET=S3_BUCKET=einvoice-produccion,S3_ENDPOINT=https://storage.googleapis.com
 gcloud run deploy einvoice-api --image=$REPO/api:$TAG --region=$REGION \
   --service-account=einvoice-api@$PROJECT.iam.gserviceaccount.com --allow-unauthenticated --ingress=internal \
   --cpu=1 --memory=1Gi --cpu-boost --concurrency=80 --min-instances=0 --max-instances=4 \
-  --set-env-vars=EINVOICE_WORKER_ENABLED=false,EINVOICE_WEB_URL=https://app.ejemplo.ec,SRI_ENABLED_ENVIRONMENTS=1,EINVOICE_TRUSTED_PROXY_HOPS=2,DB_POOL_SIZE=5 \
+  --set-env-vars=EINVOICE_WORKER_ENABLED=false,EINVOICE_WEB_URL=https://app.ejemplo.ec,SRI_ENABLED_ENVIRONMENTS=1,EINVOICE_TRUSTED_PROXY_HOPS=2,DB_POOL_SIZE=5,$BUCKET \
   --set-secrets=$SECRETOS \
   --startup-probe=httpGet.path=/actuator/health/readiness,periodSeconds=5,timeoutSeconds=3,failureThreshold=48 \
   --liveness-probe=httpGet.path=/actuator/health/liveness,periodSeconds=30,timeoutSeconds=3,failureThreshold=3
@@ -96,7 +105,7 @@ gcloud run deploy einvoice-api --image=$REPO/api:$TAG --region=$REGION \
 gcloud run deploy einvoice-worker --image=$REPO/api:$TAG --region=$REGION \
   --service-account=einvoice-api@$PROJECT.iam.gserviceaccount.com --no-allow-unauthenticated --ingress=internal \
   --cpu=1 --memory=1Gi --cpu-boost --no-cpu-throttling --min-instances=1 --max-instances=1 \
-  --set-env-vars=EINVOICE_WORKER_ENABLED=true,EINVOICE_WEB_URL=https://app.ejemplo.ec,SRI_ENABLED_ENVIRONMENTS=1,DB_POOL_SIZE=8 \
+  --set-env-vars=EINVOICE_WORKER_ENABLED=true,EINVOICE_WEB_URL=https://app.ejemplo.ec,SRI_ENABLED_ENVIRONMENTS=1,DB_POOL_SIZE=8,$BUCKET \
   --set-secrets=$SECRETOS \
   --startup-probe=httpGet.path=/actuator/health/readiness,periodSeconds=5,timeoutSeconds=3,failureThreshold=48 \
   --liveness-probe=httpGet.path=/actuator/health/liveness,periodSeconds=30,timeoutSeconds=3,failureThreshold=3

@@ -25,11 +25,18 @@ export interface RelocationResult {
   remaining: number;
 }
 
-type Pending = { kind: 'artifact' | 'certificate' | 'attempt'; id: string };
+type Kind = 'artifact' | 'certificate' | 'attempt';
+const KINDS: readonly Kind[] = ['artifact', 'certificate', 'attempt'];
 
 export class FileRelocation {
   private readonly logger = new Logger(FileRelocation.name);
   private remaining = 0;
+  /**
+   * Hasta dónde llegó la vuelta de cada tipo (por id). Avanza también sobre lo que no se pudo trasladar: un archivo
+   * dañado queda pendiente y se reintenta en la vuelta siguiente, pero no ocupa cada lote ni frena a los que vienen
+   * después. Es de esta instancia: al reiniciar, la vuelta empieza de nuevo.
+   */
+  private readonly cursors: Record<Kind, string | null> = { artifact: null, certificate: null, attempt: null };
 
   constructor(
     private readonly db: Kysely<DB>,
@@ -54,14 +61,26 @@ export class FileRelocation {
    */
   async relocateNext(limit: number): Promise<RelocationResult> {
     let moved = 0;
-    for (const item of await this.pending(limit)) {
-      const done =
-        item.kind === 'artifact'
-          ? await this.artifact(item.id)
-          : item.kind === 'certificate'
-            ? await this.certificate(item.id)
-            : await this.attempt(item.id);
-      if (done) moved++;
+    let budget = limit;
+    for (const kind of KINDS) {
+      if (budget === 0) break;
+      const ids = await this.pending(kind, budget);
+      if (ids.length === 0) {
+        // Terminó la vuelta de este tipo: la siguiente pasada empieza otra, con lo que haya quedado pendiente.
+        this.cursors[kind] = null;
+        continue;
+      }
+      for (const id of ids) {
+        const done =
+          kind === 'artifact'
+            ? await this.artifact(id)
+            : kind === 'certificate'
+              ? await this.certificate(id)
+              : await this.attempt(id);
+        this.cursors[kind] = id;
+        budget--;
+        if (done) moved++;
+      }
     }
     this.remaining = await this.count();
     return { moved, remaining: this.remaining };
@@ -79,21 +98,24 @@ export class FileRelocation {
     }
   }
 
-  private async pending(limit: number): Promise<Pending[]> {
-    const rows = (
-      await sql<Pending>`
-        (SELECT 'artifact' AS kind, a.id FROM document_artifacts a
-          WHERE a.content IS NOT NULL
-            AND NOT EXISTS (SELECT 1 FROM document_artifact_moves m WHERE m.artifact_id = a.id)
-          ORDER BY a.created_at, a.id LIMIT ${limit})
-        UNION ALL
-        (SELECT 'certificate', id FROM certificates WHERE encrypted_p12 IS NOT NULL ORDER BY created_at, id LIMIT ${limit})
-        UNION ALL
-        (SELECT 'attempt', id FROM sri_attempts WHERE response IS NOT NULL ORDER BY started_at, id LIMIT ${limit})`.execute(
-        this.db,
-      )
-    ).rows;
-    return rows.slice(0, limit);
+  /** Los siguientes `limit` pendientes de ese tipo después de su cursor, por id. */
+  private async pending(kind: Kind, limit: number): Promise<string[]> {
+    const cursor = this.cursors[kind];
+    const after = (column: string) => (cursor === null ? sql`` : sql`AND ${sql.ref(column)} > ${cursor}`);
+    const query =
+      kind === 'artifact'
+        ? sql<{ id: string }>`
+            SELECT a.id FROM document_artifacts a
+             WHERE a.content IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM document_artifact_moves m WHERE m.artifact_id = a.id)
+               ${after('a.id')}
+             ORDER BY a.id LIMIT ${limit}`
+        : kind === 'certificate'
+          ? sql<{ id: string }>`
+              SELECT id FROM certificates WHERE encrypted_p12 IS NOT NULL ${after('id')} ORDER BY id LIMIT ${limit}`
+          : sql<{ id: string }>`
+              SELECT id FROM sri_attempts WHERE response IS NOT NULL ${after('id')} ORDER BY id LIMIT ${limit}`;
+    return (await query.execute(this.db)).rows.map((row) => row.id);
   }
 
   private async count(): Promise<number> {

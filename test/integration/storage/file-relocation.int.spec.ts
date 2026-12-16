@@ -174,3 +174,30 @@ it('con el bucket caído la pasada falla sin anotar nada, y scheduled no lanza',
   objects.failNext();
   await expect(relocation.scheduled(EVERYTHING)).resolves.toBeUndefined();
 });
+
+it('un archivo que no se puede trasladar no impide trasladar los que vienen después', async () => {
+  // Un artefacto antiguo dañado, el primero por cualquier orden, y otro sano: lotes de uno.
+  const damaged = Buffer.from('<dañado/>');
+  const stuck = (
+    await handle.pgc.query<{ id: string }>(
+      `INSERT INTO document_artifacts (tenant_id, document_id, kind, sha256, content, created_at)
+       VALUES ($1, $2, 'RIDE_PDF', $3, $4, '2000-01-01') RETURNING id`,
+      [s.tenant, document, '0'.repeat(64), damaged],
+    )
+  ).rows[0]!.id;
+  const content = Buffer.from('<sano/>');
+  const healthy = (
+    await handle.pgc.query<{ id: string }>(
+      `INSERT INTO document_artifacts (tenant_id, document_id, kind, sha256, content)
+       VALUES ($1, $2, 'XML_SIGNED', $3, $4) RETURNING id`,
+      [s.tenant, document, sha256Hex(content), content],
+    )
+  ).rows[0]!.id;
+
+  for (let pass = 0; pass < 10 && !(await moved(healthy)); pass++) await relocation.relocateNext(1);
+
+  expect(await moved(healthy)).toBe(true);
+  // El dañado sigue pendiente y se vuelve a intentar en otra vuelta, por si alguien lo repara.
+  expect(await moved(stuck)).toBe(false);
+  expect((await relocation.relocateNext(EVERYTHING)).remaining).toBeGreaterThanOrEqual(1);
+});
