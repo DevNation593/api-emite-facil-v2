@@ -1,6 +1,6 @@
 import type { Kysely, Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB } from '../database/schema.js';
 import { isUniqueViolation } from '../database/unique-violation.js';

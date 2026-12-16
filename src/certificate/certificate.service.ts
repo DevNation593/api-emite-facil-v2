@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Kysely, Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import type { ErrorCode } from '../common/error-codes.js';
-import { offsetDateTimeJson, offsetDateTimeToString } from '../common/java-time.js';
+import { offsetDateTimeJson, offsetDateTimeToString } from '../common/date-time.js';
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB } from '../database/schema.js';
 import type { TaxpayerService } from '../taxpayer/taxpayer.service.js';
@@ -10,7 +10,7 @@ import type { TenantAccess } from '../tenancy/tenant-access.js';
 import { CertificateRejectedException, inspectPkcs12, type SigningMaterial } from './pkcs12-inspector.js';
 import type { AesGcmSecretCipher } from './secret-cipher.js';
 
-/** Metadatos de un certificado; nunca su contenido. Las propiedades de CertificateView de Java, en su orden. */
+/** Metadatos de un certificado; nunca su contenido. Las propiedades de la vista, en su orden. */
 export interface CertificateView {
   id: string;
   taxpayerId: string;
@@ -149,7 +149,7 @@ export class CertificateService {
       await this.audit.recordFor(trx, access, 'CERTIFICATE_UPLOADED', 'CERTIFICATE', id, {
         taxpayerId,
         fingerprintSha256: fingerprint,
-        // OffsetDateTime.toString() de Java: sin segundos si son cero.
+        // Instante ISO con desplazamiento, sin segundos si son cero.
         validTo: offsetDateTimeToString(certificate.notAfter),
       });
       return view(row);
@@ -176,7 +176,7 @@ export class CertificateService {
    * Clave y certificado activos del emisor, listos para firmar. La vigencia se vuelve a comprobar
    * contra `now`: un certificado pudo caducar después de cargarse. No abre transacción: el rechazo
    * es un resultado que quien llama registra. `db` es la transacción de quien firma, si la hay: así la lectura
-   * usa su misma conexión (como en Java) y no pide otra al pool mientras tiene el comprobante bloqueado.
+   * usa su misma conexión y no pide otra al pool mientras tiene el comprobante bloqueado.
    */
   async signingMaterial(
     tenantId: string,

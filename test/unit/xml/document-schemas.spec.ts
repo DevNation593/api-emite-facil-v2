@@ -10,12 +10,12 @@ import {
 } from '../../../src/xml/document-type.js';
 import { XsdValidator } from '../../../src/xml/xsd-validator.js';
 
-// Traducción de DocumentSchemasTest (la compilación de los XSD) y de ClasspathSchemaResolverTest.resolvesTheSharedXmldsig.
+// La compilación de los XSD y la resolución del XMLDSig compartido.
 const schemas = Object.values(DOCUMENT_SCHEMAS);
 const validator = new XsdValidator();
 const slash = (path: string) => path.replaceAll('\\', '/');
 
-it('son trece esquemas y seis tipos, con los nombres del enum de Java', () => {
+it('son trece esquemas y seis tipos, con sus nombres estables', () => {
   expect(schemas).toHaveLength(13);
   expect(Object.keys(DOCUMENT_SCHEMAS)).toEqual(schemas.map((s) => s.name));
   expect(Object.values(DOCUMENT_TYPES).map((t) => t.name)).toEqual([

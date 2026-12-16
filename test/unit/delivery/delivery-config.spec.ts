@@ -1,7 +1,6 @@
 import { createDeliveryConfig, type DeliveryConfig, validAddress } from '../../../src/delivery/delivery-config.js';
 import { retryDelayMs } from '../../../src/orchestration/retry-policy.js';
 
-// Traducción de delivery/DeliveryPropertiesTest.java.
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 

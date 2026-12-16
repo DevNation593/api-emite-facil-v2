@@ -20,7 +20,7 @@ import { readiness } from './lifecycle.js';
 /** Plazo de la base y de RabbitMQ; el de Redis es REDIS_TIMEOUT. */
 const CHECK_TIMEOUT_MS = 2_000;
 const GROUPS = ['liveness', 'readiness'];
-// Mismo tipo de contenido que Spring Boot Actuator.
+// Tipo de contenido de las respuestas de salud (formato Actuator v3).
 const ACTUATOR_TYPE = 'application/vnd.spring-boot.actuator.v3+json';
 
 function send(res: Response, status: number, body: unknown): void {
@@ -30,7 +30,7 @@ function send(res: Response, status: number, body: unknown): void {
 }
 
 /**
- * Equivalente a Spring Boot Actuator con show-details: never y probes activadas. Va en la
+ * Salud del proceso sin detalles, con los grupos liveness y readiness. Va en la
  * raíz (sin /api/v1): Cloud Run y la pila de pruebas sondean estas rutas exactas.
  */
 @Controller('actuator/health')

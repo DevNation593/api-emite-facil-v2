@@ -3,7 +3,7 @@ import type pg from 'pg';
 import type { BigDecimal } from '../../src/common/big-decimal.js';
 import { randomRuc } from './scenario.js';
 
-// Traducción de support/TestData.java: inserciones directas para preparar escenarios.
+// Inserciones directas para preparar escenarios.
 
 async function id(
   db: pg.Client,
@@ -99,7 +99,7 @@ export interface Scenario {
   user: string;
 }
 
-/** BillingSchemaIT.Scenario.create. */
+/** Crea el escenario de facturación por SQL. */
 export async function newScenario(db: pg.Client): Promise<Scenario> {
   const tenant = await newTenant(db);
   const taxpayer = await newTaxpayer(db, tenant);

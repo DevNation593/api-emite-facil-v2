@@ -4,7 +4,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, createProduct, memberToken, newOwner, productJson } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de ProductApiIT.
+// Productos de la empresa por la API.
 const PRODUCTS = '/api/v1/products';
 let stack: StackHandle;
 let testApp: TestApp;
@@ -120,7 +120,7 @@ it('busca y pagina', async () => {
   await get(owner, PRODUCTS, { size: '101' }).expect(400);
 });
 
-it('con la página y el término inválidos gana el error de la página, como en Java', async () => {
+it('con la página y el término inválidos gana el error de la página', async () => {
   const res = await get(owner, PRODUCTS, { page: '-1', q: 'x'.repeat(101) }).expect(400);
   expect(res.body).toMatchObject({
     errorCode: 'MALFORMED_REQUEST',

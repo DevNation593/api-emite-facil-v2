@@ -4,8 +4,8 @@ import { calculateInvoice, type TaxTotal } from '../../src/billing/invoice-calcu
 import { calculateDebitNote } from '../../src/notes/debit-note-calculator.js';
 import { proratedDiscount } from '../../src/notes/prorated-discount.js';
 
-// Importes calculados con InvoiceCalculator, DebitNoteCalculator y CreditNoteService.proratedDiscount de
-// Java (tools/golden-generator, familia calculations). Cada decimal se compara con toString(), así que
+// Importes de referencia de la factura, la nota de débito y el descuento prorrateado de la nota de
+// crédito. Cada decimal se compara con toString(), así que
 // también cuenta la escala.
 interface TaxCase {
   taxCode: string;
@@ -66,7 +66,7 @@ const taxes = (list: TaxTotal[]) =>
     amount: t.amount.toString(),
   }));
 
-describe('cálculos contra Java', () => {
+describe('cálculos contra los casos de referencia', () => {
   it('tiene casos de las tres familias', () => {
     expect(golden.invoices.length).toBeGreaterThanOrEqual(300);
     expect(golden.debitNotes.length).toBeGreaterThanOrEqual(100);

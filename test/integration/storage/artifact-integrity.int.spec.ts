@@ -10,7 +10,7 @@ import { billingScenario, invoiceJson, issueInvoice, uploadTestCertificate } fro
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de storage/ArtifactIntegrityIT.java: el verificador recalcula la huella de cada artefacto guardado y
+// El verificador recalcula la huella de cada artefacto guardado y
 // señala el que ya no coincide.
 
 /** Más que todos los artefactos que las demás pruebas hayan dejado en la base. */
@@ -42,7 +42,7 @@ const gauge = async (name: string) => {
   const metric = await testApp.app.get<symbol, Registry>(METRICS_REGISTRY).getSingleMetric(name)!.get();
   return metric.values[0]!.value;
 };
-/** Lo que medirá einvoice_artifacts_corrupt (Task 10): artefactos cuya última verificación falló. */
+/** Lo que mide einvoice_artifacts_corrupt: artefactos cuya última verificación falló. */
 const corrupt = async () =>
   Number((await db.query('SELECT count(*) AS n FROM artifact_integrity WHERE NOT ok')).rows[0].n);
 

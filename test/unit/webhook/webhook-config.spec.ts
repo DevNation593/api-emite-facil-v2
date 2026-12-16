@@ -1,6 +1,6 @@
 import { createWebhookConfig, type WebhookConfig } from '../../../src/webhook/webhook-config.js';
 
-// Las comprobaciones de webhook/WebhookProperties.java.
+// Las comprobaciones de la configuración de los avisos.
 const SECOND = 1_000;
 
 function config(overrides: Partial<WebhookConfig> = {}): WebhookConfig {

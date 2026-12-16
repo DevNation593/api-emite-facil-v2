@@ -4,8 +4,8 @@ import type { DB } from '../database/schema.js';
 import { describeError } from '../orchestration/fixed-delay-scheduler.js';
 
 /*
- * Borra del historial los avisos ya entregados o fallidos más antiguos que la retención, como
- * webhook/WebhookHistoryPurge.java. Los pendientes y en curso no se tocan, por antiguos que sean: siguen
+ * Borra del historial los avisos ya entregados o fallidos más antiguos que la retención.
+ * Los pendientes y en curso no se tocan, por antiguos que sean: siguen
  * reintentándose. Borrar no deja auditoría: el historial de avisos es operativo, no fiscal.
  */
 
@@ -39,7 +39,7 @@ export class WebhookHistoryPurge {
     return total;
   }
 
-  /** La pasada programada del worker (WebhookPurgeSchedule de Java): un fallo se registra y espera a la siguiente. */
+  /** La pasada programada del worker: un fallo se registra y espera a la siguiente. */
   async scheduled(): Promise<void> {
     try {
       const deleted = await this.purge();

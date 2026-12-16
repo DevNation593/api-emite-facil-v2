@@ -6,10 +6,10 @@ import {
   NotNull,
   Pattern,
   Size,
-} from '../common/bean-validation.js';
+} from '../common/constraints.js';
 import { QUANTITY_OR_PRICE } from '../common/decimals.js';
 
-/** Alta y edición de un cliente (CreateCustomerRequest de Java). */
+/** Alta y edición de un cliente. */
 export class CustomerDto {
   @JsonString()
   @NotNull()
@@ -44,7 +44,7 @@ export class CustomerDto {
   phone?: string | null;
 }
 
-/** Alta y edición de un producto (CreateProductRequest de Java). */
+/** Alta y edición de un producto. */
 export class ProductDto {
   @JsonString()
   @NotNull()

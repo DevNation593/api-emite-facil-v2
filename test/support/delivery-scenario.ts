@@ -23,18 +23,18 @@ import { startTestApp, type TestApp } from './test-app.js';
 /** Remitente configurado en las pruebas. */
 export const SENDER = 'facturas@plataforma.test';
 
-/** El correo de las pruebas va a un servidor SMTP simulado, con esperas mínimas (AbstractIntegrationTest). */
+/** El correo de las pruebas va a un servidor SMTP simulado, con esperas mínimas. */
 export function deliveryTestEnv(smtp: ScriptedSmtp): Record<string, string> {
   return {
     DELIVERY_EMAIL_ENABLED: 'true',
     DELIVERY_EMAIL_FROM: SENDER,
-    SPRING_MAIL_PORT: String(smtp.port),
+    MAIL_PORT: String(smtp.port),
     EINVOICE_DELIVERY_RETRY_BACKOFF: '1s',
     EINVOICE_DELIVERY_SEND_LEASE: '30s',
   };
 }
 
-/** Lo que una prueba de entrega necesita: contenedores, SRI y SMTP simulados y la aplicación (AbstractDeliveryIT). */
+/** Lo que una prueba de entrega necesita: contenedores, SRI y SMTP simulados y la aplicación. */
 export class DeliveryHarness {
   private constructor(
     readonly stack: StackHandle,

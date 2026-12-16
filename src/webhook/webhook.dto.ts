@@ -8,13 +8,13 @@ import {
   NotNullElements,
   PatternElements,
   Size,
-} from '../common/bean-validation.js';
+} from '../common/constraints.js';
 import { MAX_URL_LENGTH } from './webhook-url-policy.js';
 
 /** Los tipos de aviso a los que se puede suscribir (`WebhookController.EVENT_TYPE`). */
 export const EVENT_TYPE = 'document\\.(received|authorized|rejected|delivered)';
 
-/** Cuerpo de POST /webhooks/subscriptions (WebhookController.CreateSubscriptionRequest de Java). */
+/** Cuerpo de POST /webhooks/subscriptions. */
 export class CreateSubscriptionDto {
   @JsonString()
   @NotBlank()
@@ -33,7 +33,7 @@ export class CreateSubscriptionDto {
   description?: string | null;
 }
 
-/** Cuerpo de PUT /webhooks/subscriptions/{id} (WebhookController.UpdateSubscriptionRequest de Java). */
+/** Cuerpo de PUT /webhooks/subscriptions/{id}. */
 export class UpdateSubscriptionDto extends CreateSubscriptionDto {
   @JsonBoolean()
   @NotNull()

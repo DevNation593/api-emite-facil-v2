@@ -1,6 +1,6 @@
 import { readDocumentEvent, RejectedEvent } from '../../../src/orchestration/document-event.js';
 
-// DocumentEvent.read de Java: un mensaje ilegible o incompleto se rechaza sin volver a la cola.
+// Lectura de un evento: un mensaje ilegible o incompleto se rechaza sin volver a la cola.
 const json = (value: unknown) => Buffer.from(JSON.stringify(value), 'utf8');
 const EVENT = '0b7c1f9e-9a3e-4c64-8c1e-2f5d6b7a8c90';
 const TENANT = '1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d';
@@ -15,14 +15,14 @@ it('lee los cuatro campos', () => {
   });
 });
 
-it('los ids salen en minúsculas, como UUID.toString de Java', () => {
+it('los ids salen en minúsculas', () => {
   const event = readDocumentEvent(
     json({ eventId: EVENT.toUpperCase(), tenantId: TENANT.toUpperCase(), documentId: DOCUMENT.toUpperCase(), eventType: 'X' }),
   );
   expect(event).toMatchObject({ eventId: EVENT, tenantId: TENANT, documentId: DOCUMENT });
 });
 
-it('sin eventId ni eventType se acepta, como Java (quedan nulos), y los campos de más se ignoran', () => {
+it('sin eventId ni eventType se acepta (quedan nulos), y los campos de más se ignoran', () => {
   expect(readDocumentEvent(json({ tenantId: TENANT, documentId: DOCUMENT, otro: 1 }))).toEqual({
     eventId: null,
     tenantId: TENANT,

@@ -3,7 +3,7 @@ import { DocumentXmlCheck } from '../../../src/billing/document-xml-check.js';
 import { DOCUMENT_SCHEMAS } from '../../../src/xml/document-type.js';
 import { XsdValidator } from '../../../src/xml/xsd-validator.js';
 
-// Traducción de DocumentXmlCheckTest.
+// Comprobación del XML de un comprobante antes de guardarlo.
 const check = new DocumentXmlCheck(new XsdValidator());
 const valid = readFileSync(
   new URL('../../golden/xades/factura-estandar/unsigned.xml', import.meta.url),

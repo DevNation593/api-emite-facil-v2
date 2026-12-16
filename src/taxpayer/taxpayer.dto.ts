@@ -8,7 +8,7 @@ import {
   NotNull,
   Pattern,
   Size,
-} from '../common/bean-validation.js';
+} from '../common/constraints.js';
 
 /** Régimen RIMPE del emisor; determina la leyenda contribuyenteRimpe del comprobante (ficha, Anexo 22). */
 export const RIMPE_REGIMES = ['NONE', 'EMPRENDEDOR', 'NEGOCIO_POPULAR'] as const;

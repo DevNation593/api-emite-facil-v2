@@ -5,7 +5,7 @@ import { billingScenario, invoiceJson, issueInvoice } from '../../support/scenar
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de SequenceConcurrencyIT: emisiones simultáneas sobre el mismo punto de emisión no repiten
+ * Emisiones simultáneas sobre el mismo punto de emisión no repiten
  * secuencial ni clave de acceso y no dejan huecos. Más la del pool pequeño: cada lectura de la
  * emisión va por la transacción abierta, así que ninguna espera una segunda conexión.
  */

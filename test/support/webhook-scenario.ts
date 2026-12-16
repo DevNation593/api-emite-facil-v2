@@ -19,7 +19,7 @@ import { SriStub, sriTestEnv } from './sri-stub.js';
 import { startTestApp, type TestApp } from './test-app.js';
 import { type ReceivedWebhook, WebhookReceiverStub } from './webhook-receiver-stub.js';
 
-/** Como AbstractIntegrationTest de Java: avisos encendidos hacia un receptor local sin TLS. */
+/** Avisos encendidos hacia un receptor local sin TLS. */
 export const WEBHOOK_TEST_ENV = {
   EINVOICE_WEBHOOKS_ENABLED: 'true',
   EINVOICE_WEBHOOKS_ALLOW_INSECURE_HTTP: 'true',
@@ -47,7 +47,7 @@ export type WebhookDeliveryRow = Record<string, unknown> & {
   subscription_id: string;
 };
 
-/** Contenedores, SRI simulado, receptor de avisos y la aplicación (AbstractWebhookIT de Java). */
+/** Contenedores, SRI simulado, receptor de avisos y la aplicación. */
 export class WebhookHarness {
   private constructor(
     readonly stack: StackHandle,

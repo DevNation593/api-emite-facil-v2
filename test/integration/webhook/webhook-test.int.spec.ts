@@ -2,7 +2,7 @@ import { bearer, type BillingScenario, memberToken } from '../../support/scenari
 import { reply } from '../../support/webhook-receiver-stub.js';
 import { eventType, json, signedWith, WebhookHarness, type Subscribed } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhookTestIT.java: probar una dirección sin emitir un comprobante. La vuelta a la cola de un
+// Probar una dirección sin emitir un comprobante. La vuelta a la cola de un
 // aviso de prueba vencido está en due-webhook-scheduler.int.spec.ts.
 let h: WebhookHarness;
 let s: BillingScenario;

@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import pg from 'pg';
 import { FiscalDocumentRepository } from '../../../src/billing/fiscal-document.repository.js';
 import { InvoiceKind } from '../../../src/billing/invoice-kind.js';
-import { ecuadorOffsetDateTime } from '../../../src/common/java-time.js';
+import { ecuadorOffsetDateTime } from '../../../src/common/date-time.js';
 import { DATABASE } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
 import { DocumentPipeline } from '../../../src/orchestration/document-pipeline.js';
@@ -23,7 +23,7 @@ import { AUTHORIZATION_DATE } from '../../support/sri-soap-samples.js';
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de delivery/RideDataIT.java: el sobre del RIDE leído del comprobante autorizado.
+// El sobre del RIDE leído del comprobante autorizado.
 let stack: StackHandle;
 let sri: SriStub;
 let testApp: TestApp;

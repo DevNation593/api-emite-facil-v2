@@ -14,7 +14,7 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de CustomerApiIT.
+// Clientes de la empresa por la API.
 const CUSTOMERS = '/api/v1/customers';
 let stack: StackHandle;
 let testApp: TestApp;
@@ -196,7 +196,7 @@ it.each([
   });
 });
 
-it('con la página y el término inválidos gana el error de la página, como en Java', async () => {
+it('con la página y el término inválidos gana el error de la página', async () => {
   const res = await get(owner, CUSTOMERS, { page: '-1', q: 'x'.repeat(101) }).expect(400);
   expect(res.body).toMatchObject({
     errorCode: 'MALFORMED_REQUEST',

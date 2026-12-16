@@ -10,7 +10,7 @@ import { XmlCharacterError } from '../../../src/xml/xml-writer.js';
 import { XsdValidator } from '../../../src/xml/xsd-validator.js';
 import { d, invoiceData, standardLines } from './invoice-fixtures.js';
 
-// Traducción de InvoiceXmlBuilderTest: formato de factura versión 1.1.0 (ficha técnica v2.34, Anexo 3).
+// Formato de factura versión 1.1.0 (ficha técnica v2.34, Anexo 3).
 const EXPECTED =
   '<?xml version="1.0" encoding="UTF-8"?>' +
   '<factura id="comprobante" version="1.1.0">' +

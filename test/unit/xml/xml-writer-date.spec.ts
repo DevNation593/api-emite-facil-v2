@@ -1,9 +1,8 @@
 import { XmlWriter } from '../../../src/xml/xml-writer.js';
 
 /*
- * `date` escribe como `DateTimeFormatter.ofPattern("dd/MM/yyyy")` de Java: el año es el de la era (el año 0
- * es el 1 antes de Cristo), con cuatro cifras como mínimo y con «+» si pasa de cuatro. Nunca lanza para una
- * fecha que Jackson lee; es el XSD el que rechaza lo que no admite.
+ * `date` escribe `dd/MM/yyyy`: el año es el de la era (el año 0 es el 1 antes de Cristo), con cuatro cifras
+ * como mínimo y con «+» si pasa de cuatro. Nunca lanza para una fecha que la API acepta; es el XSD el que rechaza lo que no admite.
  */
 function written(isoDate: string): string {
   const w = new XmlWriter();

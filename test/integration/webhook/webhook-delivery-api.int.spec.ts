@@ -3,7 +3,7 @@ import { bearer, type BillingScenario, memberToken } from '../../support/scenari
 import { reply } from '../../support/webhook-receiver-stub.js';
 import { WebhookHarness, type Subscribed } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhookDeliveryApiIT.java: el historial de avisos de una suscripción y el reintento manual.
+// El historial de avisos de una suscripción y el reintento manual.
 let h: WebhookHarness;
 let s: BillingScenario;
 

@@ -13,7 +13,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { newOwner } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de webhook/WebhookRoutingIT.java: los avisos tienen su propia cola, así que un receptor lento no retrasa
+// Los avisos tienen su propia cola, así que un receptor lento no retrasa
 // al SRI ni al correo. Con el worker apagado nadie consume.
 let stack: StackHandle;
 let testApp: TestApp;

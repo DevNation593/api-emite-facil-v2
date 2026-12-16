@@ -1,12 +1,12 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { Histogram, type Registry } from 'prom-client';
-import { isoInstant } from '../common/java-time.js';
+import { isoInstant } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
 import { codeOf, type SriEnvironment } from './sri-environment.js';
 import type { AuthorizationResult, ReceptionResult, SriMessage } from './sri-results.js';
 
 /*
- * Bitácora de las llamadas al SRI, como sri/SriAttemptLog.java. Un intento se abre antes de llamar y se
+ * Bitácora de las llamadas al SRI. Un intento se abre antes de llamar y se
  * cierra con su resultado; mientras está abierto (outcome nulo) la llamada se considera en curso.
  */
 
@@ -27,7 +27,7 @@ export interface AttemptView {
   outcome: string | null;
   sriStatus: string | null;
   httpStatus: number | null;
-  /** ISO_INSTANT, como lo escribe Jackson. */
+  /** Instante ISO 8601 en UTC. */
   startedAt: string;
   completedAt: string | null;
   messages: MessageView[];

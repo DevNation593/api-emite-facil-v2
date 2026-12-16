@@ -1,5 +1,4 @@
-// Reparte cada conexión de una sola variable (DATABASE_URL, RABBITMQ_URL), igual que
-// ConnectionUrlsEnvironmentPostProcessor en la API Java. Los mensajes de error nombran la
+// Reparte cada conexión de una sola variable (DATABASE_URL, RABBITMQ_URL). Los mensajes de error nombran la
 // variable y nunca repiten la URL: puede llevar la contraseña.
 
 export interface DatabaseConnection {
@@ -41,7 +40,7 @@ function parse(
 ): URL {
   let url: URL;
   try {
-    // Los espacios los acepta WHATWG (los codifica); la URL Java los rechazaba.
+    // Los espacios los acepta WHATWG (los codifica); aquí se rechazan.
     if (/\s/.test(value)) throw new Error('espacio en la URL');
     url = new URL(value);
   } catch {

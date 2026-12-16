@@ -24,7 +24,7 @@ import { errorMsg, notAuthorized, processing } from '../../support/sri-soap-samp
 import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de delivery/DocumentArchiverIT.java: XML autorizado y RIDE como artefactos descargables. La aplicación
+// XML autorizado y RIDE como artefactos descargables. La aplicación
 // corre con dos conexiones: quien archiva con el comprobante bloqueado no puede pedir otra.
 let stack: StackHandle;
 let sri: SriStub;

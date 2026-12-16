@@ -1,11 +1,11 @@
 import { readXml } from '../xml/secure-sax.js';
-import { javaTrim } from './sri-environment.js';
+import { trimControlChars } from './sri-environment.js';
 import { epochNanos, formatOffsetDateTime, parseOffsetDateTime, type OffsetDateTime } from './offset-date-time.js';
 import type { AuthorizationResult, ReceptionResult, SriMessage } from './sri-results.js';
 
 /*
- * Lee las respuestas SOAP de recepción y autorización del SRI (ficha técnica v2.34, numeral 7.2.3), como
- * sri/SriResponseParser.java. Nunca lanza: lo que no se entiende es un resultado FAILED con su explicación,
+ * Lee las respuestas SOAP de recepción y autorización del SRI (ficha técnica v2.34, numeral 7.2.3).
+ * Nunca lanza: lo que no se entiende es un resultado FAILED con su explicación,
  * no un estado inventado. Los elementos se buscan por nombre local: el WSDL los declara por referencia, pero
  * el SRI los devuelve sin espacio de nombres. El XML pasa por `readXml`, que rechaza DOCTYPE y entidades.
  */
@@ -70,13 +70,13 @@ function child(parent: XmlElement, local: string): XmlElement | null {
 function text(parent: XmlElement, local: string): string | null {
   const element = child(parent, local);
   if (element === null) return null;
-  const value = javaTrim(textContent(element));
+  const value = trimControlChars(textContent(element));
   return value === '' ? null : value;
 }
 
 /**
- * Recorta a `max` unidades UTF-16, como `substring` de Java. Si el corte parte un carácter fuera del BMP, la
- * mitad que queda se escribe como `?`: es lo que sale de Java al codificarla en UTF-8 (en la base, en el JSON).
+ * Recorta a `max` unidades UTF-16. Si el corte parte un carácter fuera del BMP, la mitad que queda se
+ * escribe como `?`, que es como queda al codificarla en UTF-8 (en la base, en el JSON).
  */
 function bounded(value: string | null, max: number): string | null {
   if (value === null || value.length <= max) return value;
@@ -84,7 +84,7 @@ function bounded(value: string | null, max: number): string | null {
   return /[\uD800-\uDBFF]$/.test(cut) ? `${cut.slice(0, -1)}?` : cut;
 }
 
-/** Como `String.equalsIgnoreCase` de Java, carácter a carácter (sin las expansiones de `toUpperCase`). */
+/** Igualdad sin distinguir mayúsculas, carácter a carácter (sin las expansiones de `toUpperCase`). */
 function equalsIgnoreCase(value: string | null, expected: string): boolean {
   if (value === null || value.length !== expected.length) return false;
   for (let i = 0; i < value.length; i++) {

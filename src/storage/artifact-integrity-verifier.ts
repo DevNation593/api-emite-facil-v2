@@ -5,8 +5,8 @@ import type { DB } from '../database/schema.js';
 import { describeError } from '../orchestration/fixed-delay-scheduler.js';
 
 /*
- * Recalcula la huella de los artefactos guardados y la compara con la que se anotó al guardarlos, como
- * storage/ArtifactIntegrityVerifier.java. Los artefactos son de solo inserción, pero quien sea dueño de la tabla puede
+ * Recalcula la huella de los artefactos guardados y la compara con la que se anotó al guardarlos.
+ * Los artefactos son de solo inserción, pero quien sea dueño de la tabla puede
  * retirar esa defensa: este recorrido es lo que lo delataría. Cada pasada toma primero lo nunca verificado y después
  * lo que lleva más tiempo sin verificarse, y deja medido cuánto sigue esperando su primera verificación: si las
  * pasadas no dan abasto, se ve.
@@ -100,7 +100,7 @@ export class ArtifactIntegrityVerifier {
     });
   }
 
-  /** La pasada programada del worker (IntegritySchedule de Java): un fallo se registra y espera a la siguiente. */
+  /** La pasada programada del worker: un fallo se registra y espera a la siguiente. */
   async scheduled(batchSize: number): Promise<void> {
     try {
       const result = await this.verifyNext(batchSize);

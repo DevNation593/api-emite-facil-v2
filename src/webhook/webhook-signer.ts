@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 
 /*
- * Firma de los avisos según la convención Standard Webhooks, como webhook/WebhookSigner.java: HMAC-SHA256 sobre
+ * Firma de los avisos según la convención Standard Webhooks: HMAC-SHA256 sobre
  * "identificador.tiempo.cuerpo", con el secreto que solo conocen la aplicación y el receptor. El tiempo entra en la
  * firma para que un aviso capturado no se pueda repetir más tarde.
  */
@@ -18,7 +18,7 @@ export function newWebhookSecret(): string {
 /** La clave que hay dentro de un secreto. */
 export function webhookKey(secret: string | null): Buffer {
   if (secret === null || !secret.startsWith(PREFIX)) throw new Error('El secreto no tiene el formato esperado');
-  return javaBase64Decode(secret.slice(PREFIX.length));
+  return decodeSecretBase64(secret.slice(PREFIX.length));
 }
 
 /** La firma, con su versión delante: "v1,..." */
@@ -33,7 +33,7 @@ export function signWebhook(key: Buffer, id: string, timestampSeconds: number, b
  * Decodifica como `Base64.getDecoder()`: el relleno es opcional, pero un carácter fuera del alfabeto o un final
  * imposible se rechazan con su mensaje (`Buffer.from` los ignoraría en silencio).
  */
-function javaBase64Decode(text: string): Buffer {
+function decodeSecretBase64(text: string): Buffer {
   const padding = /=*$/.exec(text)?.[0].length ?? 0;
   const data = text.slice(0, text.length - padding);
   for (const character of data) {

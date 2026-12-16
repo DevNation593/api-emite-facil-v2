@@ -27,7 +27,7 @@ function messageOf(env: NodeJS.ProcessEnv): string {
 }
 
 describe('entrega', () => {
-  it('por defecto está apagada, con los plazos de application.yml', () => {
+  it('por defecto está apagada, con sus plazos por defecto', () => {
     expect(loadConfig(base()).delivery).toEqual({
       email: { enabled: false, from: null },
       retryBackoffMs: 60_000,
@@ -258,7 +258,7 @@ describe('loadConfig', () => {
 });
 
 describe('configuración de autenticación y correo', () => {
-  it('los plazos y límites son los de application.yml', () => {
+  it('los plazos y límites por defecto', () => {
     const { auth } = loadConfig(base());
     expect(auth).toMatchObject({
       accessTokenTtlMs: 15 * 60_000,
@@ -325,13 +325,13 @@ describe('configuración de autenticación y correo', () => {
     });
   });
 
-  it('el correo lee las variables de Spring', () => {
+  it('el correo lee las variables MAIL_*', () => {
     const mail = loadConfig({
       ...base(),
-      SPRING_MAIL_HOST: 'smtp.example.com',
-      SPRING_MAIL_PORT: '587',
-      SPRING_MAIL_USERNAME: 'apikey',
-      SPRING_MAIL_PASSWORD: 'secreta',
+      MAIL_HOST: 'smtp.example.com',
+      MAIL_PORT: '587',
+      MAIL_USERNAME: 'apikey',
+      MAIL_PASSWORD: 'secreta',
       SMTP_STARTTLS: 'false',
       DELIVERY_EMAIL_FROM: 'no-responder@example.com',
     }).mail;
@@ -368,7 +368,7 @@ describe('límite de consumidor final', () => {
 });
 
 describe('avisos', () => {
-  it('por defecto están apagados, con los valores de application.yml', () => {
+  it('por defecto están apagados, con sus valores por defecto', () => {
     expect(loadConfig(base()).webhooks).toEqual({
       enabled: false,
       allowInsecureHttp: false,

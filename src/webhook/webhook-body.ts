@@ -1,6 +1,6 @@
 /*
- * El cuerpo de los avisos, como WebhookDeliveryService.body de Java: identificadores y estado, nada del cliente ni de
- * importes. Las propiedades van en el orden de Java y los instantes en UTC sin fracción (`2026-01-15T10:20:30Z`).
+ * El cuerpo de los avisos: identificadores y estado, nada del cliente ni de
+ * importes. Las propiedades van en un orden fijo y los instantes en UTC sin fracción (`2026-01-15T10:20:30Z`).
  */
 
 /** Lo que el aviso anuncia: el evento y el estado del comprobante en ese momento. */

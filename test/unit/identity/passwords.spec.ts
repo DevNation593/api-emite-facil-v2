@@ -47,7 +47,7 @@ describe('Passwords', () => {
     }
   });
 
-  it('los mensajes son los de Java', () => {
+  it('los mensajes de la política de contraseñas', () => {
     expect(weak('corta', null).errors[0]!.message).toBe(
       'La contraseña debe tener entre 12 y 128 caracteres',
     );

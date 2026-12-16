@@ -1,7 +1,6 @@
 #!/bin/sh
-# Corre Flyway (imagen flyway/flyway:12.4.0) contra la misma DATABASE_URL que lee la API. Java conserva
-# currentSchema en la URL JDBC y además lo pasa como esquema de Flyway; aquí la URL JDBC es
-# host:puerto/base + la query sin currentSchema, y los esquemas de Flyway (FLYWAY_SCHEMAS) = currentSchema. SPRING_FLYWAY_USER y SPRING_FLYWAY_PASSWORD,
+# Corre Flyway (imagen flyway/flyway:12.4.0) contra la misma DATABASE_URL que lee la API. La URL JDBC es
+# host:puerto/base + la query sin currentSchema, y los esquemas de Flyway (FLYWAY_SCHEMAS) = currentSchema. MIGRATE_DB_USER y MIGRATE_DB_PASSWORD,
 # si existen, mandan sobre las credenciales de la URL. Nunca se imprime la contraseña (no usar set -x).
 #   migrate.sh [migrate|validate|info]
 set -eu
@@ -36,8 +35,8 @@ set +f
 
 FLYWAY_URL="jdbc:postgresql://$host:${port:-5432}/$database${query:+?$query}"
 export FLYWAY_URL
-if [ -n "${SPRING_FLYWAY_USER:-}" ]; then FLYWAY_USER="$SPRING_FLYWAY_USER"; else FLYWAY_USER="$(part user)"; fi
-if [ -n "${SPRING_FLYWAY_PASSWORD:-}" ]; then FLYWAY_PASSWORD="$SPRING_FLYWAY_PASSWORD"; else FLYWAY_PASSWORD="$(part password)"; fi
+if [ -n "${MIGRATE_DB_USER:-}" ]; then FLYWAY_USER="$MIGRATE_DB_USER"; else FLYWAY_USER="$(part user)"; fi
+if [ -n "${MIGRATE_DB_PASSWORD:-}" ]; then FLYWAY_PASSWORD="$MIGRATE_DB_PASSWORD"; else FLYWAY_PASSWORD="$(part password)"; fi
 [ -n "$FLYWAY_USER" ] && export FLYWAY_USER
 [ -n "$FLYWAY_PASSWORD" ] && export FLYWAY_PASSWORD
 # currentSchema llega con %XX; connection-url.sh no decodifica la query. Como la API (connection-urls.ts),

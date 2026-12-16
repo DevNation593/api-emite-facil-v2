@@ -5,7 +5,7 @@ import type { RabbitConnection } from '../infrastructure/rabbit.module.js';
 import { declareTopology, EVENTS_EXCHANGE, routingKey } from './messaging.js';
 
 /*
- * Publica en RabbitMQ los eventos pendientes del outbox, como orchestration/OutboxRelay.java. Un evento se marca
+ * Publica en RabbitMQ los eventos pendientes del outbox. Un evento se marca
  * como despachado solo después de que el broker confirma haberlo recibido; si algo falla se publica otra vez más
  * tarde, así que un mismo evento puede llegar repetido y quien lo consume debe tolerarlo.
  */

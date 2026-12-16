@@ -1,6 +1,6 @@
 /*
  * Respuestas SOAP del SRI con la forma de los ejemplos del numeral 7.2.3 de la ficha técnica v2.34,
- * parametrizadas por clave de acceso. Port de support/SriSoapSamples.java: las usan las pruebas del lector
+ * parametrizadas por clave de acceso. Las usan las pruebas del lector
  * de respuestas y el SRI simulado.
  */
 

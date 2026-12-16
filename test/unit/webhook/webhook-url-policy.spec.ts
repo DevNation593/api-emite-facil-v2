@@ -1,6 +1,5 @@
 import { type Resolver, WebhookUrlException, WebhookUrlPolicy } from '../../../src/webhook/webhook-url-policy.js';
 
-// Traducción de webhook/WebhookUrlPolicyTest.java.
 const NAMES: Record<string, string[]> = {
   'hooks.example.com': ['93.184.216.34'],
   'interno.example.com': ['10.0.0.7'],

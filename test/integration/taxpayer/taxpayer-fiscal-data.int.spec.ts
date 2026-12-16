@@ -2,7 +2,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, newOwner, randomRuc, taxpayerJson } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de TaxpayerFiscalDataIT: datos del emisor que van al XML como leyendas.
+// Datos del emisor que van al XML como leyendas.
 const TAXPAYERS = '/api/v1/taxpayers';
 let stack: StackHandle;
 let testApp: TestApp;

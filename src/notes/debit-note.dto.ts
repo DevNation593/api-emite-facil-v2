@@ -11,18 +11,17 @@ import {
   Pattern,
   Size,
   Valid,
-} from '../common/bean-validation.js';
+} from '../common/constraints.js';
 import { BigDecimal } from '../common/big-decimal.js';
 import { AMOUNT } from '../common/decimals.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import { paymentCommand } from '../billing/invoice.service.js';
 import { ModifiedDocumentDto, modifiedDocumentView } from './credit-note.dto.js';
 import type { IssueDebitNoteCommand } from './debit-note.service.js';
 
 /*
- * Cuerpo de POST /debit-notes: los records IssueDebitNoteRequest, ReasonRequest y PaymentRequest de
- * notes/DebitNoteController.java, con las coerciones de Jackson y las restricciones de Bean Validation.
- * ModifiedDocumentRequest es el de la nota de crédito.
+ * Cuerpo de POST /debit-notes: la petición, sus motivos y su pago, con las coerciones y restricciones
+ * de constraints.ts. El comprobante modificado es el de la nota de crédito.
  */
 
 export class ReasonDto {
@@ -109,8 +108,8 @@ export class IssueDebitNoteDto {
 }
 
 /**
- * Lo que serializa Jackson en InvoiceController.requestHash para la nota de débito: los componentes de los
- * records en su orden, con los null, el texto recibido de cada importe y la razón sin recortar.
+ * La vista de la petición de nota de débito de la que sale su huella (request-hash.ts): las
+ * propiedades en su orden, con los null, el texto recibido de cada importe y la razón sin recortar.
  */
 export function debitNoteRequestView(dto: IssueDebitNoteDto): object {
   return {
@@ -135,7 +134,7 @@ export function debitNoteRequestView(dto: IssueDebitNoteDto): object {
   };
 }
 
-/** IssueDebitNoteRequest.toCommand de Java: razones recortadas, importes como BigDecimal y el único pago. */
+/** La petición como orden de emisión: razones recortadas, importes como BigDecimal y el único pago. */
 export function debitNoteCommand(dto: IssueDebitNoteDto): IssueDebitNoteCommand {
   const modified = dto.modifiedDocument ?? null;
   const payment = dto.payments[0]!;

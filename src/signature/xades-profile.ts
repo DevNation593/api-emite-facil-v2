@@ -2,8 +2,8 @@ import { DOMParser, type Document } from '@xmldom/xmldom';
 import { readXml, XmlMalformedError } from '../xml/secure-sax.js';
 
 /*
- * Parámetros de firma que fija la ficha técnica v2.34 del SRI (sección 6 y Anexo 14), como
- * signature/XadesProfile.java. SHA-1 es criptográficamente débil, pero es lo que el SRI exige: no se
+ * Parámetros de firma que fija la ficha técnica v2.34 del SRI (sección 6 y Anexo 14).
+ * SHA-1 es criptográficamente débil, pero es lo que el SRI exige: no se
  * cambia por decisión propia.
  */
 
@@ -34,7 +34,7 @@ export function parseSigned(xml: Buffer): Document {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(xml);
   return new DOMParser({
     locator: false,
-    // XML 1.0 (sección 2.11), como Xerces: solo \r\n y \r pasan a \n. La regla por omisión de xmldom es
+    // XML 1.0 (sección 2.11): solo \r\n y \r pasan a \n. La regla por omisión de xmldom es
     // la de XML 1.1 y convertiría también U+0085 y U+2028, que cambiarían el texto firmado.
     normalizeLineEndings: (source) => source.replace(/\r\n?/g, '\n'),
     onError: (level, message) => {

@@ -11,8 +11,8 @@ import { documentTypeOf } from '../../src/xml/document-type.js';
 import type { InvoiceXmlData } from '../../src/xml/invoice-xml.js';
 import { inspectPdf, type PdfPage } from '../support/pdf-inspect.js';
 
-// RIDE generado con el código Java (tools/golden-generator, familia ride): el de NestJS tiene las mismas páginas y,
-// en el mismo sitio, los mismos textos, fondos, rayas y barras. OpenPDF escribe las coordenadas con dos decimales.
+// RIDE de referencia (ride.json): el generado tiene las mismas páginas y, en el mismo sitio, los mismos textos,
+// fondos, rayas y barras. Las coordenadas se comparan con dos decimales.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Case {
   name: string;

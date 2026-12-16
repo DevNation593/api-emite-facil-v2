@@ -1,14 +1,13 @@
 import type { Attr, CharacterData, Document, Element, Node, ProcessingInstruction } from '@xmldom/xmldom';
 
 /*
- * Escribe un documento como el Transformer de identidad del JDK que usa XadesBesSigner.serialize
- * (UTF-8, sin sangría, standalone): XadesBesSigner reescribe el documento ENTERO, no solo añade la
- * firma, así que el XML firmado depende de estas reglas. Salen del golden xades/serializacion-jdk y de
- * los comprobantes firmados con Java (tools/golden-generator, familia xades):
+ * Escribe el documento firmado (UTF-8, sin sangría, standalone). El firmante reescribe el documento
+ * ENTERO, no solo añade la firma, así que el XML firmado depende de estas reglas. Las fijan el golden
+ * xades/serializacion-xml y los comprobantes firmados de la familia xades:
  *
  * - Declaración `<?xml version="1.0" encoding="UTF-8"?>`, sin `standalone` y sin salto de línea; nada
  *   entre los nodos del nivel del documento.
- * - Atributos ordenados por nombre calificado (Xerces los guarda así), con las declaraciones `xmlns*`
+ * - Atributos ordenados por nombre calificado, con las declaraciones `xmlns*`
  *   delante. Una declaración que repite la que ya está en vigor no se escribe; la que falta para un
  *   atributo con prefijo va justo antes de él, y la del propio elemento, al final.
  * - Elemento sin hijos: `<a/>`.
@@ -120,16 +119,16 @@ function writeNode(node: Node, scope: Scope, out: string[]): void {
   }
 }
 
-/** El documento con los bytes que escribe el Transformer del JDK de XadesBesSigner.serialize. */
-export function serializeLikeJdk(document: Document): Buffer {
+/** El documento firmado con los bytes que fijan las reglas de arriba. */
+export function serializeSignedXml(document: Document): Buffer {
   const out = ['<?xml version="1.0" encoding="UTF-8"?>'];
   const scope: Scope = new Map([
     ['xml', XML_NS],
     ['', ''],
   ]);
   for (let child = document.firstChild; child !== null; child = child.nextSibling) {
-    // xmldom guarda la declaración XML como instrucción de proceso; Xerces no la tiene en el DOM, ni
-    // admite texto fuera de la raíz.
+    // xmldom guarda la declaración XML como instrucción de proceso: se omite, porque se escribe aparte, y
+    // no hay texto fuera de la raíz.
     if (child.nodeType === PROCESSING_INSTRUCTION && (child as ProcessingInstruction).target === 'xml') continue;
     if (child.nodeType === TEXT) continue;
     writeNode(child, scope, out);

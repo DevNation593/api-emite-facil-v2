@@ -7,7 +7,7 @@ import {
 } from '../../src/certificate/pkcs12-inspector.js';
 import { x500Name } from '../../src/certificate/x500-name.js';
 
-// .p12 de keytool leídos con Pkcs12Inspector de Java (tools/golden-generator, familia certificates).
+// Archivos .p12 de referencia y lo que se lee de cada uno (certificates.json).
 type Result =
   | {
       subject: string;
@@ -30,7 +30,7 @@ const golden = JSON.parse(
 const at = new Date(golden.inspectedAt);
 const read = (file: string) => readFileSync(new URL(`./certificates/${file}`, import.meta.url));
 
-it('el golden cubre los casos de Pkcs12InspectorTest y los de certificados reales', () => {
+it('el golden cubre los casos de lectura de .p12 y los de certificados reales', () => {
   const names = golden.cases.map((c) => c.name);
   for (const name of ['valido', 'clave-ec', 'contrasena-con-enie', 'heredado', 'dn-especial', 'basura']) {
     expect(names).toContain(name);
@@ -78,8 +78,8 @@ describe('archivos costosos de leer', () => {
     return Buffer.from(forge.asn1.toDer(pfx).getBytes(), 'binary');
   }
 
-  it('más de 5 000 000 iteraciones se rechazan sin derivar la clave, como PKCS12KeyStore', async () => {
-    // Comprobado con KeyStore.load de Java 25: "MAC iteration count too large: 2147483647" en 191 ms.
+  it('más de 5 000 000 iteraciones se rechazan sin derivar la clave', async () => {
+    // El archivo pide 2147483647 iteraciones: se rechaza con "MAC iteration count too large" sin derivar.
     const started = Date.now();
     await expect(inspectPkcs12(withMacIterations(2 ** 31 - 1), 'clave-de-prueba-p12', at)).rejects.toMatchObject({
       errorCode: 'CERTIFICATE_UNREADABLE',

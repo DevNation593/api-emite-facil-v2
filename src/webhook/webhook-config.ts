@@ -1,7 +1,7 @@
 import { envBoolean, envDuration, envInteger } from '../config/env-values.js';
 
 /*
- * Configuración de los avisos a los sistemas de cada empresa, como webhook/WebhookProperties.java. Apagados mientras
+ * Configuración de los avisos a los sistemas de cada empresa. Apagados mientras
  * no se habiliten expresamente: llamar a direcciones que eligen los clientes es una decisión de quien opera.
  */
 
@@ -28,7 +28,7 @@ export interface WebhookConfig {
   secretOverlapMs: number;
   /** Cuánto se guarda un aviso ya entregado o fallido antes de purgarlo. */
   historyRetentionMs: number;
-  /** Cada cuánto purga el worker (`einvoice.webhooks.purge-interval-ms`, que Java lee en el `@Scheduled`). */
+  /** Cada cuánto purga el worker (`EINVOICE_WEBHOOKS_PURGE_INTERVAL_MS`). */
   purgeIntervalMs: number;
   /** Envíos en curso a la vez, como mucho, de una misma empresa. */
   maxConcurrentPerTenant: number;
@@ -67,8 +67,7 @@ export function createWebhookConfig(input: WebhookConfig): WebhookConfig {
 }
 
 /**
- * Lee la configuración del entorno: los interruptores con los nombres de application.yml (`EINVOICE_WEBHOOKS_*`) y
- * el resto con los nombres relajados de Spring, con los valores por defecto de application.yml.
+ * Lee la configuración del entorno (`EINVOICE_WEBHOOKS_*`), con sus valores por defecto.
  */
 export function loadWebhookConfig(env: NodeJS.ProcessEnv): WebhookConfig {
   return createWebhookConfig({

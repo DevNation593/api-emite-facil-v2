@@ -1,6 +1,6 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 import { escapeLike } from '../common/like-terms.js';
 import { type PageResponse, pageRequest } from '../common/pagination.js';
 import type { AuditLog } from '../compliance/audit-log.js';
@@ -145,7 +145,7 @@ export class CustomerService {
    * devuelve todos. Ordena por nombre e id.
    */
   async search(access: TenantAccess, term: string, page: number, size: number): Promise<PageResponse<CustomerView>> {
-    // Como Java: la página se valida antes que el término.
+    // La página se valida antes que el término.
     const request = pageRequest(page, size);
     const escaped = escapeLike(term);
     let filtered = this.db

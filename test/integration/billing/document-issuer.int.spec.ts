@@ -48,7 +48,7 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de DocumentIssuerIT, más las
+ * Emisión de comprobantes, con las
  * pruebas del cambio de día fiscal, de los textos que el XML no admite y del documentId en los logs.
  */
 let stack: StackHandle;

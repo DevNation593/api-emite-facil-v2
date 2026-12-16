@@ -1,6 +1,6 @@
 /*
- * Evento del outbox tal como viaja por RabbitMQ, como orchestration/DocumentEvent.java: solo identificadores.
- * Los ids salen en minúsculas (UUID.toString de Java): `signingMaterial` y el resto los comparan así.
+ * Evento del outbox tal como viaja por RabbitMQ: solo identificadores.
+ * Los ids salen en minúsculas: `signingMaterial` y el resto los comparan así.
  */
 
 export interface DocumentEvent {

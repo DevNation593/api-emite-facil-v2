@@ -2,9 +2,9 @@ import { createServer, type AddressInfo, type Server, type Socket } from 'node:n
 import { type ParsedMail, simpleParser } from 'mailparser';
 
 /*
- * Servidores SMTP simulados, sin TLS ni autenticación. `ScriptedSmtp` es el port de support/SmtpStub.java: acepta,
- * rechaza o corta según un guion por destinatario y guarda los mensajes que acepta. `startCannedSmtp` responde lo
- * que diga el guion a cada orden: es el de tools/golden-generator (DeliveryCases.CannedSmtp).
+ * Servidores SMTP simulados, sin TLS ni autenticación. `ScriptedSmtp` acepta, rechaza o corta según un guion
+ * por destinatario y guarda los mensajes que acepta. `startCannedSmtp` responde lo que diga el guion a cada orden
+ * (los casos `mailer` de test/golden/delivery.json).
  */
 
 interface Reply {

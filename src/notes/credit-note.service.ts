@@ -52,7 +52,7 @@ export interface IssueCreditNoteCommand {
 
 const unprocessable = (errorCode: ErrorCode, detail: string) => new ApiException(422, errorCode, detail);
 
-/** `BigDecimal.toPlainString()` de Java. */
+/** El decimal en notación plana, sin exponente. */
 const plain = (value: BigDecimal) => value.toFixed(value.scale);
 
 /**
@@ -106,7 +106,7 @@ function creditLine(
 }
 
 /**
- * Lo propio de la nota de crédito en la emisión (notes/CreditNoteService.java). Sobre una factura de la
+ * Lo propio de la nota de crédito en la emisión. Sobre una factura de la
  * plataforma: la bloquea, copia sus líneas (que solo bajan) y su comprador, y cuida que las notas
  * vigentes no superen su total. Sobre una factura escrita a mano: líneas del catálogo y el cliente
  * indicado, como en la factura. El cálculo es el de la factura. Lo común lo hace DocumentIssuer, en la

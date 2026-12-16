@@ -1,15 +1,15 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
-import { isoInstant } from '../common/java-time.js';
+import { isoInstant } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
 
 /*
- * Entregas de los comprobantes, como delivery/DeliveryRepository.java. Cada cambio de estado es una sola sentencia:
+ * Entregas de los comprobantes. Cada cambio de estado es una sola sentencia:
  * reservar una entrega para enviarla es atómico, así que dos procesos nunca envían la misma a la vez.
  */
 
 type Db = Kysely<DB> | Transaction<DB>;
 
-/** Las fechas van como el ISO_INSTANT de Jackson. */
+/** Las fechas van como instante ISO 8601 en UTC. */
 export interface DeliveryRow {
   id: string;
   channel: string;

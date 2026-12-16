@@ -12,8 +12,8 @@ const SECRET_LINK = 'http://localhost:3000/verify#token=SECRETO-123';
 function mailConfig(port: number, from: string | null = 'facturas@example.ec') {
   return loadConfig({
     ...testEnv,
-    SPRING_MAIL_HOST: '127.0.0.1',
-    SPRING_MAIL_PORT: String(port),
+    MAIL_HOST: '127.0.0.1',
+    MAIL_PORT: String(port),
     SMTP_STARTTLS: 'false',
     ...(from ? { DELIVERY_EMAIL_FROM: from } : {}),
   }).mail;

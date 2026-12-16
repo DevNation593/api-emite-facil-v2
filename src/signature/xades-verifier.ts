@@ -16,9 +16,9 @@ import {
 
 /*
  * Comprueba que un comprobante firmado cumple el perfil de la ficha técnica y que su firma es
- * criptográficamente válida con el certificado que lleva dentro, como signature/XadesVerifier.java. Se usa
+ * criptográficamente válida con el certificado que lleva dentro. Se usa
  * antes de dar un XML por firmado. No valida la cadena de confianza ni la revocación del certificado: eso lo
- * hace el SRI. Mismos mensajes y mismo orden de comprobaciones que Java.
+ * hace el SRI. Los mensajes y el orden de las comprobaciones son fijos.
  */
 
 export interface SignatureVerification {
@@ -27,17 +27,17 @@ export interface SignatureVerification {
 }
 
 /**
- * Un fallo que en Java es una excepción de la API de firma; `javaName` es el nombre simple de su clase, que
+ * Un fallo al evaluar la firma; `errorName` es el nombre del tipo de fallo, que
  * acaba en el mensaje "La firma no se pudo evaluar: <clase>".
  */
 class EvaluationError extends Error {
   constructor(
-    readonly javaName: 'CertificateException' | 'MarshalException' | 'XMLSignatureException',
+    readonly errorName: 'CertificateException' | 'MarshalException' | 'XMLSignatureException',
     message: string,
     options?: ErrorOptions,
   ) {
     super(message, options);
-    this.name = javaName;
+    this.name = errorName;
   }
 }
 
@@ -61,7 +61,7 @@ function elementChildren(parent: Element): Element[] {
 const isDs = (element: Element | undefined, localName: string) =>
   element !== undefined && element.namespaceURI === DS && element.localName === localName;
 
-/** El atributo Algorithm de un elemento de XMLDSig; sin él, Java no puede leer la firma. */
+/** El atributo Algorithm de un elemento de XMLDSig; sin él, la firma no se puede leer. */
 function algorithm(element: Element): string {
   const value = element.getAttribute('Algorithm');
   if (!value) throw marshal(`${element.localName} sin Algorithm`);
@@ -88,7 +88,7 @@ interface ParsedSignature {
   signatureValue: Buffer;
 }
 
-/** Lo que lee `unmarshalXMLSignature` de Java: la estructura fija de XMLDSig, o MarshalException. */
+/** La estructura fija de XMLDSig, o un fallo MarshalException. */
 function unmarshal(signature: Element): ParsedSignature {
   const [signedInfoElement, signatureValueElement] = elementChildren(signature);
   if (!isDs(signedInfoElement, 'SignedInfo')) throw marshal('Falta SignedInfo');
@@ -196,7 +196,7 @@ function checkSigningCertificate(
   }
 }
 
-/** SHA1withRSA como el JDK: una firma que no mide lo que el módulo es un error, no un "no coincide". */
+/** RSA-SHA1: una firma que no mide lo que el módulo es un error, no un "no coincide". */
 function signatureValueMatches(signedInfo: Element, value: Buffer, publicKey: KeyObject): boolean {
   if (publicKey.asymmetricKeyType !== 'rsa') {
     throw new EvaluationError('XMLSignatureException', 'La clave del certificado no es RSA');
@@ -283,7 +283,7 @@ export class XadesVerifier {
     try {
       check(document, errors);
     } catch (error) {
-      const name = error instanceof EvaluationError ? error.javaName : 'RuntimeException';
+      const name = error instanceof EvaluationError ? error.errorName : 'RuntimeException';
       errors.push(`La firma no se pudo evaluar: ${name}`);
     }
     return { valid: errors.length === 0, errors };

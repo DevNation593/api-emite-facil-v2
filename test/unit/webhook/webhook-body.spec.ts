@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { documentEventBody, testEventBody, utcSeconds } from '../../../src/webhook/webhook-body.js';
 
-// Los cuerpos de los avisos, byte a byte, contra los que escribió el JsonMapper de Java (familia `bodies` de
+// Los cuerpos de los avisos, byte a byte, contra los de referencia (familia `bodies` de
 // test/golden/webhooks.json).
 interface BodyCase {
   name: string;

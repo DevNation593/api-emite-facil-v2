@@ -4,8 +4,8 @@ import { REDELIVERY_LEASE_MS } from '../config/app-config.js';
 import type { DB } from '../database/schema.js';
 
 /*
- * Devuelve a la cola de avisos los comprobantes con un aviso cuyo siguiente intento ya venció, como
- * webhook/DueWebhookScheduler.java: los recién anotados, los reintentos y los envíos que se quedaron sin resultado.
+ * Devuelve a la cola de avisos los comprobantes con un aviso cuyo siguiente intento ya venció:
+ * los recién anotados, los reintentos y los envíos que se quedaron sin resultado.
  */
 
 export const WEBHOOK_DUE = 'WEBHOOK_DUE';
@@ -36,7 +36,7 @@ export class DueWebhookScheduler {
            ORDER BY next_attempt_at LIMIT ${BATCH} FOR UPDATE SKIP LOCKED)
           RETURNING tenant_id, document_id, subscription_id`.execute(trx)
       ).rows;
-      // Por agregado y tipo, en el orden en que salieron (el LinkedHashSet de Java).
+      // Por agregado y tipo, en el orden en que salieron.
       const events = new Map<string, { tenantId: string; aggregateId: string; eventType: string }>();
       for (const row of due) {
         const event =

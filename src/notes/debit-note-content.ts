@@ -1,6 +1,5 @@
 /**
- * Contenido congelado de una nota de débito y su XML en la versión 1.0.0 (notes/DebitNoteContent.java y
- * notes/DebitNoteXmlBuilder.java): los motivos con su valor e IVA, los impuestos agrupados por tarifa y el
+ * Contenido congelado de una nota de débito y su XML en la versión 1.0.0: los motivos con su valor e IVA, los impuestos agrupados por tarifa y el
  * pago. Lo demás (emisor, receptor, totales, factura modificada) va en el sobre.
  */
 import type { BigDecimal } from '../common/big-decimal.js';

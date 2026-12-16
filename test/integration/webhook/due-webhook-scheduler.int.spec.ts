@@ -3,7 +3,7 @@ import { bearer, type BillingScenario } from '../../support/scenario.js';
 import { reply } from '../../support/webhook-receiver-stub.js';
 import { WebhookHarness } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/DueWebhookSchedulerIT.java y de la parte de cola de WebhookTestIT.java: los avisos con un
+// Los avisos con un
 // intento vencido vuelven a su cola a través del outbox.
 let h: WebhookHarness;
 let s: BillingScenario;

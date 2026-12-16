@@ -2,7 +2,7 @@ import { BigDecimal } from '../../../src/common/big-decimal.js';
 import { calculateInvoice, InvalidLineError } from '../../../src/billing/invoice-calculator.js';
 import { calculateDebitNote, type DebitInput } from '../../../src/notes/debit-note-calculator.js';
 
-// Traducción de DebitNoteCalculatorTest: el IVA se calcula por tarifa, igual que en la factura.
+// El IVA se calcula por tarifa, igual que en la factura.
 const d = (text: string) => BigDecimal.of(text);
 const input = (reason: string, value: string, rateCode: string, rate: string): DebitInput => ({
   reason,

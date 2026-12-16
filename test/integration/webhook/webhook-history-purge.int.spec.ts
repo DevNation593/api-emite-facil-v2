@@ -3,7 +3,7 @@ import { WebhookHistoryPurge } from '../../../src/webhook/webhook-history-purge.
 import type { BillingScenario } from '../../support/scenario.js';
 import { WebhookHarness, type Subscribed } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhookHistoryPurgeIT.java: lo terminado y antiguo se borra; lo pendiente, nunca.
+// Lo terminado y antiguo se borra; lo pendiente, nunca.
 let h: WebhookHarness;
 let s: BillingScenario;
 

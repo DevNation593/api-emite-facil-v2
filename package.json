@@ -1,7 +1,7 @@
 {
   "name": "api-emite-facil",
   "version": "0.0.1",
-  "description": "API de facturación electrónica para Ecuador (SRI), port 1:1 de la API Java",
+  "description": "API de facturación electrónica para Ecuador (SRI)",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

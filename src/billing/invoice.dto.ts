@@ -9,15 +9,14 @@ import {
   Pattern,
   Size,
   Valid,
-} from '../common/bean-validation.js';
+} from '../common/constraints.js';
 import { BigDecimal } from '../common/big-decimal.js';
 import { AMOUNT, QUANTITY_OR_PRICE } from '../common/decimals.js';
 import { type IssueInvoiceCommand, paymentCommand } from './invoice.service.js';
 
 /*
- * Cuerpo de POST /invoices: los records IssueInvoiceRequest, LineRequest y PaymentRequest de
- * billing/InvoiceController.java, con las mismas coerciones de Jackson y restricciones de Bean
- * Validation. Importes y cantidades llegan como texto (un número JSON, con el texto con que se
+ * Cuerpo de POST /invoices: la petición, sus líneas y sus pagos, con las coerciones y restricciones
+ * de constraints.ts. Importes y cantidades llegan como texto (un número JSON, con el texto con que se
  * escribió) y se validan antes de convertirse.
  */
 
@@ -102,13 +101,13 @@ export class IssueInvoiceDto {
   @Valid()
   payments!: PaymentDto[];
 
-  /** Se lee y entra en la huella; la reemisión aún no se atiende (llega con la Task 9). */
+  /** Comprobante rechazado al que reemplaza esta emisión (reemisión); entra en la huella. */
   @JsonUuid()
   replacesDocumentId?: string | null;
 }
 
 /**
- * Lo que serializa Jackson en InvoiceController.requestHash: las propiedades de los records en su orden,
+ * La vista de la petición de la que sale su huella (request-hash.ts): las propiedades en su orden,
  * con los null y con el texto recibido de cada importe.
  */
 export function invoiceRequestView(dto: IssueInvoiceDto): object {
@@ -140,7 +139,7 @@ const parse = (value: string, integerDigits: number, fractionDigits: number) =>
 const parseOrNull = (value: string | null | undefined, integerDigits: number, fractionDigits: number) =>
   value === null || value === undefined ? null : parse(value, integerDigits, fractionDigits);
 
-/** PaymentRequest.toCommand de Java. */
+/** La forma de pago de la petición como orden de emisión. */
 export function paymentRequestCommand(payment: PaymentDto) {
   return paymentCommand(
     payment.methodCode,
@@ -150,7 +149,7 @@ export function paymentRequestCommand(payment: PaymentDto) {
   );
 }
 
-/** IssueInvoiceRequest.toCommand de Java. */
+/** La petición de factura como orden de emisión. */
 export function invoiceCommand(dto: IssueInvoiceDto): IssueInvoiceCommand {
   return {
     taxpayerId: dto.taxpayerId,

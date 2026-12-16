@@ -1,7 +1,7 @@
-import { decodeJavaBase64 } from '../../../src/common/java-base64.js';
-import { isoInstant, offsetDateTimeJson, offsetDateTimeToString } from '../../../src/common/java-time.js';
+import { decodeStrictBase64 } from '../../../src/common/strict-base64.js';
+import { isoInstant, offsetDateTimeJson, offsetDateTimeToString } from '../../../src/common/date-time.js';
 
-describe('decodeJavaBase64, como Base64.getDecoder()', () => {
+describe('decodeStrictBase64, como Base64.getDecoder()', () => {
   it.each([
     ['QUJD', 'ABC'],
     ['QUI', 'AB'],
@@ -10,18 +10,18 @@ describe('decodeJavaBase64, como Base64.getDecoder()', () => {
     ['QUI=', 'AB'],
     ['', ''],
   ])('%j da %j', (text, expected) => {
-    expect(decodeJavaBase64(text)?.toString('latin1')).toBe(expected);
+    expect(decodeStrictBase64(text)?.toString('latin1')).toBe(expected);
   });
 
   it.each(['QUJD\nREVG', 'QUJD\r\n', ' QUJD', 'Pz8-Pz8_', 'Q', 'QUJDR', 'QQ===', 'QQ=', 'Q===', 'QQ==QUJD', 'QU*D'])(
     'rechaza %j',
     (text) => {
-      expect(decodeJavaBase64(text)).toBeNull();
+      expect(decodeStrictBase64(text)).toBeNull();
     },
   );
 });
 
-describe('fechas de Java', () => {
+describe('fechas', () => {
   it('en JSON, OffsetDateTime lleva siempre los segundos y la fracción solo si la hay', () => {
     expect(offsetDateTimeJson(new Date('2027-11-01T01:16:00.000Z'))).toBe('2027-11-01T01:16:00Z');
     expect(offsetDateTimeJson(new Date('2027-11-01T01:16:02.500Z'))).toBe('2027-11-01T01:16:02.5Z');
@@ -34,7 +34,7 @@ describe('fechas de Java', () => {
   });
 });
 
-describe('isoInstant, el ISO_INSTANT de Jackson', () => {
+describe('isoInstant', () => {
   it('escribe la fracción con 0, 3 o 6 dígitos según haga falta', () => {
     expect(isoInstant('2026-11-02T15:15:30.123456')).toBe('2026-11-02T15:15:30.123456Z');
     expect(isoInstant('2026-11-02T15:15:30.120000')).toBe('2026-11-02T15:15:30.120Z');

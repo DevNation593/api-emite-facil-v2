@@ -3,7 +3,6 @@ import { buildDeliveryEmail } from '../../../src/delivery/delivery-email.js';
 import { DOCUMENT_TYPES } from '../../../src/xml/document-type.js';
 import { ACCESS_KEY, d } from '../xml/invoice-fixtures.js';
 
-// Traducción de delivery/DeliveryEmailFactoryTest.java.
 const PDF = Buffer.from('%PDF-1.5 ride', 'utf8');
 const XML = Buffer.from('<autorizacion/>', 'utf8');
 

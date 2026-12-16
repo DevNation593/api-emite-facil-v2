@@ -1,7 +1,7 @@
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
-import { isoInstant } from '../common/java-time.js';
+import { strip } from '../common/text.js';
+import { isoInstant } from '../common/date-time.js';
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB, Taxpayers } from '../database/schema.js';
 import { isUniqueViolation } from '../database/unique-violation.js';
@@ -15,7 +15,7 @@ const PRODUCTION_ENABLED_UTC = sql<
   string | null
 >`to_char(production_enabled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`.as('production_enabled_utc');
 
-/** Las propiedades de TaxpayerResponse de Java, en su orden. */
+/** Las propiedades de la vista de un emisor, en su orden. */
 export interface TaxpayerView {
   id: string;
   ruc: string;
@@ -47,7 +47,7 @@ export interface CreateTaxpayerInput {
 
 type Db = Kysely<DB> | Transaction<DB>;
 
-/** En blanco es null; si no, el texto recortado (`blankToNull` de Java). */
+/** En blanco es null; si no, el texto recortado. */
 export function blankToNull(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
   const stripped = strip(value);

@@ -2,7 +2,7 @@ import { DueWebhookScheduler } from '../../../src/webhook/due-webhook-scheduler.
 import { bearer, invoiceJson, issueInvoice, newOwner } from '../../support/scenario.js';
 import { WebhookHarness } from '../../support/webhook-scenario.js';
 
-// Traducción de webhook/WebhooksDisabledIT.java: como viene de fábrica, la función apagada.
+// Como viene de fábrica, la función apagada.
 const BODY = { url: 'https://93.184.216.34/x', eventTypes: ['document.authorized'], enabled: true };
 let h: WebhookHarness;
 

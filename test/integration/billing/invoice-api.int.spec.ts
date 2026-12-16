@@ -18,10 +18,8 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de InvoiceApiIT. Lo que Java comprueba con GET /documents/{id} (Task 8) se lee aquí por
- * SQL de las columnas del comprobante, con su escala; listsDocumentsOfTheTenant,
- * listFiltersByDocumentType, unknownDocumentTypeIs400 y remissionGuideHasNullTotal llegan con la
- * consulta de comprobantes.
+ * Emisión de facturas por la API. Lo emitido se lee por SQL de las columnas del comprobante, con su
+ * escala; la consulta de comprobantes la cubre document-api.int.spec.ts.
  */
 let stack: StackHandle;
 let testApp: TestApp;
@@ -200,7 +198,7 @@ it('exige la cabecera Idempotency-Key', async () => {
     const res = await http()
       .post('/api/v1/invoices')
       .set('Authorization', `Bearer ${s.owner}`)
-      // supertest no admite texto no ASCII en una cabecera: se manda en latin1, como lo leería Tomcat.
+      // supertest no admite texto no ASCII en una cabecera: se manda en latin1, como la lee Node.
       .set('Idempotency-Key', Buffer.from(invalid, 'utf8').toString('latin1'))
       .send(invoiceJson(s, '1', '11.50'))
       .expect(400);
@@ -277,7 +275,7 @@ it('admite una fecha pasada en un punto sin uso', async () => {
   expect((await document(id)).issue_date).toBe(yesterday);
 });
 
-it('una fecha anterior al año 1 no tiene forma de pago vigente, como en Java', async () => {
+it('una fecha anterior al año 1 no tiene forma de pago vigente', async () => {
   // -800000 días de época es un LocalDate del año -220: PostgreSQL no lo lee como texto ISO.
   const body = JSON.stringify(invoiceJson(s, '1', '11.50')).replace('"lines"', '"issueDate":-800000,"lines"');
   const res = await send(s.owner, body).expect(422);

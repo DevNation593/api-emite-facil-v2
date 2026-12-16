@@ -6,15 +6,14 @@ import { ApiException } from './api-exception.js';
 const JSON_TYPE = 'application/json';
 const SUFFIX_JSON = /^application\/[^*/\s]+\+json$/;
 
-/** Lo que negotiateJson devuelve para un Accept que Spring no sabe leer: responde 406 sin cuerpo. */
+/** Lo que negotiateJson devuelve para un Accept que no se sabe leer: responde 406 sin cuerpo. */
 export const UNPARSEABLE_ACCEPT = Symbol('UNPARSEABLE_ACCEPT');
 
-/** El 406 sin cuerpo ni Content-Type de Spring ante un Accept ilegible: ni el error puede negociarse. */
+/** El 406 sin cuerpo ni Content-Type ante un Accept ilegible: ni el error puede negociarse. */
 export class UnparseableAcceptException extends Error {}
 
 /**
- * El Content-Type de una respuesta JSON según Accept, como el conversor de Jackson en Spring MVC,
- * que escribe application/json y application/*+json: el primer tipo aceptado (por calidad) que sea
+ * El Content-Type de una respuesta JSON según Accept. Se escribe application/json y application/*+json: el primer tipo aceptado (por calidad) que sea
  * compatible. Si es más concreto que el producible (sin comodines), se responde con él y sus parámetros, sin la
  * calidad, como `getMostSpecificMediaType`. null si ninguno es compatible (406); UNPARSEABLE_ACCEPT si una
  * calidad no es un número entre 0 y 1.
@@ -43,9 +42,9 @@ export function negotiateJson(accept: string | undefined): string | null | typeo
 }
 
 /**
- * Las respuestas JSON llevan el tipo negociado y sin `; charset=utf-8`, como Spring (Express lo
- * añade a todo texto). Un Accept que no admite JSON da 406, después de ejecutar el handler, igual
- * que en Spring. Las respuestas sin cuerpo y las que escribe el handler con @Res() no pasan por aquí.
+ * Las respuestas JSON llevan el tipo negociado y sin `; charset=utf-8` (Express lo
+ * añade a todo texto). Un Accept que no admite JSON da 406, después de ejecutar el handler.
+ * Las respuestas sin cuerpo y las que escribe el handler con @Res() no pasan por aquí.
  */
 @Injectable()
 export class JsonResponseInterceptor implements NestInterceptor {

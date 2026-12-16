@@ -19,7 +19,7 @@ import {
 } from '../../support/test-app.js';
 import { testConfig } from '../../support/test-env.js';
 
-/** Traducción de SecurityIT y de lo que AuthApiIT ejerce con sesión. */
+/** Seguridad de la API y lo que la cuenta hace con sesión. */
 let stack: StackHandle;
 let testApp: TestApp;
 let tokens: AccessTokens;
@@ -133,7 +133,7 @@ describe('sin credenciales', () => {
     expect(JSON.parse(res.body)).toMatchObject({ errorCode: 'UNAUTHENTICATED' });
   });
 
-  it('POST a /actuator/health da 405, como Spring', async () => {
+  it('POST a /actuator/health da 405', async () => {
     const res = await http().post('/actuator/health').expect(405);
     expect(res.body).toMatchObject({ errorCode: 'METHOD_NOT_ALLOWED' });
   });
@@ -315,7 +315,7 @@ describe('Authorization: Bearer', () => {
   });
 });
 
-describe('cuenta con sesión (AuthApiIT)', () => {
+describe('cuenta con sesión', () => {
   it('se crea, se confirma y se usa', async () => {
     const email = newEmail();
     await http().post('/api/v1/auth/register').send({ email, password: PASSWORD }).expect(202);
@@ -497,7 +497,7 @@ describe('regresiones de rutas: ninguna variante se salta la autenticación', ()
 });
 
 describe('cuerpos con credenciales', () => {
-  it('un handler sin @Body no da 415 aunque llegue texto, como Spring', async () => {
+  it('un handler sin @Body no da 415 aunque llegue texto', async () => {
     const { accessToken } = await registerAndLogin(http());
     await http()
       .post('/api/v1/auth/email-verification/resend')
@@ -540,7 +540,7 @@ describe('cuerpos con credenciales', () => {
     expect(res.body).toMatchObject({ errorCode: 'API_KEY_NOT_ALLOWED' });
   });
 
-  it('con X-Api-Key repetida vale la primera, como getHeader de Java', async () => {
+  it('con X-Api-Key repetida vale la primera', async () => {
     const owner = await registerAndLogin(http());
     const tenant = await http()
       .post('/api/v1/tenants')

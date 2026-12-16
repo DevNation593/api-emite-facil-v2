@@ -1,10 +1,4 @@
 {
-  "source": {
-    "javaCommit": "ca53bcae19a468c1164465425a59db6c5e68b809",
-    "javaDirty": false,
-    "javaVersion": "java version \"25.0.5.0.2\" 2026-10-21 LTS",
-    "generatedAt": "2026-12-16T03:50:37.187Z"
-  },
   "results": [
     {
       "name": "lista inicial",

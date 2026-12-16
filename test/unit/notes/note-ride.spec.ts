@@ -2,7 +2,7 @@ import { buildCreditNoteRide, buildDebitNoteRide } from '../../../src/notes/note
 import { pdfText } from '../../support/pdf-inspect.js';
 import { accessKeyOf, creditContent, creditEnvelope, debitContent, debitEnvelope } from './note-fixtures.js';
 
-// Traducción de notes/NoteRideTest.java. El aspecto lo compara test/golden/ride.spec.ts.
+// RIDE de las notas. El aspecto lo compara test/golden/ride.spec.ts.
 const AUTHORIZED_AT = '2026-10-19T20:15:30.000000';
 
 function expectAll(text: string, parts: string[]): void {

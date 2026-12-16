@@ -22,8 +22,7 @@ export function describeError(error: unknown): string {
 }
 
 /**
- * Tareas periódicas del worker con la semántica de `@Scheduled(initialDelay, fixedDelay)` de
- * Spring: la espera se cuenta desde que termina la pasada anterior, así que dos pasadas de la
+ * Tareas periódicas del worker con una espera inicial y un intervalo fijo: la espera se cuenta desde que termina la pasada anterior, así que dos pasadas de la
  * misma tarea nunca se solapan. Arranca con la aplicación y, al cerrarla, espera a la pasada en
  * curso antes de que se cierren la base y las demás conexiones (BeforeApplicationShutdown).
  */

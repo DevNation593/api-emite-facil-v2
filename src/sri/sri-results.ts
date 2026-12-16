@@ -1,5 +1,5 @@
 /*
- * Resultados de las llamadas al SRI, como sri/ReceptionResult.java y sri/AuthorizationResult.java.
+ * Resultados de las llamadas al SRI.
  * FAILED significa que no se obtuvo una respuesta válida: no dice si el SRI recibió o no el comprobante.
  */
 
@@ -33,7 +33,7 @@ export interface AuthorizationResult {
   sriStatus: string | null;
   consultedAccessKey: string | null;
   authorizationNumber: string | null;
-  /** `OffsetDateTime.toString()` de Java: instante ISO con el desplazamiento con que llegó. */
+  /** Instante ISO con el desplazamiento con que llegó (sin segundos si son cero). */
   authorizedAt: string | null;
   environmentLabel: string | null;
   messages: SriMessage[];

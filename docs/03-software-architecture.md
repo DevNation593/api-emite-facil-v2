@@ -1,25 +1,25 @@
 # 03 — Arquitectura de software
 
 ## Decisión arquitectónica
-**Monolito modular Spring Boot** + workers Spring Boot, **no** microservicios prematuros. API REST modular, PostgreSQL como fuente de verdad, RabbitMQ para comandos asíncronos, Redis como caché/limitador, S3/MinIO para binarios, Next.js como UI.
+**Monolito modular NestJS** (API y worker en el mismo proceso o por separado), **no** microservicios prematuros. API REST modular, PostgreSQL como fuente de verdad (también de los artefactos, mientras no se decida el almacenamiento de objetos: ver doc 13), RabbitMQ para comandos asíncronos, Redis como caché/limitador, Next.js como UI.
 
 ```mermaid
 flowchart LR
-  UI[Next.js] --> API[Spring Boot REST API]
+  UI[Next.js] --> API[API REST NestJS]
   EXT[Integraciones ERP/CRM] --> API
   API --> PG[(PostgreSQL)]
   API --> RED[(Redis)]
   API --> OUT[Outbox transaccional]
   OUT --> MQ[(RabbitMQ)]
-  MQ --> WRK[Spring Boot Workers]
+  MQ --> WRK[Worker NestJS]
   WRK --> PG
-  WRK --> OBJ[(S3 / MinIO)]
+  WRK --> ART[(Artefactos en PostgreSQL)]
   WRK --> SIGN[XML/XSD/XAdES]
   WRK --> SRI[SOAP SRI]
   WRK --> MAIL[Email]
 ```
 
-## Módulos Java (`com.example.einvoice`)
+## Módulos (`src/<módulo>`)
 - `identity`: usuarios, roles, sesiones, clientes API.
 - `tenancy`: organización, límites, aislamiento, planes.
 - `taxpayer`: perfil tributario, establecimientos, puntos, ambientes.
@@ -43,25 +43,23 @@ flowchart LR
 6. `Redis` no almacena el estado fiscal autoritativo; el sistema se recupera de PostgreSQL.
 7. XML firmado/recibido/autorizado inmutables por versión; artefactos en objeto con hash en BD.
 
-## Dependencias sugeridas
-Java 25 LTS, Spring Boot 4.x (el proyecto se generó con 4.1.1; Spring Initializr ya no ofrece la línea 3.x), Spring Web MVC, Validation, Security, Spring Data JPA, Flyway, Actuator, Micrometer, Spring AMQP, PostgreSQL JDBC, Redis, AWS SDK v2 S3. Para SOAP usar Spring Web Services o cliente Jakarta XML Web Services según contrato WSDL. Para firma elegir una biblioteca XAdES probada con comprobantes reales y políticas del SRI; `javax.xml.crypto` solo no constituye XAdES-BES. No fijar versiones sin comprobar compatibilidad y soporte vigentes.
+## Dependencias
+Node 24, TypeScript 6 y NestJS 12 sobre Express 5 (ESM). Datos: Kysely y `pg`, con migraciones Flyway. Mensajería y caché: `amqplib` (RabbitMQ) e `ioredis`. Importes con `decimal.js`. XML: `@xmldom/xmldom`, `saxes` y `xml-crypto`; XSD con `xmllint-wasm`. Certificados con `node-forge`; RIDE con `pdfkit` y `bwip-js`; correo con `nodemailer`. Autenticación con `argon2` y `jose`; registros con `pino` y métricas con `prom-client`. El SOAP del SRI se habla sobre `node:http`/`node:https` sin generar clases desde el WSDL. La firma XAdES-BES se construye en `src/signature` sobre la C14N de `xml-crypto`: una firma XMLDSig genérica no constituye por sí sola XAdES-BES. No fijar versiones sin comprobar compatibilidad y soporte vigentes.
 
 ## Estructura de los repositorios
-Dos repositorios en la organización DevNation593: **api-emite-facil** (API, worker, contrato, infraestructura, documentación y pruebas con navegador) y **client-factura-facil** (aplicación web, con una copia del contrato).
+Dos repositorios en la organización DevNation593: **api-emite-facil-v2** (API, worker, contrato, infraestructura y documentación) y **client-factura-facil** (aplicación web, con una copia del contrato).
 ```text
-api-emite-facil/
-/src/main/java/com/example/einvoice/{identity,tenancy,taxpayer,certificate,catalog,billing,sequence,xml,signature,sri,orchestration,delivery,compliance,webhook}
-/src/main/resources/db/migration
-/src/main/resources/xsd/{invoice,credit-note,...}/{version}
-/src/test/{java,resources}
+api-emite-facil-v2/
+/src/{tenancy,identity,apikey,taxpayer,catalog,sequence,billing,notes,xml,signature,certificate,sri,orchestration,storage,delivery,webhook,compliance,observability,common}
+/db/migration
+/resources/xsd/{invoice,credit-note,...}/{version}
+/test/{unit,integration,golden,support}
 /contracts
   openapi.yaml
-/e2e
 /docs
 /infra
-  docker-compose.yml /nginx /prometheus
+  docker-compose.yml /postgres /observability /backup
 /scripts
-/docs
 ```
 
 ## Operación
@@ -70,7 +68,7 @@ Workers escalables, límites de concurrencia por SRI, DLQ, alertas, backup cifra
 
 ## Integración de XSD de factura
 
-Los XSD de cada comprobante están en `src/main/resources/xsd/{tipo}/{versión}/` y la única copia de `xmldsig-core-schema.xsd`, que todos importan, en `src/main/resources/xsd/common/`, con su SHA-256 en el [registro de activos](xsd-source-registry.csv). El módulo `xml` los compila sin acceso externo mediante el resolver local definido en el [doc 14](14-xsd-integration.md), que también lista las reglas que el XSD no cubre y deben validarse en código. Ningún XSD nuevo se considera incorporado hasta existir físicamente en el repositorio y tener su hash registrado.
+Los XSD de cada comprobante están en `resources/xsd/{tipo}/{versión}/` y la única copia de `xmldsig-core-schema.xsd`, que todos importan, en `resources/xsd/common/`, con su SHA-256 en el [registro de activos](xsd-source-registry.csv). El módulo `xml` los valida sin acceso externo con la lista cerrada de recursos definido en el [doc 14](14-xsd-integration.md), que también lista las reglas que el XSD no cubre y deben validarse en código. Ningún XSD nuevo se considera incorporado hasta existir físicamente en el repositorio y tener su hash registrado.
 
 ## Aplicación web
 La aplicación Next.js sigue el patrón *backend for frontend*: su servidor recibe el correo y la contraseña, pide los tokens a la API (`/api/v1/auth`) y guarda la sesión cifrada en cookies `httpOnly`; el navegador solo habla con el propio sitio, y un único proxy (`/api/backend/*`) añade el token y la empresa activa antes de llamar a la API. Por eso la API no necesita CORS y el token nunca queda al alcance del código de la página. Los tipos del cliente se generan de `contracts/openapi.yaml`. Detalle en [frontend/README.md](https://github.com/DevNation593/client-factura-facil/blob/dev/README.md).

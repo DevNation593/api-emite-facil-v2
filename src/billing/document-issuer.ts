@@ -1,7 +1,7 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import type { ErrorCode } from '../common/error-codes.js';
-import { localDateIsAfter } from '../common/java-time.js';
+import { localDateIsAfter } from '../common/date-time.js';
 import { setDocumentId } from '../common/request-context.js';
 import type { CustomerView } from '../catalog/customer.service.js';
 import type { AuditLog } from '../compliance/audit-log.js';
@@ -97,8 +97,8 @@ function xmlInvalid(problem: string | null): ApiException {
 }
 
 /**
- * Emisión de un comprobante de cualquier tipo hasta el estado RESERVED: lo que no depende del tipo
- * (billing/DocumentIssuer.java). Todo ocurre en una transacción: si algo falla, incluido el XML, no
+ * Emisión de un comprobante de cualquier tipo hasta el estado RESERVED: lo que no depende del tipo.
+ * Todo ocurre en una transacción: si algo falla, incluido el XML, no
  * queda documento, ni secuencial consumido, ni evento por publicar, y la clave de idempotencia queda
  * libre. Las validaciones de la petición van antes de reservar el secuencial; el XML solo puede armarse
  * con el secuencial real, así que se genera y valida después de reservarlo, con la fila del contador

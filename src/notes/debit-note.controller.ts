@@ -20,7 +20,7 @@ export class DebitNoteController {
 
   /**
    * Acepta la nota para procesamiento: RESERVED no es todavía un comprobante autorizado. La cabecera se
-   * comprueba después de validar el cuerpo, como en Java (e3.json).
+   * comprueba después de validar el cuerpo (e3.json).
    */
   @Post()
   @HttpCode(202)

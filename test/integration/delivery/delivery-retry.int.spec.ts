@@ -13,7 +13,7 @@ import { ArtifactStore } from '../../../src/storage/artifact-store.js';
 import { type AuthorizedInvoice, DeliveryHarness } from '../../support/delivery-scenario.js';
 import { SmtpReply } from '../../support/scripted-smtp.js';
 
-// Traducción de delivery/DeliveryRetryIT.java: reintentos con espera creciente, rechazo definitivo y envíos que se
+// Reintentos con espera creciente, rechazo definitivo y envíos que se
 // quedaron a medias.
 let h: DeliveryHarness;
 let invoice: AuthorizedInvoice;

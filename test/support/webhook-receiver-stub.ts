@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 
 /*
- * Receptor de avisos simulado, como support/WebhookReceiverStub.java: un servidor HTTP local. Cada prueba usa una
+ * Receptor de avisos simulado: un servidor HTTP local. Cada prueba usa una
  * ruta propia (`/hook/<nombre>`); sin guion, responde 200 a todo.
  */
 

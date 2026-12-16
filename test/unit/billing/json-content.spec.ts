@@ -4,7 +4,7 @@ import { CREDIT_NOTE_CODEC } from '../../../src/notes/credit-note-content.js';
 import { DEBIT_NOTE_CODEC } from '../../../src/notes/debit-note-content.js';
 import { creditContent, d, debitContent } from '../notes/note-fixtures.js';
 
-// contentSurvivesTheJsonRoundTrip de NoteKindsTest y las reglas del mapper de JsonContentKind.
+// El contenido sobrevive la ida y vuelta por JSON, y las reglas del códec de JsonContentKind.
 const PRODUCT = '0b9e6c1a-3d47-4f2e-8a15-7c3d9e0f2b64';
 
 describe('ida y vuelta de las notas', () => {
@@ -64,7 +64,7 @@ describe('escritura', () => {
     );
   });
 
-  it('escapa como Jackson: controles con hex en mayúsculas y sin tocar el resto', () => {
+  it('escapa: controles con hex en mayúsculas y sin tocar el resto', () => {
     const content = {
       ...creditContent('Tab\t \n \r \b \f " \\ \u0001 \u001f \u007f é 😀 /  '),
       taxes: [],

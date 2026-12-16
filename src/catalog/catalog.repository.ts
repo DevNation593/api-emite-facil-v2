@@ -12,7 +12,7 @@ export interface CodeName {
   name: string;
 }
 
-/** `idNumberPattern` es una expresión regular de Java que la identificación debe cumplir completa. */
+/** `idNumberPattern` es una expresión regular que la identificación debe cumplir completa. */
 export interface IdentificationType {
   code: string;
   name: string;
@@ -37,7 +37,7 @@ export interface TaxRate {
 
 type Db = Kysely<DB> | Transaction<DB>;
 
-/** `String.matches` de Java: la expresión debe cubrir el texto entero. */
+/** La expresión debe cubrir el texto entero. */
 export function matchesWhole(pattern: string, value: string): boolean {
   return new RegExp(`^(?:${pattern})$`, 'u').test(value);
 }

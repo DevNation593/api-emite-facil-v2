@@ -1,5 +1,5 @@
 /*
- * Instantes con el texto que produce Java para un OffsetDateTime en UTC. Date solo guarda
+ * Instantes como texto ISO 8601 con desplazamiento, en UTC. Date solo guarda
  * milisegundos: las fracciones más finas de PostgreSQL ya se perdieron al leerlas.
  */
 
@@ -8,14 +8,14 @@ function base(date: Date): { minute: string; seconds: number; millis: number } {
   return { minute: iso.slice(0, 16), seconds: date.getUTCSeconds(), millis: date.getUTCMilliseconds() };
 }
 
-/** Como Jackson (ISO_OFFSET_DATE_TIME): siempre los segundos, y la fracción sin ceros finales. */
+/** ISO 8601 con desplazamiento: siempre los segundos, y la fracción sin ceros finales. */
 export function offsetDateTimeJson(date: Date): string {
   const { minute, seconds, millis } = base(date);
   const fraction = millis === 0 ? '' : `.${String(millis).padStart(3, '0').replace(/0+$/, '')}`;
   return `${minute}:${String(seconds).padStart(2, '0')}${fraction}Z`;
 }
 
-/** Como `OffsetDateTime.toString()`: sin segundos si son cero, y la fracción en grupos de tres. */
+/** ISO con desplazamiento: sin segundos si son cero, y la fracción en grupos de tres. */
 export function offsetDateTimeToString(date: Date): string {
   const { minute, seconds, millis } = base(date);
   if (seconds === 0 && millis === 0) return `${minute}Z`;
@@ -26,7 +26,7 @@ export function offsetDateTimeToString(date: Date): string {
 const UTC_TIMESTAMP = /^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,9}))?$/;
 
 /**
- * El `ISO_INSTANT` con que Jackson escribe un instante: recibe `YYYY-MM-DDTHH:MM:SS.ffffff` en UTC
+ * Un instante en ISO 8601 con `Z`: recibe `YYYY-MM-DDTHH:MM:SS.ffffff` en UTC
  * (el texto de PostgreSQL, con sus microsegundos) y devuelve los segundos siempre y la fracción con
  * 0, 3, 6 o 9 dígitos, lo justo para no perder ninguno, seguida de `Z`.
  */
@@ -74,8 +74,8 @@ export function localDateText(date: string): string {
 }
 
 /*
- * LocalDate como lo lee y escribe Java: ISO_LOCAL_DATE con ResolverStyle.STRICT y el calendario
- * ISO proléptico, en el rango de LocalDate (años -999999999 a 999999999).
+ * Fechas sin hora (`YYYY-MM-DD`) con validación estricta y el calendario ISO proléptico, en el rango
+ * de años -999999999 a 999999999.
  */
 
 const MAX_YEAR = 999_999_999;
@@ -91,7 +91,7 @@ function lengthOfMonth(year: number, month: number): number {
   return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
 }
 
-/** `LocalDate.toString()`: cuatro cifras de año como mínimo, y `+` si pasa de 9999. */
+/** Texto de una fecha: cuatro cifras de año como mínimo, y `+` si pasa de 9999. */
 function formatLocalDate(year: number, month: number, day: number): string {
   const absolute = Math.abs(year);
   const yearText =
@@ -101,14 +101,14 @@ function formatLocalDate(year: number, month: number, day: number): string {
   return `${yearText}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/** `LocalDate.of(year, month, day)` en texto, o null si Java lanzaría DateTimeException. */
+/** La fecha de ese año, mes y día en texto, o null si no existe. */
 export function localDateOf(year: number, month: number, day: number): string | null {
   if (![year, month, day].every(Number.isInteger) || Math.abs(year) > MAX_YEAR) return null;
   if (month < 1 || month > 12 || day < 1 || day > lengthOfMonth(year, month)) return null;
   return formatLocalDate(year, month, day);
 }
 
-/** `LocalDate.ofEpochDay(epochDay)` en texto (el algoritmo de Java), o null fuera de rango. */
+/** La fecha a `epochDay` días del 1970-01-01, en texto, o null fuera de rango. */
 export function localDateOfEpochDay(epochDay: bigint): string | null {
   if (epochDay < MIN_EPOCH_DAY || epochDay > MAX_EPOCH_DAY) return null;
   // Año que empieza el 1 de marzo, para que el 29 de febrero quede al final del ciclo de cuatro.
@@ -139,7 +139,7 @@ export function localDateOfEpochDay(epochDay: bigint): string | null {
 const ISO_LOCAL_DATE = /^([+-]?)([0-9]{4,10})-([0-9]{2})-([0-9]{2})$/;
 const ISO_LOCAL_TIME = /^([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.[0-9]{0,9})?)?$/;
 
-/** `LocalDate.parse(text)` (ISO_LOCAL_DATE, estricto) en texto, o null si no se puede leer. */
+/** Una fecha `YYYY-MM-DD` (estricta) en texto, o null si no se puede leer. */
 export function parseIsoLocalDate(text: string): string | null {
   const match = ISO_LOCAL_DATE.exec(text);
   if (match === null) return null;
@@ -151,7 +151,7 @@ export function parseIsoLocalDate(text: string): string | null {
   return localDateOf(sign === '-' ? -year : year, Number(month), Number(day));
 }
 
-/** `LocalDate.parse(text, ISO_LOCAL_DATE_TIME)`: la fecha de una fecha y hora, o null. */
+/** La fecha de una fecha y hora ISO sin desplazamiento, o null. */
 export function parseIsoLocalDateTimeDate(text: string): string | null {
   const t = text.indexOf('T');
   if (t < 0) return null;
@@ -162,17 +162,17 @@ export function parseIsoLocalDateTimeDate(text: string): string | null {
   return parseIsoLocalDate(text.slice(0, t));
 }
 
-/** Texto de un LocalDate de Java (`2026-11-02`, `-0001-01-01`, `+10000-01-01`). */
+/** Texto de una fecha (`2026-11-02`, `-0001-01-01`, `+10000-01-01`). */
 const LOCAL_DATE_TEXT = /^([+-]?\d+)-(\d{2})-(\d{2})$/;
 
-/** Año (con signo), mes y día del texto de un LocalDate; lanza si no lo es (un error de programación). */
+/** Año (con signo), mes y día del texto de una fecha; lanza si no lo es (un error de programación). */
 export function localDateParts(date: string): readonly [year: number, month: number, day: number] {
   const match = LOCAL_DATE_TEXT.exec(date);
   if (match === null) throw new Error(`Fecha no válida: ${date}`);
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
-/** `LocalDate.isAfter` sobre el texto de dos LocalDate, que pueden llevar signo y más de cuatro cifras de año. */
+/** Si una fecha es posterior a otra, sobre su texto, que puede llevar signo y más de cuatro cifras de año. */
 export function localDateIsAfter(date: string, other: string): boolean {
   const [y1, m1, d1] = localDateParts(date);
   const [y2, m2, d2] = localDateParts(other);
@@ -180,8 +180,8 @@ export function localDateIsAfter(date: string, other: string): boolean {
 }
 
 /**
- * Un `OffsetDateTime` en UTC leído de PostgreSQL (`YYYY-MM-DDTHH:MM:SS.ffffff`) como lo escribe Jackson
- * (ISO_OFFSET_DATE_TIME): los segundos siempre y la fracción sin ceros finales, con sus microsegundos.
+ * Un `OffsetDateTime` en UTC leído de PostgreSQL (`YYYY-MM-DDTHH:MM:SS.ffffff`) en ISO 8601
+ * con desplazamiento: los segundos siempre y la fracción sin ceros finales, con sus microsegundos.
  */
 export function offsetDateTimeJsonUtc(utc: string): string {
   const match = UTC_TIMESTAMP.exec(utc);

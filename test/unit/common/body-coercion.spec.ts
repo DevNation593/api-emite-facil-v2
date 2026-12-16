@@ -10,14 +10,14 @@ import {
   Max,
   Min,
   NotNull,
-} from '../../../src/common/bean-validation.js';
+} from '../../../src/common/constraints.js';
 import { recordNumberSource } from '../../../src/common/json-source.js';
 import { validationPipe } from '../../../src/common/validation.js';
 import { IssueCreditNoteDto } from '../../../src/notes/credit-note.dto.js';
 import { IssueDebitNoteDto } from '../../../src/notes/debit-note.dto.js';
 
 // Cada caso de cuerpo de test/golden/http/e2.json se pasa por el pipe de validación con un DTO que
-// solo tiene el campo sondeado, y el resultado se compara con lo que respondió Java.
+// solo tiene el campo del caso, y el resultado se compara con la respuesta esperada.
 interface Result {
   name: string;
   request: { body?: Record<string, unknown>; rawBody?: string };
@@ -62,7 +62,7 @@ function sent(r: Result): Record<string, unknown> {
   ) as Record<string, unknown>;
 }
 
-async function expectLikeJava(
+async function expectCoercion(
   r: Result,
   metatype: ArgumentMetadata['metatype'],
   field: string,
@@ -92,34 +92,34 @@ async function expectLikeJava(
 const named = (prefix: string) =>
   results.filter((r) => r.name.startsWith(prefix)).map((r) => [r.name, r] as const);
 
-describe('accountingRequired, Boolean de Jackson', () => {
+describe('accountingRequired, booleano', () => {
   it.each(named('taxpayer accountingRequired'))('%s', async (_n, r) => {
-    await expectLikeJava(r, FlagsDto, 'accountingRequired', (dto) => {
+    await expectCoercion(r, FlagsDto, 'accountingRequired', (dto) => {
       if (r.status === 201) expect(dto.accountingRequired ?? false).toBe(r.body.accountingRequired);
     });
   });
 });
 
-describe('rimpeRegime, enum de Jackson', () => {
+describe('rimpeRegime, enum', () => {
   it.each(named('taxpayer rimpeRegime'))('%s', async (_n, r) => {
-    await expectLikeJava(r, FlagsDto, 'rimpeRegime', (dto) => {
+    await expectCoercion(r, FlagsDto, 'rimpeRegime', (dto) => {
       if (r.status === 201) expect(dto.rimpeRegime ?? 'NONE').toBe(r.body.rimpeRegime);
       if (r.status === 422) expect(dto.rimpeRegime).toBe('NEGOCIO_POPULAR');
     });
   });
 });
 
-describe('nextValue, Integer de Jackson', () => {
+describe('nextValue, entero', () => {
   it.each(named('sequence nextValue'))('%s', async (_n, r) => {
-    await expectLikeJava(r, SequenceDto, 'nextValue', (dto) => {
+    await expectCoercion(r, SequenceDto, 'nextValue', (dto) => {
       expect(dto.nextValue).toBe(r.body.nextValue);
     });
   });
 });
 
-describe('establishmentId, UUID de Jackson', () => {
+describe('establishmentId, UUID', () => {
   it.each(named('emission point establishmentId'))('%s', async (_n, r) => {
-    await expectLikeJava(r, PointDto, 'establishmentId', (dto) => {
+    await expectCoercion(r, PointDto, 'establishmentId', (dto) => {
       if (r.status === 201) expect(dto.establishmentId).toBe(ID);
       else expect(dto.establishmentId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     });
@@ -129,9 +129,9 @@ describe('establishmentId, UUID de Jackson', () => {
 /*
  * E3: cada caso de cuerpo de test/golden/http/e3.json se pasa por el pipe con el DTO de la factura
  * (invoice.dto.ts), con el de la nota de crédito (credit-note.dto.ts) y con el de la nota de débito
- * (debit-note.dto.ts). Lo que decide la deserialización o Bean Validation (400 MALFORMED_REQUEST, y
- * VALIDATION_FAILED con mensajes de Hibernate) debe salir igual; el resto (reglas de negocio: 202, 401, 404, 409, 422 o un
- * VALIDATION_FAILED propio de Java) debe pasar el pipe, y ahí se comprueba el valor convertido.
+ * (debit-note.dto.ts). Lo que decide la lectura o las restricciones (400 MALFORMED_REQUEST, y
+ * VALIDATION_FAILED con sus mensajes) debe salir igual; el resto (reglas de negocio: 202, 401, 404, 409, 422 o un
+ * VALIDATION_FAILED del servicio) debe pasar el pipe, y ahí se comprueba el valor convertido.
  */
 const e3 = (
   JSON.parse(readFileSync(new URL('../../golden/http/e3.json', import.meta.url), 'utf8')) as {
@@ -184,7 +184,7 @@ const bodyCases = e3
   .filter((r) => r.status !== 415 && !['{', '{"taxpayerId":'].includes(r.request.rawBody ?? ''))
   .map((r) => [r.name, r] as const);
 
-/** Lo que el pipe deja en el DTO cuando Java aceptó el valor (se deduce del nombre del caso). */
+/** Lo que el pipe deja en el DTO cuando el caso acepta el valor (se deduce del nombre del caso). */
 function expectConverted(name: string, dto: Record<string, any>): void {
   const date = /issueDate (\w+)$/.exec(name)?.[1];
   if (date !== undefined) {
@@ -217,7 +217,7 @@ function expectConverted(name: string, dto: Record<string, any>): void {
   }
 }
 
-describe('cuerpos de E3, como Jackson y Bean Validation', () => {
+describe('cuerpos de E3', () => {
   it('el golden trae los casos de cuerpo de las tres emisiones', () => {
     expect(bodyCases.length).toBeGreaterThan(300);
   });

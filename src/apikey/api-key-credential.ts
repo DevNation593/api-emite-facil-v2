@@ -40,8 +40,8 @@ export function generateApiKey(): GeneratedApiKey {
   };
 }
 
-/** `String.trim()` de Java quita todo carácter hasta U+0020, no los espacios Unicode que quita el de JS. */
-function javaTrim(value: string): string {
+/** Quita en los extremos todo carácter hasta U+0020, no los espacios Unicode que quita `trim()` de JS. */
+function trimControlChars(value: string): string {
   let start = 0;
   let end = value.length;
   while (start < end && value.charCodeAt(start) <= 0x20) start++;
@@ -55,7 +55,7 @@ function javaTrim(value: string): string {
  */
 export function parseApiKey(header: string | null): PresentedApiKey | null {
   if (header === null || header === undefined) return null;
-  const value = javaTrim(header);
+  const value = trimControlChars(header);
   if (!SHAPE.test(value)) return null;
   const idEnd = PREFIX.length + PUBLIC_ID_LENGTH;
   return { publicId: value.substring(PREFIX.length, idEnd), secret: value.substring(idEnd + 1) };

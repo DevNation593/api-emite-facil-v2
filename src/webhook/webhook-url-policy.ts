@@ -1,8 +1,8 @@
 import { lookup } from 'node:dns/promises';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 
 /*
- * A qué direcciones puede llamar la aplicación por encargo de un cliente, como webhook/WebhookUrlPolicy.java. La
+ * A qué direcciones puede llamar la aplicación por encargo de un cliente. La
  * dirección la escribe él, así que no se confía en ella: solo https y solo servidores de la internet pública. Si no,
  * serviría para alcanzar desde dentro lo que desde fuera no se ve (otros servicios, la consola de la nube, la propia
  * base).
@@ -25,11 +25,11 @@ export class WebhookUrlException extends Error {
   }
 }
 
-/** Lo que la política mira de una dirección, con los valores de `java.net.URI` (`port` -1 si no lo lleva). */
+/** Lo que la política mira de una dirección, según el analizador RFC 2396 de abajo (`port` -1 si no lo lleva). */
 export interface ParsedWebhookUrl {
-  /** Como se escribió (`getScheme`); ya se comprobó que, en minúsculas, es https (o http en desarrollo). */
+  /** El esquema como se escribió; ya se comprobó que, en minúsculas, es https (o http en desarrollo). */
   scheme: string;
-  /** Como se escribió (`getHost`): un literal IPv6 va entre corchetes. */
+  /** El servidor como se escribió: un literal IPv6 va entre corchetes. */
   host: string;
   port: number;
   rawPath: string;
@@ -42,7 +42,7 @@ export type Resolver = (host: string) => Promise<string[]>;
 const systemResolver: Resolver = async (host) =>
   (await lookup(host, { all: true, order: 'verbatim' })).map((entry) => entry.address);
 
-/** Lo que `getaddrinfo` leería como número (`127.1`, `0x7f000001`) y Java buscaría como nombre sin encontrarlo. */
+/** Lo que `getaddrinfo` leería como número (`127.1`, `0x7f000001`) y aquí no se acepta ni como literal ni como nombre. */
 const NUMERIC_NAME = /^(0[xX][0-9a-fA-F]*|[0-9]+)(\.(0[xX][0-9a-fA-F]*|[0-9]+)){0,3}$/;
 
 const NOT_FOUND = 'No se encontró el servidor de la dirección';
@@ -69,9 +69,9 @@ export class WebhookUrlPolicy {
         );
       }
     }
-    let uri: JavaUri;
+    let uri: StrictUri;
     try {
-      uri = new JavaUri(url);
+      uri = new StrictUri(url);
     } catch (error) {
       if (error instanceof UriSyntaxError) throw new WebhookUrlException('La dirección no está bien escrita');
       throw error;
@@ -99,7 +99,7 @@ export class WebhookUrlPolicy {
   }
 
   /**
-   * Resuelve el servidor y devuelve la dirección a la que conectarse, escrita como `getHostAddress`. La rechaza si
+   * Resuelve el servidor y devuelve la dirección a la que conectarse, en forma normalizada (inetLiteral). La rechaza si
    * alguna de las direcciones a las que resuelve no es de la internet pública.
    */
   async vet(url: ParsedWebhookUrl): Promise<string> {
@@ -107,12 +107,12 @@ export class WebhookUrlPolicy {
     // Un literal IPv6 viene entre corchetes.
     const host = bracketed ? url.host.slice(1, -1) : url.host;
     let addresses: string[];
-    const literal = javaInetLiteral(host);
+    const literal = inetLiteral(host);
     if (literal !== null) {
-      // Un literal no consulta DNS, como InetAddress.getAllByName.
+      // Un literal no consulta DNS.
       addresses = [literal];
     } else if (bracketed || host.includes(':') || NUMERIC_NAME.test(host)) {
-      // Lo que Java no lee como literal y tampoco encontraría como nombre (un IPv6 con zona, `0x7f000001`).
+      // Lo que no se lee como literal y tampoco se encontraría como nombre (un IPv6 con zona, `0x7f000001`).
       throw new WebhookUrlException(NOT_FOUND, true);
     } else {
       let resolved: string[];
@@ -121,7 +121,7 @@ export class WebhookUrlPolicy {
       } catch {
         throw new WebhookUrlException(NOT_FOUND, true);
       }
-      addresses = resolved.map((address) => javaInetLiteral(address.replace(/%.*$/, '')) ?? address);
+      addresses = resolved.map((address) => inetLiteral(address.replace(/%.*$/, '')) ?? address);
     }
     if (addresses.length === 0) throw new WebhookUrlException(NOT_FOUND, true);
     if (!this.allowPrivateAddresses) {
@@ -172,11 +172,10 @@ function isPublicV4(a: number, b: number, c: number): boolean {
 // ------------------------------------------------------------------------------------------- literales IP
 
 /**
- * Un literal IP leído como `InetAddress.getByName` y escrito como `getHostAddress` (IPv6 sin abreviar, una mapeada
- * `::ffff:` como IPv4), o `null` si Java lo buscaría como nombre. Una zona (`%eth0`) da `null`: Java solo la acepta si
- * la interfaz existe en la máquina.
+ * Un literal IP en su forma normalizada (IPv6 sin abreviar, una mapeada `::ffff:` como IPv4), o `null` si no es un
+ * literal y habría que buscarlo como nombre. Una zona (`%eth0`) da `null`: depende de las interfaces de la máquina.
  */
-export function javaInetLiteral(text: string): string | null {
+export function inetLiteral(text: string): string | null {
   const raw = literalBytes(text);
   if (raw === null) return null;
   if (raw.length === 4) return raw.join('.');
@@ -291,12 +290,12 @@ function textToNumericFormatV6(src: string): number[] | null {
   return mapped ? dst.slice(12) : dst;
 }
 
-// ------------------------------------------------------------------------------------------- java.net.URI
+// --------------------------------------------------------------------------------------- analizador de URI
 
-/** Lo que `new URI(text)` rechaza con `URISyntaxException`. */
+/** Una URI que el analizador rechaza. */
 class UriSyntaxError extends Error {}
 
-/** Clases de caracteres de `java.net.URI` (RFC 2396 con sus desviaciones); `escaped` admite `%hh`. */
+/** Clases de caracteres de RFC 2396 (con las desviaciones del analizador); `escaped` admite `%hh`. */
 interface CharClass {
   chars: string;
   escaped: boolean;
@@ -327,10 +326,10 @@ const C_SERVER_PERCENT = charClass(`${C_SERVER.chars}%`, true);
 const C_SCOPE_ID = charClass(`${ALPHANUM}_.`);
 
 /**
- * El analizador de `java.net.URI` (`URI.Parser` con `requireServerAuthority = false`), solo para texto ASCII visible:
+ * Analizador de URI según RFC 2396, sin exigir autoridad de servidor, solo para texto ASCII visible:
  * la política rechaza lo demás antes. Una autoridad que no se lee como servidor queda como de registro, sin `host`.
  */
-class JavaUri {
+class StrictUri {
   scheme: string | null = null;
   authority: string | null = null;
   userInfo: string | null = null;
@@ -438,7 +437,7 @@ class JavaUri {
       } else if (q >= n) {
         this.fail(); // "Expected authority"
       }
-      // Desviación de Java: una autoridad vacía antes de ruta, consulta o fragmento se admite.
+      // Desviación de RFC 2396: una autoridad vacía antes de ruta, consulta o fragmento se admite.
     }
     let q = this.scanUntil(p, n, '', '?#');
     this.checkChars(p, q, C_PATH);

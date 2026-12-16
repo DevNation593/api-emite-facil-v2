@@ -1,9 +1,9 @@
 import { parseDuration } from './durations.js';
 
-// Cómo lee Spring Boot las variables de entorno que no son texto: los lectores que comparten la entrega y los
+// Cómo se leen las variables de entorno que no son texto: los lectores que comparten la entrega y los
 // avisos.
 
-/** Valor de una variable; una vacía cuenta como ausente (como `${X:}` en Spring). */
+/** Valor de una variable; una vacía cuenta como ausente. */
 export function readEnv(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name]?.trim();
   return value === undefined || value === '' ? undefined : value;
@@ -24,7 +24,7 @@ export function envInteger(env: NodeJS.ProcessEnv, name: string, fallback: numbe
   return Number(raw);
 }
 
-/** Los textos que el conversor de Spring lee como booleano. */
+/** Los textos que se leen como booleano. */
 export function envBoolean(env: NodeJS.ProcessEnv, name: string): boolean {
   const raw = (readEnv(env, name) ?? 'false').toLowerCase();
   if (['true', 'on', 'yes', '1'].includes(raw)) return true;

@@ -12,7 +12,7 @@ import {
 } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de TaxpayerApiIT.
+// Emisores por la API.
 const TAXPAYERS = '/api/v1/taxpayers';
 let stack: StackHandle;
 let testApp: TestApp;

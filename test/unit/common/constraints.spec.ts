@@ -16,11 +16,11 @@ import {
   Pattern,
   Size,
   Valid,
-} from '../../../src/common/bean-validation.js';
+} from '../../../src/common/constraints.js';
 import { recordNumberSource } from '../../../src/common/json-source.js';
 import { validationPipe } from '../../../src/common/validation.js';
 
-// Casos generados con Hibernate Validator (tools/golden-generator, familia bean-validation).
+// Casos de referencia de las restricciones (test/golden/constraints.json).
 interface Case {
   constraint: 'NotBlank' | 'NotNull' | 'Size' | 'Email' | 'NoControlChars' | 'Pattern' | 'Min' | 'Max';
   value: string | number | null;
@@ -28,7 +28,7 @@ interface Case {
   message: string | null;
 }
 const { cases } = JSON.parse(
-  readFileSync(new URL('../../golden/bean-validation.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../golden/constraints.json', import.meta.url), 'utf8'),
 ) as { cases: Case[] };
 
 class Bean {
@@ -61,7 +61,7 @@ function messagesFor(constraint: Case['constraint'], value: string | number | nu
     .flatMap((e) => Object.values(e.constraints ?? {}));
 }
 
-describe('golden de Bean Validation', () => {
+describe('golden de las restricciones', () => {
   it('el golden cubre las ocho restricciones', () => {
     expect(new Set(cases.map((c) => c.constraint))).toEqual(new Set(Object.keys(property)));
   });
@@ -121,7 +121,7 @@ describe('listas y objetos anidados', () => {
     expect(dto.optional).toEqual([null, expect.any(Item)]);
   });
 
-  it('Valid valida dentro y nombra los errores anidados como Spring', async () => {
+  it('Valid valida dentro y nombra los errores anidados', async () => {
     expect(await errorsOf({ lines: [line, { quantity: 'x' }] })).toEqual([
       { field: 'lines[1].quantity', message: 'must match "[0-9.]+"' },
     ]);
@@ -160,7 +160,7 @@ describe('listas y objetos anidados', () => {
   });
 });
 
-describe('JsonLocalDate, LocalDate de Jackson', () => {
+describe('JsonLocalDate', () => {
   class Dated {
     @JsonLocalDate() issueDate?: string | null;
   }

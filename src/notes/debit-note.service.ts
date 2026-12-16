@@ -47,7 +47,7 @@ export interface IssueDebitNoteCommand {
 const unprocessable = (errorCode: ErrorCode, detail: string) => new ApiException(422, errorCode, detail);
 
 /**
- * Lo propio de la nota de débito en la emisión (notes/DebitNoteService.java): motivos con su IVA, un pago
+ * Lo propio de la nota de débito en la emisión: motivos con su IVA, un pago
  * por el total y el límite de consumidor final. Sobre una factura de la plataforma toma su comprador; sobre
  * una escrita a mano, el cliente indicado. No hay saldo ni líneas de la factura. Lo común lo hace
  * DocumentIssuer, en la misma transacción.

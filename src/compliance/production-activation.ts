@@ -1,13 +1,13 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { ApiException, type FieldError } from '../common/api-exception.js';
-import { isoInstant } from '../common/java-time.js';
+import { isoInstant } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
 import { isEnabled, type SriConfig } from '../sri/sri-config.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
 import type { AuditLog } from './audit-log.js';
 
 /*
- * Paso de un emisor a producción, como compliance/ProductionActivation.java. Solo ocurre con evidencia que el sistema
+ * Paso de un emisor a producción. Solo ocurre con evidencia que el sistema
  * puede comprobar por sí mismo (certificado vigente y un comprobante que el SRI autorizó en pruebas) y con la
  * declaración de su propietario de que el SRI habilitó ese RUC para producción.
  */
@@ -17,7 +17,7 @@ export const TEST_AUTHORIZATION = 'TEST_AUTHORIZATION';
 
 /**
  * Qué tiene y qué le falta al emisor. `transmissionOpen` dice si la plataforma transmite hoy a producción: es decisión
- * del proveedor, no un requisito del emisor. El orden de las propiedades es el del `record` de Java.
+ * del proveedor, no un requisito del emisor. Las propiedades van en un orden fijo.
  */
 export interface Readiness {
   certificateValidUntil: string | null;

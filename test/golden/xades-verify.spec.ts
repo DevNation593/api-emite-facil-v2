@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { XadesVerifier } from '../../src/signature/xades-verifier.js';
 
-// Resultado de XadesVerifier.verify de Java (tools/golden-generator, familia xades-verify) para las firmas de
-// la familia xades y para variantes alteradas de la factura estándar. NestJS debe dar el mismo `valid` y los
+// Resultado esperado de la verificación para las firmas de la familia xades y para variantes alteradas de
+// la factura estándar (xades-verify.json). Debe salir el mismo `valid` y los
 // mismos errores, en el mismo orden.
 interface Case {
   name: string;

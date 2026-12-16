@@ -16,7 +16,7 @@ import {
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de compliance/ProductionActivationIT.java: un emisor solo llega a producción con evidencia (certificado
+// Un emisor solo llega a producción con evidencia (certificado
 // vigente y un comprobante autorizado en pruebas) y la declaración de su propietario. Aquí la transmisión a producción
 // está abierta en la plataforma, que es justo cuando la puerta por emisor importa.
 const DECLARED = { sriProductionAuthorized: true };
@@ -230,7 +230,7 @@ it('dos activaciones a la vez dejan un solo evento', async () => {
   expect(await activationEvents(s.taxpayer)).toBe(1);
 });
 
-it('las fechas salen como las escribe Jackson: sin ceros de más y con microsegundos', async () => {
+it('las fechas salen sin ceros de más y con microsegundos', async () => {
   const s = await certified();
   await activate(s.owner, s.taxpayer, DECLARED).expect(200);
   const at = async (instant: string) => {

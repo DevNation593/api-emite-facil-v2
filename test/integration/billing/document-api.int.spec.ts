@@ -15,9 +15,8 @@ import {
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
- * Traducción de los casos de InvoiceApiIT sobre GET /documents (listsDocumentsOfTheTenant,
- * listFiltersByDocumentType, unknownDocumentTypeIs400, remissionGuideHasNullTotal), más los
- * parámetros y el detalle que fija test/golden/http/e3.json.
+ * GET /documents: listado de la empresa, filtro por tipo, tipo desconocido (400) y total nulo de la
+ * guía de remisión, más los parámetros y el detalle que fija test/golden/http/e3.json.
  */
 let stack: StackHandle;
 let testApp: TestApp;
@@ -173,7 +172,7 @@ describe('GET /documents', () => {
 });
 
 describe('GET /documents/{id}', () => {
-  it('el detalle de una factura sale con las propiedades y escalas de Java', async () => {
+  it('el detalle de una factura sale con sus propiedades y escalas', async () => {
     const id = await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50'));
     const res = await get(DOCUMENTS + id).expect(200);
     expect(Object.keys(res.body)).toEqual([
@@ -241,7 +240,7 @@ describe('GET /documents/{id}', () => {
     await get(DOCUMENTS + id, auditor).expect(200);
   });
 
-  it('authorizedAt sale como lo escribe Jackson: 0, 3 o 6 decimales', async () => {
+  it('authorizedAt sale con 0, 3 o 6 decimales', async () => {
     const id = await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50'));
     const authorize = (at: string) =>
       db.query(

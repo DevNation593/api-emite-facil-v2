@@ -1,13 +1,13 @@
 import { DOMImplementation } from '@xmldom/xmldom';
-import { serializeLikeJdk } from '../../../src/signature/jdk-serializer.js';
+import { serializeSignedXml } from '../../../src/signature/xml-serializer.js';
 import { parseSigned } from '../../../src/signature/xades-profile.js';
 
-// Lo que el golden serializacion-jdk no cubre porque sale de un XML leído: nodos creados por código, sin sus
-// declaraciones. Los resultados esperados son los del Transformer del JDK de XadesBesSigner.serialize sobre el
-// mismo DOM construido con Xerces (sondeo con Java 25 y -Dline.separator=\n).
+// Lo que el golden serializacion-xml no cubre porque sale de un XML leído: nodos creados por código, sin sus
+// declaraciones. Los resultados esperados son fijos: el XML firmado
+// depende de ellos byte a byte.
 const XMLNS = 'http://www.w3.org/2000/xmlns/';
 const XML = 'http://www.w3.org/XML/1998/namespace';
-const text = (document: Parameters<typeof serializeLikeJdk>[0]) => serializeLikeJdk(document).toString('utf8');
+const text = (document: Parameters<typeof serializeSignedXml>[0]) => serializeSignedXml(document).toString('utf8');
 
 it('declara los espacios de nombres que faltan: el del atributo antes de él y el del elemento al final', () => {
   const document = new DOMImplementation().createDocument(null, 'r');

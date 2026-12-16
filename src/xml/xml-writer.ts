@@ -1,18 +1,18 @@
 /**
- * Escritor de XML compartido por los generadores de comprobantes (xml/XmlWriter.java): texto escapado,
+ * Escritor de XML compartido por los generadores de comprobantes: texto escapado,
  * sin espacios entre elementos, fechas `dd/MM/yyyy` y decimales con escala fija, de modo que los mismos
  * datos produzcan siempre los mismos bytes.
  */
 import type { BigDecimal } from '../common/big-decimal.js';
-import { strip } from '../common/java-text.js';
-import { localDateParts } from '../common/java-time.js';
+import { strip } from '../common/text.js';
+import { localDateParts } from '../common/date-time.js';
 
 /** Tipo de emisión normal: el único del esquema off-line. */
 export const NORMAL_EMISSION = '1';
 
 export const CURRENCY = 'DOLAR';
 
-/** `IllegalArgumentException` de Java: un carácter que XML 1.0 no admite o un régimen RIMPE desconocido. */
+/** Entrada inválida: un carácter que XML 1.0 no admite o un régimen RIMPE desconocido. */
 export class XmlCharacterError extends Error {
   constructor(message: string) {
     super(message);
@@ -36,7 +36,7 @@ export interface InfoTributaria {
   rimpeRegime: string;
 }
 
-/** Hay valor si no es nulo ni solo espacios (`String.isBlank` de Java). */
+/** Hay valor si no es nulo ni solo espacios. */
 export function present(value: string | null | undefined): value is string {
   return value !== null && value !== undefined && strip(value) !== '';
 }
@@ -146,9 +146,8 @@ export class XmlWriter {
   }
 
   /**
-   * Fecha (el texto de un LocalDate) escrita como `DateTimeFormatter.ofPattern("dd/MM/yyyy")` de Java:
-   * nunca falla para una fecha que Jackson lee; lo que el comprobante no admite (un año fuera de 20xx) lo
-   * rechaza el XSD, como en Java.
+   * Fecha (`YYYY-MM-DD`) escrita como `dd/MM/yyyy`: nunca falla para una fecha que la API acepta; lo
+   * que el comprobante no admite (un año fuera de 20xx) lo rechaza el XSD.
    */
   date(name: string, isoDate: string): void {
     const [year, month, day] = localDateParts(isoDate);

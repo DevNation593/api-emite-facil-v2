@@ -2,11 +2,10 @@ import bwipjs from 'bwip-js/node';
 import PDFDocument from 'pdfkit';
 
 /*
- * Tablas en un PDF A4 con la maquetación de PdfPTable y ColumnText de OpenPDF, que es la de los RIDE que Java ya
- * entregó: la interlínea es el cuerpo de la letra, la línea base queda a un cuerpo del borde interior de la celda,
+ * Tablas en un PDF A4 con la maquetación de los RIDE ya entregados: la interlínea es el cuerpo de la letra, la línea base queda a un cuerpo del borde interior de la celda,
  * el texto se parte en espacios y guiones, la fila mide lo que su celda más alta y una tabla sigue en la página
  * siguiente repitiendo sus filas de encabezado. Solo hace lo que el RIDE necesita. test/golden/ride.spec.ts compara
- * el resultado, posición a posición, con los PDF que generó Java.
+ * el resultado, posición a posición, con los PDF de referencia.
  */
 
 export interface FontStyle {
@@ -359,7 +358,7 @@ function collect(doc: PDFKit.PDFDocument, rows: readonly LaidRow[], left: number
           collect(doc, laid.rows, innerX, innerY, layers);
           break;
         case 'barcode': {
-          // OpenPDF escribe la escala con dos decimales: las barras miden lo mismo que en Java.
+          // La escala va con dos decimales: las barras miden lo mismo que en los PDF de referencia.
           const scale = Math.round(laid.scale * 100) / 100;
           const bottom = innerY + laid.height;
           layers.texts.push(() => {

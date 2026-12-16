@@ -5,7 +5,7 @@ import { ISSUE_QUEUE } from './messaging.js';
 import { QueueConsumer } from './queue-consumer.js';
 
 /**
- * Consume la cola de comprobantes y hace avanzar cada documento, como orchestration/DocumentWorker.java. Recibir
+ * Consume la cola de comprobantes y hace avanzar cada documento. Recibir
  * dos veces el mismo evento es inocuo: el pipeline decide qué hacer según el estado en que encuentre el documento.
  * Solo existe en modo worker.
  */

@@ -8,7 +8,7 @@ import { CustomerDto, ProductDto } from './catalog.dto.js';
 import { CustomerService, type CustomerView } from './customer.service.js';
 import { ProductService, type ProductView } from './product.service.js';
 
-/** Los métodos van en el orden del controlador de Java. */
+/** Clientes de la empresa activa. */
 @Controller('customers')
 @UseGuards(TenantAccessGuard)
 export class CustomerController {

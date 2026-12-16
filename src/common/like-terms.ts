@@ -1,16 +1,15 @@
 import { ApiException } from './api-exception.js';
-import { strip } from './java-text.js';
+import { strip } from './text.js';
 
 export const MAX_TERM_LENGTH = 100;
 
-// `\p{Cntrl}` de Java: solo ASCII (U+0000–U+001F y U+007F).
+// Controles: solo los ASCII (U+0000–U+001F y U+007F).
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 /**
- * Prepara un término de búsqueda escrito por el usuario para LIKE con ESCAPE '\', como
- * LikeTerms.java: los comodines y la barra se buscan como texto literal. Un término demasiado largo
- * (en unidades UTF-16, como `length()`) o con caracteres de control se rechaza: la base no acepta el NUL.
+ * Prepara un término de búsqueda escrito por el usuario para LIKE con ESCAPE '\': los comodines y la barra se buscan como texto literal. Un término demasiado largo
+ * (en unidades UTF-16) o con caracteres de control se rechaza: la base no acepta el NUL.
  */
 export function escapeLike(term: string | undefined): string {
   if (term === undefined) return '';

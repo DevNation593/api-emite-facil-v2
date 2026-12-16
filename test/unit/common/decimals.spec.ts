@@ -1,7 +1,7 @@
 import { Decimal } from 'decimal.js';
 import { AMOUNT, formatDecimal, parseDecimal, QUANTITY_OR_PRICE } from '../../../src/common/decimals.js';
 
-// Traducción de DecimalsTest.
+// Importes y cantidades como cadenas decimales.
 it('lee decimales planos', () => {
   expect(parseDecimal('0', 12, 6).equals(0)).toBe(true);
   expect(parseDecimal('10.50', 12, 6).toFixed()).toBe('10.5');
@@ -49,7 +49,7 @@ it('da formato con escala fija, HALF_UP y sin exponente', () => {
   expect(formatDecimal('123456789012345678901234567890.5', 0)).toBe('123456789012345678901234567891');
 });
 
-it('las expresiones de validación son las de Decimals.java', () => {
+it('las expresiones de validación son las del contrato', () => {
   expect(QUANTITY_OR_PRICE).toBe('[0-9]{1,12}(\\.[0-9]{1,6})?');
   expect(AMOUNT).toBe('[0-9]{1,12}(\\.[0-9]{1,2})?');
 });

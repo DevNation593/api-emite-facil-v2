@@ -13,8 +13,7 @@ const REST_AFTER_FAILURE_MS = 10_000;
 
 /**
  * Freno contra quien prueba contraseñas: bloquea un correo tras varios fallos seguidos y limita
- * cuántas peticiones públicas hace una IP por minuto. Vive en Redis con las claves de la API
- * Java; si Redis no responde se deja pasar (Argon2 sigue haciendo lento cada intento).
+ * cuántas peticiones públicas hace una IP por minuto. Vive en Redis; si Redis no responde se deja pasar (Argon2 sigue haciendo lento cada intento).
  */
 export class AuthAttemptLimiter {
   private readonly logger = new Logger(AuthAttemptLimiter.name);

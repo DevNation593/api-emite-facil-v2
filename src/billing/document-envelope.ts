@@ -1,5 +1,5 @@
 /**
- * Sobre congelado común a todos los comprobantes (billing/DocumentEnvelope.java): lo que el documento
+ * Sobre congelado común a todos los comprobantes: lo que el documento
  * guardó al emitirse, sin lo propio de cada tipo. `recipient` es el receptor (comprador, proveedor,
  * sujeto retenido o transportista). Las fechas son `YYYY-MM-DD`.
  */
@@ -66,21 +66,21 @@ export function documentNumber(envelope: DocumentEnvelope): string {
   return `${envelope.establishmentCode}-${envelope.emissionPointCode}-${String(envelope.sequence).padStart(9, '0')}`;
 }
 
-/** Los totales del sobre, que las notas necesitan (Java lanzaría NullPointerException). */
+/** Los totales del sobre, que las notas necesitan; sin ellos es un error de programación. */
 export function requireTotals(envelope: DocumentEnvelope): Totals {
   if (envelope.totals === null)
     throw new Error('El comprobante no tiene totales');
   return envelope.totals;
 }
 
-/** El comprobante que modifica la nota (Java lanzaría NullPointerException). */
+/** El comprobante que modifica la nota; sin él es un error de programación. */
 export function requireModified(envelope: DocumentEnvelope): ModifiedDocument {
   if (envelope.modified === null)
     throw new Error('El comprobante no modifica a otro');
   return envelope.modified;
 }
 
-/** Un importe del sobre que la nota necesita (Java lanzaría NullPointerException). */
+/** Un importe del sobre que la nota necesita; sin él es un error de programación. */
 export function requireAmount(
   value: BigDecimal | null,
   name: string,

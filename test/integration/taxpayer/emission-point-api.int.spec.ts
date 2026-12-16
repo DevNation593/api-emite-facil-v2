@@ -4,7 +4,7 @@ import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, createEstablishment, createTaxpayer, memberToken, newOwner } from '../../support/scenario.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// Traducción de EmissionPointApiIT.
+// Puntos de emisión por la API.
 const POINTS = '/api/v1/emission-points';
 let stack: StackHandle;
 let testApp: TestApp;

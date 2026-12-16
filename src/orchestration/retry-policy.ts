@@ -1,5 +1,5 @@
 /*
- * Espera entre reintentos (ante el SRI o al entregar), como orchestration/RetryPolicy.java: se duplica en
+ * Espera entre reintentos (ante el SRI o al entregar): se duplica en
  * cada intento hasta un máximo, con una variación de ±20 % para que los reintentos no coincidan.
  */
 
@@ -13,7 +13,7 @@ export function retryDelayMs(attempt: number, baseMs: number, maxMs: number, jit
   const doublings = Math.max(0, attempt - 1);
   let millis = maxMs;
   // Más de 40 duplicaciones desbordan cualquier base razonable: ya es el máximo. El desplazamiento se hace
-  // en 64 bits con signo, como el `long` de Java, para descartar igual que allí un resultado desbordado.
+  // en 64 bits con signo para descartar un resultado desbordado.
   if (doublings < 40) {
     const base = BigInt(baseMs);
     const candidate = BigInt.asIntN(64, base << BigInt(doublings));
@@ -22,6 +22,6 @@ export function retryDelayMs(attempt: number, baseMs: number, maxMs: number, jit
     }
   }
   const factor = 1 - JITTER + 2 * JITTER * jitter01;
-  // Math.round de Java (redondeo hacia arriba en .5), que en positivos coincide con el de JavaScript.
+  // Redondeo hacia arriba en .5 (los valores son siempre positivos).
   return Math.round(millis * factor);
 }

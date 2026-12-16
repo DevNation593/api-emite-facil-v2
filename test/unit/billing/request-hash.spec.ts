@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { requireIdempotencyKey } from '../../../src/billing/idempotency-key.js';
 import { invoiceRequestView, IssueInvoiceDto } from '../../../src/billing/invoice.dto.js';
-import { jacksonJson, requestHash } from '../../../src/billing/request-hash.js';
+import { canonicalJson, requestHash } from '../../../src/billing/request-hash.js';
 import { ApiException } from '../../../src/common/api-exception.js';
 import { recordNumberSource } from '../../../src/common/json-source.js';
 import { validationPipe } from '../../../src/common/validation.js';
 
 /*
- * La huella de la petición debe ser la de Java (InvoiceController.requestHash: SHA-256 de
- * JsonMapper.writeValueAsBytes del record ya leído). Las huellas esperadas salen de la API Java
- * (target/classes de ca53bca) leyendo cada cuerpo con su JsonMapper y escribiendo el record.
+ * La huella de la petición: SHA-256 del JSON canónico de la petición ya leída. Las huellas esperadas
+ * de request-hash.bodies.jsonl son fijas: un cambio en ellas cambia la idempotencia de las emisiones.
  */
 const lines = readFileSync(new URL('./request-hash.bodies.jsonl', import.meta.url), 'utf8')
   .split('\n')
@@ -21,7 +20,7 @@ async function hashOf(text: string): Promise<string> {
   return requestHash(invoiceRequestView(dto));
 }
 
-const JAVA_HASHES = [
+const EXPECTED_HASHES = [
   'c7d419e2e256d75acab5cf67c53498228d5f1b20cf74ea9b30ea2d3b0f412c64',
   // El mismo cuerpo reordenado, con "quantity": 1 como número y propiedades desconocidas.
   'c7d419e2e256d75acab5cf67c53498228d5f1b20cf74ea9b30ea2d3b0f412c64',
@@ -31,14 +30,14 @@ const JAVA_HASHES = [
   'fb40d5588f129772cc8704389c4df8cbf211119d2e62eed581f47b7763fe21bc',
 ];
 
-it.each(lines.map((line, i) => [i, line] as const))('cuerpo %i: misma huella que Java', async (i, line) => {
-  expect(await hashOf(line)).toBe(JAVA_HASHES[i]);
+it.each(lines.map((line, i) => [i, line] as const))('cuerpo %i: misma huella que la esperada', async (i, line) => {
+  expect(await hashOf(line)).toBe(EXPECTED_HASHES[i]);
 });
 
-it('la vista lleva las propiedades de los records de Java, en su orden y con los null', async () => {
+it('la vista lleva las propiedades en su orden y con los null', async () => {
   const body = JSON.parse(lines[0]!, recordNumberSource) as unknown;
   const dto = (await validationPipe.transform(body, { type: 'body', metatype: IssueInvoiceDto })) as IssueInvoiceDto;
-  expect(jacksonJson(invoiceRequestView(dto))).toBe(
+  expect(canonicalJson(invoiceRequestView(dto))).toBe(
     '{"taxpayerId":"11111111-1111-4111-8111-111111111111","establishmentCode":"001","emissionPointCode":"001",' +
       '"customerId":"22222222-2222-4222-8222-222222222222","issueDate":null,"currency":null,"lines":[{"productId":' +
       '"33333333-3333-4333-8333-333333333333","quantity":"1","unitPrice":null,"discount":null}],"payments":[{"methodCode":' +
@@ -46,12 +45,12 @@ it('la vista lleva las propiedades de los records de Java, en su orden y con los
   );
 });
 
-it('escribe las cadenas como el generador UTF-8 de Jackson', () => {
+it('escribe las cadenas como JSON canónico en UTF-8', () => {
   // Controles en hexadecimal mayúsculo, pares sustitutos en UTF-8 y sustitutos sueltos escapados.
-  expect(jacksonJson(['a\u001f\n"\\', 'd\u{1F600}𐀀x\udc00', ' \u007f/'])).toBe(
+  expect(canonicalJson(['a\u001f\n"\\', 'd\u{1F600}𐀀x\udc00', ' \u007f/'])).toBe(
     '["a\\u001F\\n\\"\\\\","d\u{1F600}𐀀x\\uDC00"," \u007f/"]',
   );
-  expect(jacksonJson({ a: null, b: true, c: [] })).toBe('{"a":null,"b":true,"c":[]}');
+  expect(canonicalJson({ a: null, b: true, c: [] })).toBe('{"a":null,"b":true,"c":[]}');
 });
 
 describe('cabecera Idempotency-Key', () => {

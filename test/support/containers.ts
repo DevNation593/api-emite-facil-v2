@@ -18,7 +18,7 @@ import {
   Wait,
 } from 'testcontainers';
 
-// Mismas versiones que infra/docker-compose.yml y que la API Java.
+// Mismas versiones que infra/docker-compose.yml.
 const POSTGRES_IMAGE = 'postgres:16';
 const FLYWAY_IMAGE = 'flyway/flyway:12.4.0';
 const RABBIT_IMAGE = 'rabbitmq:4-management';

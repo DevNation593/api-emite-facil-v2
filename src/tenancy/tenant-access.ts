@@ -1,7 +1,7 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiException } from '../common/api-exception.js';
-import { strip } from '../common/java-text.js';
+import { strip } from '../common/text.js';
 
 /**
  * Rol de una persona en una empresa. Solo OWNER y ADMIN modifican la configuración tributaria;
@@ -75,8 +75,7 @@ export class TenantAccess {
   }
 }
 
-// 8-4-4-4-12 en hexadecimal, sin llaves ni guiones omitidos. UUID.fromString de Java admite más
-// formas; aquí se exige la canónica.
+// 8-4-4-4-12 en hexadecimal, sin llaves ni guiones omitidos: aquí se exige la forma canónica.
 const UUID_FORM = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** El UUID de la cabecera X-Tenant-Id, en minúsculas; 400 si no tiene la forma canónica. */

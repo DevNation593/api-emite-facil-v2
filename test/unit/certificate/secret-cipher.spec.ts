@@ -1,6 +1,6 @@
 import { AesGcmSecretCipher, SecretCipherException } from '../../../src/certificate/secret-cipher.js';
 
-// Traducción de AesGcmSecretCipherTest. La clave maestra llega ya decodificada de la configuración.
+// Cifrado de sobre de los secretos. La clave maestra llega ya decodificada de la configuración.
 const KEY = Buffer.from('0123456789abcdef0123456789abcdef');
 const OTHER_KEY = Buffer.from('fedcba9876543210fedcba9876543210');
 const CONTEXT = Buffer.from('certificado-1');

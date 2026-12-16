@@ -1,13 +1,12 @@
 import { Injectable, type PipeTransform } from '@nestjs/common';
 import { ApiException } from './api-exception.js';
-import { javaUuidFromString } from './java-uuid.js';
-import { javaTrim, removeAllWhitespace } from './java-text.js';
+import { parseLenientUuid } from './uuid-text.js';
+import { trimControlChars, removeAllWhitespace } from './text.js';
 
 /*
- * Parámetros de consulta con la conversión de Spring MVC (`@RequestParam`). Express entrega un
- * texto, o una lista si el parámetro se repite; Spring convierte un String[] tomando el primero
- * para un número o un UUID y uniéndolos con comas para un String. Lo que no se convierte es 400
- * MALFORMED_REQUEST "La petición está mal formada" (TypeMismatch y parámetro ausente).
+ * Parámetros de consulta. Express entrega un texto, o una lista si el parámetro se repite; se toma el primero
+ * para un número o un UUID y se unen con comas para un texto. Lo que no se convierte es 400
+ * MALFORMED_REQUEST "La petición está mal formada" (tipo incorrecto y parámetro ausente).
  */
 
 const malformed = () => new ApiException(400, 'MALFORMED_REQUEST', 'La petición está mal formada');
@@ -23,7 +22,7 @@ const INT_MIN = -(2 ** 31);
 const INT_MAX = 2 ** 31 - 1;
 
 /** `Integer.valueOf(text, radix)`: signo opcional y dígitos ASCII, dentro del rango de int. */
-function javaParseInt(text: string, radix: 10 | 16 | 8): number | null {
+function parseIntRadix(text: string, radix: 10 | 16 | 8): number | null {
   const digits = radix === 16 ? '[0-9a-fA-F]' : radix === 8 ? '[0-7]' : '[0-9]';
   if (!new RegExp(`^[+-]?${digits}+$`).test(text)) return null;
   const negative = text.startsWith('-');
@@ -32,7 +31,7 @@ function javaParseInt(text: string, radix: 10 | 16 | 8): number | null {
 }
 
 /** `Integer.decode`: signo, y luego 0x, 0X, # (hexadecimal) o 0 (octal). */
-function javaDecodeInt(text: string): number | null {
+function decodeInt(text: string): number | null {
   const sign = text.startsWith('-') || text.startsWith('+') ? text[0]! : '';
   let rest = text.slice(sign.length);
   let radix: 10 | 16 | 8 = 10;
@@ -47,18 +46,18 @@ function javaDecodeInt(text: string): number | null {
     rest = rest.slice(1);
   }
   if (rest.startsWith('-') || rest.startsWith('+')) return null;
-  return javaParseInt(`${sign === '-' ? '-' : ''}${rest}`, radix);
+  return parseIntRadix(`${sign === '-' ? '-' : ''}${rest}`, radix);
 }
 
 /**
  * `NumberUtils.parseNumber(text, Integer.class)`: quita todo espacio (también el interior) y lee
  * en hexadecimal si empieza por 0x, 0X o # (con signo opcional); si no, en decimal.
  */
-function springParseInt(text: string): number | null {
+function parseIntParam(text: string): number | null {
   const trimmed = removeAllWhitespace(text);
   const index = trimmed.startsWith('-') ? 1 : 0;
   const hex = trimmed.startsWith('0x', index) || trimmed.startsWith('0X', index) || trimmed.startsWith('#', index);
-  return hex ? javaDecodeInt(trimmed) : javaParseInt(trimmed, 10);
+  return hex ? decodeInt(trimmed) : parseIntRadix(trimmed, 10);
 }
 
 /** `@RequestParam(defaultValue = "…") int`: sin valor o vacío, el predeterminado. */
@@ -69,7 +68,7 @@ export class IntQueryPipe implements PipeTransform<QueryValue, number> {
   transform(value: QueryValue): number {
     const text = first(value);
     if (text === undefined || text === '') return this.defaultValue;
-    const parsed = springParseInt(text);
+    const parsed = parseIntParam(text);
     if (parsed === null) throw malformed();
     return parsed;
   }
@@ -93,9 +92,9 @@ export class RequiredUuidQueryPipe implements PipeTransform<QueryValue, string> 
   transform(value: QueryValue): string {
     const text = first(value);
     if (text === undefined) throw malformed();
-    const trimmed = javaTrim(text);
+    const trimmed = trimControlChars(text);
     if (trimmed === '') throw malformed();
-    const id = javaUuidFromString(trimmed);
+    const id = parseLenientUuid(trimmed);
     if (id === null) throw malformed();
     return id;
   }

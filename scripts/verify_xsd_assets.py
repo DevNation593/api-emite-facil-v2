@@ -2,7 +2,7 @@
 """Inventory XML schema assets; intentionally fails if any imports cannot be resolved.
 Usage: python scripts/verify_xsd_assets.py resources/xsd
 El import de xmldsig-core-schema.xsd se busca en <directorio>/common/, la única copia compartida
-(así lo resuelve ClasspathSchemaResolver); cualquier otro import, junto al XSD que lo declara.
+(así lo resuelve el validador, src/xml/xsd-validator.ts); cualquier otro import, junto al XSD que lo declara.
 """
 import hashlib
 import pathlib
@@ -55,4 +55,4 @@ if errors:
     for err in errors:
         print('ERROR:', err)
     sys.exit(1)
-print('Imports locales presentes. La compilación real la cubre DocumentSchemasTest (./mvnw verify).')
+print('Imports locales presentes. La validación real la cubren test/unit/xml/xsd-validator.spec.ts y test/unit/xml/document-schemas.spec.ts (npm test).')

@@ -3,7 +3,7 @@ import type { DB } from '../database/schema.js';
 
 /**
  * Aviso de que un comprobante llegó a un estado que los webhooks anuncian (RECEIVED, RETURNED, AUTHORIZED y
- * NOT_AUTHORIZED). Se llama dentro de la transacción del cambio, como en Java. La implementación es
+ * NOT_AUTHORIZED). Se llama dentro de la transacción del cambio. La implementación es
  * SqlWebhookRecorder (src/webhook), que WebhookModule provee como WEBHOOK_RECORDER.
  */
 export interface WebhookRecorder {

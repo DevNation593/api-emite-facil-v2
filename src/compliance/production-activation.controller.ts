@@ -5,7 +5,7 @@ import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { ActivationRequestDto } from './production-activation.dto.js';
 import { ProductionActivation, type Readiness } from './production-activation.js';
 
-/** Preparación y activación de producción de un emisor, como compliance/ProductionActivationController.java. */
+/** Preparación y activación de producción de un emisor. */
 @Controller('taxpayers/:id')
 @UseGuards(TenantAccessGuard)
 export class ProductionActivationController {

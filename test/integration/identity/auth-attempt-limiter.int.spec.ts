@@ -35,7 +35,7 @@ function client(url: string, timeoutMs = 2_000): Redis {
 const digest = (v: string) =>
   createHash('sha256').update(v).digest('hex').slice(0, 32);
 
-it('el fallo número 5 bloquea y devuelve 900; las claves y TTL son los de Java', async () => {
+it('el fallo número 5 bloquea y devuelve 900; con sus claves y TTL', async () => {
   const limiter = new AuthAttemptLimiter(client(handle.redisUrl), auth);
   const d = digest('a@b.ec');
   for (let i = 1; i <= 4; i++) {

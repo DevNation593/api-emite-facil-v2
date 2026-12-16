@@ -32,7 +32,7 @@ import { WEBHOOK_RECORDER, type WebhookRecorder } from './webhook-recorder.js';
 /**
  * Avance de los comprobantes: generación y firma, pipeline ante el SRI, relay del outbox, atrasados y el
  * reintento manual (POST /documents/{id}/retry, que también atiende una instancia sin worker). Existe
- * también sin worker, como los @Service de Java: lo que lo pone en marcha (el consumidor y el latido) está en
+ * también sin worker: lo que lo pone en marcha (el consumidor y el latido) está en
  * WorkerModule, que solo se carga en modo worker.
  */
 @Module({

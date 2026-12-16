@@ -8,8 +8,8 @@ import type { ContentCodec } from './json-content.js';
 import type { RideEnvelope } from './ride-envelope.js';
 
 /**
- * Base de los tipos cuyo contenido propio viaja como JSON en la columna content del sobre
- * (billing/JsonContentKind.java). El códec fija el formato: todo decimal, también el anidado, se
+ * Base de los tipos cuyo contenido propio viaja como JSON en la columna content del sobre.
+ * El códec fija el formato: todo decimal, también el anidado, se
  * escribe como cadena JSON para que vuelva con la misma escala, y una propiedad desconocida falla al
  * leer, de modo que un campo renombrado no se carga como nulo en silencio.
  */

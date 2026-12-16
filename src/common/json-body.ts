@@ -9,28 +9,27 @@ export const JSON_BODY_LIMIT = '10mb';
 const parseJson = express.json({
   limit: JSON_BODY_LIMIT,
   type: ['application/json', 'application/*+json'],
-  // Cualquier valor JSON es legible, como en Jackson: un `null` vale donde el cuerpo es opcional, y lo que no es un
-  // objeto lo rechaza SpringValidationPipe.
+  // Cualquier valor JSON es legible: un `null` vale donde el cuerpo es opcional, y lo que no es un
+  // objeto lo rechaza BodyValidationPipe.
   strict: false,
-  // Anota el texto de cada número: Jackson lo lee del texto, no del double (json-source.ts).
+  // Anota el texto de cada número: se lee del texto, no del double (json-source.ts).
   reviver: recordNumberSource,
 });
 
 /**
  * Lo que queda en `req.body` cuando el cuerpo no se pudo leer. El error no salta en el middleware sino al
- * leer el cuerpo (SpringValidationPipe): en Spring, que la ruta exista, el acceso a la empresa y los
- * parámetros de la ruta se comprueban antes que el `@RequestBody`, y quien no lo declara nunca lo ve.
+ * leer el cuerpo (BodyValidationPipe): que la ruta exista, el acceso a la empresa y los parámetros
+ * de la ruta se comprueban antes que el cuerpo, y un manejador que no lo declara nunca lo ve.
  */
 export class UnreadableBody {
   constructor(readonly error: ApiException) {}
 }
 
-/** Métodos cuyos manejadores de Java nunca declaran `@RequestBody`. */
+/** Métodos cuyos manejadores nunca leen el cuerpo. */
 const BODYLESS_METHODS = new Set(['GET', 'HEAD', 'DELETE', 'OPTIONS']);
 
 /**
- * Rutas de escritura cuyo manejador en Java no tiene `@RequestBody`: Spring no lee el cuerpo, así que uno
- * ilegible no es un error. Aquí tampoco se lee.
+ * Rutas de escritura cuyo manejador no lee el cuerpo: uno ilegible no es un error, y no se lee.
  */
 const BODYLESS_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'POST', path: /^\/api\/v1\/documents\/[^/]+\/retry$/ },
@@ -62,7 +61,7 @@ export function jsonBodyMiddleware(
     // cuerpo, así que se reabre desde el id que dejó en la respuesta para que
     // guards, pipes, handlers y logs de error lo vean.
     const correlationId = res.getHeader(CORRELATION_ID_HEADER);
-    // body-parser deja {} cuando el cuerpo viene vacío; Spring lo trata como cuerpo ausente.
+    // body-parser deja {} cuando el cuerpo viene vacío; aquí cuenta como cuerpo ausente.
     if (err === undefined && !hasBody(req)) req.body = undefined;
     if (isUnreadable(err)) {
       req.body = new UnreadableBody(new ApiException(400, 'MALFORMED_REQUEST', 'El cuerpo de la petición no es JSON válido'));

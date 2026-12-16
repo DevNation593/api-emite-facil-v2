@@ -1,7 +1,6 @@
 /*
- * Fechas del SRI leídas como `OffsetDateTime.parse` (ISO_OFFSET_DATE_TIME) y, si no traen desplazamiento,
- * como `LocalDateTime.parse` con -05:00; escritas como `OffsetDateTime.toString()`. Las reglas las fija el
- * golden `sri.json` (familia `sri` del generador): la T y la Z sin distinguir mayúsculas, segundos
+ * Fechas del SRI leídas como ISO 8601 con desplazamiento y, si no lo traen, con -05:00; escritas como
+ * formatOffsetDateTime. Las reglas las fija el golden `sri.json`: la T y la Z sin distinguir mayúsculas, segundos
  * opcionales, fracción de 1 a 9 cifras, desplazamiento ±HH, ±HH:MM o ±HH:MM:SS hasta ±18:00 y resolución
  * estricta (ni 30 de febrero, ni 24:00, ni segundo 60).
  */
@@ -32,7 +31,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /**
- * Lee la fecha; sin desplazamiento usa `defaultOffsetSeconds`. Devuelve null si Java no la leería.
+ * Lee la fecha; sin desplazamiento usa `defaultOffsetSeconds`. Devuelve null si el texto no es una fecha ISO válida.
  */
 export function parseOffsetDateTime(text: string, defaultOffsetSeconds: number): OffsetDateTime | null {
   const match = PATTERN.exec(text);
@@ -88,7 +87,7 @@ function yearText(year: number): string {
   return `${year > 9999 ? '+' : ''}${year}`;
 }
 
-/** Como `OffsetDateTime.toString()`: `2012-03-05T16:57:34.997-05:00`, `2026-10-11T09:30Z`. */
+/** ISO con desplazamiento, sin segundos si son cero: `2012-03-05T16:57:34.997-05:00`, `2026-10-11T09:30Z`. */
 export function formatOffsetDateTime(value: OffsetDateTime): string {
   let time = `${pad(value.hour, 2)}:${pad(value.minute, 2)}`;
   if (value.second > 0 || value.nano > 0) {

@@ -4,7 +4,7 @@ import type { DocumentFacts } from './webhook-body.js';
 import { DISABLED_BY_FAILURES } from './webhook-subscription.service.js';
 
 /*
- * Avisos pendientes y enviados, como webhook/WebhookRepository.java. Como en las entregas por correo, cada cambio de
+ * Avisos pendientes y enviados. Como en las entregas por correo, cada cambio de
  * estado es una sola sentencia: reservar un aviso para enviarlo es atómico, así que dos procesos nunca envían el
  * mismo a la vez.
  */
