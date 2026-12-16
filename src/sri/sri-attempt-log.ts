@@ -3,6 +3,7 @@ import { Histogram, type Registry } from 'prom-client';
 import { isoInstant } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
 import { sriResponseKey } from '../storage/object-keys.js';
+import { lockObjectKey } from '../storage/object-lock.js';
 import type { ObjectStore } from '../storage/object-store.js';
 import { readVerified, sha256Hex } from '../storage/stored-file.js';
 import { codeOf, type SriEnvironment } from './sri-environment.js';
@@ -119,7 +120,10 @@ export class SriAttemptLog {
     ).rows[0];
     if (open === undefined) return null;
     const sha256 = sha256Hex(response);
-    await this.objects.put(sriResponseKey(open.tenant_id, open.document_id, attemptId, sha256), response);
+    const key = sriResponseKey(open.tenant_id, open.document_id, attemptId, sha256);
+    // En la transacción que cierra el intento: la limpieza de huérfanos no borra la clave hasta que se confirme.
+    await lockObjectKey(db, key);
+    await this.objects.put(key, response);
     return sha256;
   }
 

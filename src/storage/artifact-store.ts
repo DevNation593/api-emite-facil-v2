@@ -2,6 +2,7 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 import type { DB } from '../database/schema.js';
 import type { ArtifactKind } from './artifact-kind.js';
 import { artifactKey } from './object-keys.js';
+import { lockObjectKey } from './object-lock.js';
 import type { ObjectStore } from './object-store.js';
 import { readVerified, sha256Hex } from './stored-file.js';
 
@@ -43,7 +44,10 @@ export class ArtifactStore {
     // Exige la transacción abierta: el artefacto se guarda con el cambio de estado que lo produce.
     if (!trx.isTransaction) throw new Error('El artefacto se guarda dentro de una transacción abierta');
     const sha256 = sha256Hex(content);
-    await this.objects.put(artifactKey(tenantId, documentId, kind, sha256), content);
+    const key = artifactKey(tenantId, documentId, kind, sha256);
+    // Hasta confirmar la fila, la limpieza de huérfanos no puede borrar esta clave (ver object-lock.ts).
+    await lockObjectKey(trx, key);
+    await this.objects.put(key, content);
     await sql`
       INSERT INTO document_artifacts (tenant_id, document_id, kind, sha256)
       VALUES (${tenantId}, ${documentId}, ${kind}, ${sha256})`.execute(trx);

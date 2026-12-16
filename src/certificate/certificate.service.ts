@@ -6,6 +6,7 @@ import { offsetDateTimeJson, offsetDateTimeToString } from '../common/date-time.
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB } from '../database/schema.js';
 import { certificateKey } from '../storage/object-keys.js';
+import { lockObjectKey } from '../storage/object-lock.js';
 import type { ObjectStore } from '../storage/object-store.js';
 import { readVerified, sha256Hex } from '../storage/stored-file.js';
 import type { TaxpayerService } from '../taxpayer/taxpayer.service.js';
@@ -128,7 +129,9 @@ export class CertificateService {
       const fingerprint = createHash('sha256').update(material.certificateDer).digest('hex');
       // Primero el bucket: si falla, no queda fila; si después falla la transacción, queda un objeto huérfano.
       const encryptedP12Sha256 = sha256Hex(encryptedP12);
-      await this.objects.put(certificateKey(access.tenantId, taxpayerId, id, encryptedP12Sha256), encryptedP12);
+      const key = certificateKey(access.tenantId, taxpayerId, id, encryptedP12Sha256);
+      await lockObjectKey(trx, key);
+      await this.objects.put(key, encryptedP12);
       const { certificate } = material;
       await trx
         .updateTable('certificates')

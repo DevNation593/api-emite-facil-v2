@@ -1,7 +1,8 @@
 import { Logger } from '@nestjs/common';
-import { type Kysely, sql } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import type { DB } from '../database/schema.js';
 import { describeError } from '../orchestration/fixed-delay-scheduler.js';
+import { lockObjectKey } from './object-lock.js';
 import { TENANTS_PREFIX } from './object-keys.js';
 import type { ObjectStore } from './object-store.js';
 
@@ -56,12 +57,12 @@ export class OrphanObjects {
         .filter((object) => object.lastModified.getTime() < cutoff)
         .map((object) => parse(object.key))
         .filter((parsed): parsed is Parsed => parsed !== null);
-      // La consulta va justo antes de borrar: lo que se confirmó hasta ahora cuenta.
-      const referenced = await this.referenced(candidates);
+      // Primero un filtro por página; después, clave a clave y con la clave bloqueada, la comprobación que cuenta: una
+      // escritura en curso que vuelve a subir la misma clave hace esperar al borrado hasta confirmarse (object-lock.ts).
+      const referenced = await this.referenced(this.db, candidates);
       for (const candidate of candidates) {
         if (referenced.has(candidate.key)) continue;
-        await this.objects.delete(candidate.key);
-        deleted++;
+        if (await this.deleteIfOrphan(candidate)) deleted++;
       }
       after = page.next ?? undefined;
     } while (after !== undefined);
@@ -78,8 +79,18 @@ export class OrphanObjects {
     }
   }
 
+  /** Borra el objeto si, con su clave bloqueada, ninguna fila lo referencia. */
+  private deleteIfOrphan(candidate: Parsed): Promise<boolean> {
+    return this.db.transaction().execute(async (trx) => {
+      await lockObjectKey(trx, candidate.key);
+      if ((await this.referenced(trx, [candidate])).size > 0) return false;
+      await this.objects.delete(candidate.key);
+      return true;
+    });
+  }
+
   /** De esas claves, las que alguna fila referencia (por sus columnas y su huella, con el índice de cada tabla). */
-  private async referenced(candidates: Parsed[]): Promise<Set<string>> {
+  private async referenced(db: Kysely<DB> | Transaction<DB>, candidates: Parsed[]): Promise<Set<string>> {
     const found = new Set<string>();
     const of = (table: Parsed['table']) => candidates.filter((candidate) => candidate.table === table);
     const column = (rows: Parsed[], index: number) => rows.map((row) => row.parts[index]!);
@@ -91,7 +102,7 @@ export class OrphanObjects {
                         WITH ORDINALITY AS k(tenant_id, document_id, kind, sha256, i)
          WHERE EXISTS (SELECT 1 FROM document_artifacts a
                         WHERE a.document_id = k.document_id AND a.kind = k.kind
-                          AND a.tenant_id = k.tenant_id AND a.sha256 = k.sha256)`.execute(this.db);
+                          AND a.tenant_id = k.tenant_id AND a.sha256 = k.sha256)`.execute(db);
       for (const row of rows.rows) found.add(artifacts[Number(row.i) - 1]!.key);
     }
     const certificates = of('certificate');
@@ -102,7 +113,7 @@ export class OrphanObjects {
                         WITH ORDINALITY AS k(tenant_id, taxpayer_id, id, sha256, i)
          WHERE EXISTS (SELECT 1 FROM certificates c
                         WHERE c.id = k.id AND c.tenant_id = k.tenant_id AND c.taxpayer_id = k.taxpayer_id
-                          AND c.encrypted_p12_sha256 = k.sha256)`.execute(this.db);
+                          AND c.encrypted_p12_sha256 = k.sha256)`.execute(db);
       for (const row of rows.rows) found.add(certificates[Number(row.i) - 1]!.key);
     }
     const attempts = of('attempt');
@@ -113,7 +124,7 @@ export class OrphanObjects {
                         WITH ORDINALITY AS k(tenant_id, document_id, id, sha256, i)
          WHERE EXISTS (SELECT 1 FROM sri_attempts t
                         WHERE t.id = k.id AND t.tenant_id = k.tenant_id AND t.document_id = k.document_id
-                          AND t.response_sha256 = k.sha256)`.execute(this.db);
+                          AND t.response_sha256 = k.sha256)`.execute(db);
       for (const row of rows.rows) found.add(attempts[Number(row.i) - 1]!.key);
     }
     return found;

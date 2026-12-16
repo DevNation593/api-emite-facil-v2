@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ArtifactStore } from '../../../src/storage/artifact-store.js';
 import { artifactKey, certificateKey, sriResponseKey } from '../../../src/storage/object-keys.js';
 import { OrphanObjects } from '../../../src/storage/orphan-objects.js';
 import { sha256Hex } from '../../../src/storage/stored-file.js';
@@ -103,6 +104,37 @@ it('no toca claves fuera de tenants/ ni claves que no reconoce', async () => {
 
   expect(await orphans.sweep(now)).toBe(0);
   expect(keys()).toEqual([...foreign].sort());
+});
+
+it('no borra un huérfano viejo que una escritura en curso vuelve a subir y referencia', async () => {
+  // Una transacción que se deshizo dejó el RIDE huérfano hace más de 7 días; un reintento vuelve a generarlo, igual
+  // byte a byte (la misma clave), y confirma su fila mientras la limpieza recorre el bucket.
+  const content = Buffer.from('<ride/>');
+  const key = artifactKey(s.tenant, document, 'RIDE_PDF', sha256Hex(content));
+  await objects.put(key, content, old);
+  // La limpieza lista el objeto (con su fecha vieja) y, justo después, el reintento lo sube y escribe su fila.
+  let listed!: () => void;
+  const hasListed = new Promise<void>((resolve) => (listed = resolve));
+  let saved!: () => void;
+  const hasSaved = new Promise<void>((resolve) => (saved = resolve));
+  const list = objects.list.bind(objects);
+  vi.spyOn(objects, 'list').mockImplementationOnce(async (...args) => {
+    const page = await list(...args);
+    listed();
+    await hasSaved;
+    return page;
+  });
+  const sweeping = orphans.sweep(now);
+  await hasListed;
+  await handle.db.transaction().execute(async (trx) => {
+    await new ArtifactStore(objects).save(trx, s.tenant, document, 'RIDE_PDF', content);
+    saved();
+    // La limpieza llega a comprobar la clave antes de que la fila se confirme.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+
+  expect(await sweeping).toBe(0);
+  expect(objects.objects.has(key)).toBe(true);
 });
 
 it('con el bucket caído la limpieza falla sin borrar, y scheduled no lanza', async () => {

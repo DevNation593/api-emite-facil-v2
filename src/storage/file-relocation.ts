@@ -5,6 +5,7 @@ import type { DB } from '../database/schema.js';
 import { describeError } from '../orchestration/fixed-delay-scheduler.js';
 import type { ArtifactKind } from './artifact-kind.js';
 import { artifactKey, certificateKey, sriResponseKey } from './object-keys.js';
+import { lockObjectKey } from './object-lock.js';
 import type { ObjectStore } from './object-store.js';
 import { sha256Hex } from './stored-file.js';
 
@@ -137,14 +138,19 @@ export class FileRelocation {
     if (row?.encrypted_p12 == null) return false;
     const sha256 = sha256Hex(row.encrypted_p12);
     const key = certificateKey(row.tenant_id, row.taxpayer_id, id, sha256);
-    if (!(await this.upload(key, row.encrypted_p12, `certificado=${id} emisor=${row.taxpayer_id}`))) return false;
-    // Solo si la columna sigue teniendo lo que se subió.
-    const updated = await sql`
-      UPDATE certificates SET encrypted_p12_sha256 = ${sha256}, encrypted_p12 = NULL
-       WHERE id = ${id} AND encrypted_p12 IS NOT NULL AND encode(sha256(encrypted_p12), 'hex') = ${sha256}`.execute(
-      this.db,
-    );
-    return Number(updated.numAffectedRows ?? 0) === 1;
+    const content = row.encrypted_p12;
+    // Subida y huella en una transacción con la clave bloqueada: la limpieza de huérfanos no la borra a medias.
+    return this.db.transaction().execute(async (trx) => {
+      await lockObjectKey(trx, key);
+      if (!(await this.upload(key, content, `certificado=${id} emisor=${row.taxpayer_id}`))) return false;
+      // Solo si la columna sigue teniendo lo que se subió.
+      const updated = await sql`
+        UPDATE certificates SET encrypted_p12_sha256 = ${sha256}, encrypted_p12 = NULL
+         WHERE id = ${id} AND encrypted_p12 IS NOT NULL AND encode(sha256(encrypted_p12), 'hex') = ${sha256}`.execute(
+        trx,
+      );
+      return Number(updated.numAffectedRows ?? 0) === 1;
+    });
   }
 
   private async attempt(id: string): Promise<boolean> {
@@ -155,11 +161,15 @@ export class FileRelocation {
     if (row?.response == null) return false;
     const sha256 = sha256Hex(row.response);
     const key = sriResponseKey(row.tenant_id, row.document_id, id, sha256);
-    if (!(await this.upload(key, row.response, `intento=${id} documento=${row.document_id}`))) return false;
-    const updated = await sql`
-      UPDATE sri_attempts SET response_sha256 = ${sha256}, response = NULL
-       WHERE id = ${id} AND response IS NOT NULL AND encode(sha256(response), 'hex') = ${sha256}`.execute(this.db);
-    return Number(updated.numAffectedRows ?? 0) === 1;
+    const content = row.response;
+    return this.db.transaction().execute(async (trx) => {
+      await lockObjectKey(trx, key);
+      if (!(await this.upload(key, content, `intento=${id} documento=${row.document_id}`))) return false;
+      const updated = await sql`
+        UPDATE sri_attempts SET response_sha256 = ${sha256}, response = NULL
+         WHERE id = ${id} AND response IS NOT NULL AND encode(sha256(response), 'hex') = ${sha256}`.execute(trx);
+      return Number(updated.numAffectedRows ?? 0) === 1;
+    });
   }
 
   /** Sube el archivo y lo relee: true solo si lo que quedó en el bucket es exactamente lo que se subió. */
