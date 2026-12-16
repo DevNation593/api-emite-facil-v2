@@ -3,7 +3,7 @@
 # %XX ya decodificados. Lo usan los contenedores de desarrollo para crear sus credenciales a partir de las mismas
 # DATABASE_URL, RABBITMQ_URL y REDIS_URL que lee la API, sin repetirlas en otras variables.
 #   connection-url.sh user|password|host|port|path|query URL
-# host, port y query no se decodifican: la query sale tal cual (sin el ?) para reconstruir la URL JDBC de Flyway.
+# host, port y query no se decodifican: la query sale tal cual (sin el ?).
 # Solo POSIX sh y awk: corre igual en las imágenes de PostgreSQL y RabbitMQ (Debian, Ubuntu) y de Redis (Alpine).
 set -eu
 part="$1"

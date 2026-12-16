@@ -1,0 +1,44 @@
+name: migraciones
+
+# Aplica a la base de producción las migraciones pendientes de db/migration al llegar a main; si no hay ninguna, no
+# cambia nada. También se lanza a mano (Actions → migraciones → Run workflow) para aplicar, validar o ver el estado.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'migrate aplica lo pendiente; validate comprueba sin cambiar nada; info lista el estado'
+        type: choice
+        options: [migrate, validate, info]
+        default: migrate
+
+permissions:
+  contents: read
+
+# Una ejecución a la vez y sin cancelar la que corre: una migración no se corta a medias.
+concurrency:
+  group: migraciones-produccion
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    # Los secrets son del entorno production (Settings → Environments), limitado a la rama main.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Las credenciales solo llegan a este paso; el migrador nunca imprime la URL ni la contraseña.
+      - name: Migraciones
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MIGRATE_DB_USER: ${{ secrets.MIGRATE_DB_USER }}
+          MIGRATE_DB_PASSWORD: ${{ secrets.MIGRATE_DB_PASSWORD }}
+          COMMAND: ${{ inputs.command || 'migrate' }}
+        run: node dist/database/migrate-cli.js "$COMMAND"

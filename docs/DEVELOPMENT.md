@@ -1,14 +1,14 @@
 # DEVELOPMENT — Guía maestra de implementación
 
 ## 1. Objetivo y decisiones irrevocables del MVP
-Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **factura (01)** con flujo completo firmado, recibido, autorizado y entregado; resto de documentos por fase. Backend **Node 24 + TypeScript + NestJS 12 + Kysely + Flyway**, PostgreSQL, RabbitMQ, Redis, frontend Next.js/TypeScript, Docker. Arquitectura monolito modular + workers.
+Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **factura (01)** con flujo completo firmado, recibido, autorizado y entregado; resto de documentos por fase. Backend **Node 24 + TypeScript + NestJS 12 + Kysely + migraciones SQL propias**, PostgreSQL, RabbitMQ, Redis, frontend Next.js/TypeScript, Docker. Arquitectura monolito modular + workers.
 
 ## 2. Documentos que debe leer el equipo
 1 PRD; 2 Cumplimiento SRI; 3 Arquitectura; 4 PostgreSQL; 5 Flujo; 6 Clave; 7 Firma; 8 SOAP; 9 Errores; 10 Seguridad; 11 API; 12 Pruebas; 13 Despliegue; 14 Integración XSD; 15 Certificación y paso a producción.
 
 ## 3. Orden exacto de trabajo
 - **Etapa 0 (conformidad)**: verificar ficha v2.34, resolución de proveedores y anexos desde el SRI; contrastar con el paquete oficial los XSD/XML de comprobantes y `xmldsig-core-schema.xsd` ya incorporados en `resources/xsd/`, y registrar URL, hash, fecha y texto normativo. Ver [anexo de integración de XSD](14-xsd-integration.md). Crear tabla `schema_registry`/catálogos. Confirmar aplicación de `RUC Proveedor` y habilitación del emisor.
-- **Etapa 1 (infra)**: repositorio con npm, Docker Compose, PostgreSQL/Flyway, RabbitMQ, Redis; CI, healthchecks y Testcontainers. El almacenamiento de objetos se decidió el 2026-12-16: un bucket compatible con S3, `adobe/s3mock` en local (doc 13).
+- **Etapa 1 (infra)**: repositorio con npm, Docker Compose, PostgreSQL con migraciones SQL, RabbitMQ, Redis; CI, healthchecks y Testcontainers. El almacenamiento de objetos se decidió el 2026-12-16: un bucket compatible con S3, `adobe/s3mock` en local (doc 13).
 - **Etapa 2 (seguridad)**: identidad (cuentas propias de la API), tenants, memberships/RBAC, taxpayers, sucursales/puntos; tenant isolation tests.
 - **Etapa 3 (datos)**: clientes/productos, tasas efectivas por fecha, validaciones, importes con `decimal.js`, persistencia secuenciales, outbox transaccional, idempotencia.
 - **Etapa 4 (fiscal)**: generador XML factura por versión, validación XSD y firma XAdES-BES. Fixture aceptado SRI es obligatorio antes de integrar emisión real.
@@ -28,7 +28,7 @@ Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **fact
 7. P12/password cifrados y referenciados, nunca enviados a mensajería ni logs.
 8. Prohibido perder/editar XML firmado, autorización o mensajes SRI; archivo con hash.
 9. No reemitir ni cambiar clave tras timeout sin consultar autorización y seguir política fiscal.
-10. Todo PR incluye prueba unitaria/integración/documentación y migration Flyway cuando proceda.
+10. Todo PR incluye prueba unitaria/integración/documentación y migración SQL en `db/migration` cuando proceda.
 
 ## 5. Primer sprint — Definition of Done
 - `docker compose up -d` levanta infra local con credenciales provistas por `.env` privado.
@@ -48,7 +48,7 @@ Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **fact
 ```bash
 # Infraestructura local: desde la raíz. Antes, copiar .env.example a .env y poner valores locales.
 docker compose --env-file .env -f infra/docker-compose.yml up -d
-# Migraciones con Flyway (lee el .env de la raíz).
+# Migraciones (lee el .env de la raíz; sin Docker).
 npm run migrate
 # Comprobar y probar: desde la raíz de este repositorio. Las de integración levantan sus propios contenedores (requiere Docker).
 npm ci

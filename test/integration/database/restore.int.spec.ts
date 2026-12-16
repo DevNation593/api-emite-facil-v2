@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  runFlyway,
+  runMigrationCli,
   startPostgres,
   type PostgresHandle,
 } from '../../support/containers.js';
@@ -46,11 +46,7 @@ describe.skipIf(process.platform === 'win32')(
 
     beforeAll(async () => {
       pg = await startPostgres();
-      const migrated = await runFlyway(
-        `${pg.internalUrl}?currentSchema=einvoice&sslmode=disable`,
-        pg.network,
-        'migrate',
-      );
+      const migrated = await runMigrationCli(`${pg.databaseUrl}?currentSchema=einvoice&sslmode=disable`);
       expect(migrated.exitCode, migrated.output).toBe(0);
       dir = mkdtempSync(path.join(tmpdir(), 'respaldo-'));
       const backup = script(['infra/backup/backup.sh', dir]);

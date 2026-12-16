@@ -1,4 +1,4 @@
-# 04 — Modelo PostgreSQL y migraciones Flyway
+# 04 — Modelo PostgreSQL y migraciones
 
 ## Principios
 Todos los registros de negocio llevan `tenant_id`; documentos fiscales también llevan `taxpayer_id`, `environment`, `document_type`, `schema_version`. IDs UUID; dinero `NUMERIC(18,6)` para cálculos internos con redondeo final por XSD; horas `TIMESTAMPTZ`; secuenciales `INTEGER/BIGINT`, representados como cadenas de 9 dígitos al serializar. Restricciones de unicidad, claves foráneas, índices compuestos y versionado optimista.
@@ -27,6 +27,8 @@ Todos los registros de negocio llevan `tenant_id`; documentos fiscales también 
 | audit_events | id, tenant_id, actor_id, action, entity_id, metadata_jsonb, created_at |
 
 ## Migraciones reales
+El migrador (`src/database/migrator.ts`) aplica los `V<n>__<descripción>.sql` de `db/migration` en orden, cada uno en su transacción, con un bloqueo para que dos ejecuciones no se pisen, y guarda en `schema_migrations` la versión y la huella SHA-256 de cada uno. Si una migración aplicada cambia o su archivo falta, se detiene: una migración publicada no se edita, se añade otra. `npm run migrate -- validate` comprueba sin cambiar nada (también falla si hay pendientes) y `npm run migrate -- info` lista el estado. Sobre una base que migró Flyway, la primera ejecución importa su historial (`flyway_schema_history`, que no se borra) sin volver a aplicar nada.
+
 El esquema vigente son las migraciones de `db/migration`: `V1__schema_registry.sql` y `V2__identity_tenancy.sql` (`tenants`, `users`, `memberships`, `taxpayers`, `establishments`, `emission_points`, `audit_events`). Difieren del esqueleto de abajo en dos puntos deliberados: usan `varchar` con `CHECK` en lugar de `char(n)`, que rellena con espacios, y `establishments` y `emission_points` llevan `tenant_id` con clave foránea compuesta hacia su padre. `users` identifica a cada persona por `(issuer, subject)` del proveedor OIDC y `memberships` tiene `id` propio con `UNIQUE (user_id, tenant_id)`. `V3__catalogs_billing.sql` añade los catálogos y la facturación:
 
 - **Catálogos** `identification_types`, `tax_rates` y `payment_methods`, sembrados desde la ficha técnica v2.34 (tablas 6, 17 y 24). `identification_types` lleva además el formato exigido a cada tipo y la marca de consumidor final.
@@ -103,7 +105,7 @@ CREATE TABLE outbox_events (
 Dentro de **una misma transacción PostgreSQL**, `SELECT ... FOR UPDATE` sobre fila de `document_sequences`; leer `next_value`, validar límite, incrementar, persistir documento y outbox. Alternativa `UPDATE ... RETURNING`. La reserva puede producir huecos si se aborta/cancela una emisión, y no debe reutilizarse indebidamente; política fiscal confirmada con SRI. En JPA usar `@Lock(PESSIMISTIC_WRITE)` sobre la fila y `@Transactional`.
 
 ## Tenant isolation
-No confiar en `tenantId` del body. Resolver desde token autorizado y filtrar todas las queries por ámbito; defensas opcionales PostgreSQL RLS. Tests de fuga cruzada en endpoints, jobs y URLs presignadas. Migraciones Flyway inmutables y pruebas de restore.
+No confiar en `tenantId` del body. Resolver desde token autorizado y filtrar todas las queries por ámbito; defensas opcionales PostgreSQL RLS. Tests de fuga cruzada en endpoints, jobs y URLs presignadas. Migraciones inmutables (el migrador comprueba su huella) y pruebas de restore.
 
 ## Fuentes oficiales y control de cambios
 - [SRI — Facturación electrónica](https://www.sri.gob.ec/facturacion-electronica): ficha técnica esquema off-line v2.34 (julio 2026), XSD y normativa.

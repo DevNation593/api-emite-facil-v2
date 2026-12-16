@@ -5,7 +5,7 @@ import { DocumentPipeline } from '../../../src/orchestration/document-pipeline.j
 import type { ArtifactKind } from '../../../src/storage/artifact-kind.js';
 import { artifactKey } from '../../../src/storage/object-keys.js';
 import { sha256Hex } from '../../../src/storage/stored-file.js';
-import { runFlyway, startStack, type StackHandle } from '../../support/containers.js';
+import { runMigrationCli, startStack, type StackHandle } from '../../support/containers.js';
 import {
   billingScenario,
   invoiceJson,
@@ -203,8 +203,8 @@ it('aRestoredBackupKeepsDocumentsArtifactsDefencesAndNumbering', async () => {
   }
 
   // Y la aplicación arrancaría sobre ella: el historial de migraciones está completo (validate falla si falta una).
-  const internal = new URL(stack.postgresInternalUrl);
-  internal.pathname = `/${restoredName}`;
-  const validated = await runFlyway(internal.toString(), stack.postgresNetwork, 'validate');
+  const restoredUrl = new URL(stack.databaseUrl);
+  restoredUrl.pathname = `/${restoredName}`;
+  const validated = await runMigrationCli(restoredUrl.toString(), 'validate');
   expect(validated.exitCode, validated.output).toBe(0);
 }, 180_000);
