@@ -10,6 +10,7 @@ import { ArtifactController } from './artifact.controller.js';
 import { ArtifactIntegrityVerifier } from './artifact-integrity-verifier.js';
 import { ArtifactStore } from './artifact-store.js';
 import { OBJECT_STORE, type ObjectStore } from './object-store.js';
+import { FileRelocation } from './file-relocation.js';
 import { ObjectStoreModule } from './object-store.module.js';
 
 /** El bucket de los archivos, los artefactos inmutables de los comprobantes, su descarga y la verificación de su huella. */
@@ -23,12 +24,18 @@ import { ObjectStoreModule } from './object-store.module.js';
       inject: [OBJECT_STORE],
     },
     {
+      provide: FileRelocation,
+      useFactory: (db: Kysely<DB>, registry: Registry, objects: ObjectStore) =>
+        new FileRelocation(db, registry, objects),
+      inject: [DATABASE, METRICS_REGISTRY, OBJECT_STORE],
+    },
+    {
       provide: ArtifactIntegrityVerifier,
       useFactory: (db: Kysely<DB>, registry: Registry, objects: ObjectStore) =>
         new ArtifactIntegrityVerifier(db, registry, objects),
       inject: [DATABASE, METRICS_REGISTRY, OBJECT_STORE],
     },
   ],
-  exports: [ObjectStoreModule, ArtifactStore, ArtifactIntegrityVerifier],
+  exports: [ObjectStoreModule, ArtifactStore, ArtifactIntegrityVerifier, FileRelocation],
 })
 export class StorageModule {}

@@ -174,6 +174,21 @@ describe('loadConfig', () => {
     );
   });
 
+  it('el traslado al bucket mueve 500 archivos por minuto, el primero a los 30 s, y lee sus variables', () => {
+    expect(loadConfig(base()).relocation).toEqual({ batchSize: 500, intervalMs: 60_000, initialDelayMs: 30_000 });
+    expect(
+      loadConfig({
+        ...base(),
+        EINVOICE_RELOCATION_BATCH_SIZE: '10',
+        EINVOICE_RELOCATION_INTERVAL_MS: '5000',
+        EINVOICE_RELOCATION_INITIAL_DELAY_MS: '0',
+      }).relocation,
+    ).toEqual({ batchSize: 10, intervalMs: 5000, initialDelayMs: 0 });
+    expect(() => loadConfig({ ...base(), EINVOICE_RELOCATION_BATCH_SIZE: '0' })).toThrow(
+      'EINVOICE_RELOCATION_BATCH_SIZE',
+    );
+  });
+
   it('EINVOICE_WORKER_ENABLED=false desactiva el worker', () => {
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'false' }).workerEnabled).toBe(false);
     expect(loadConfig({ ...base(), EINVOICE_WORKER_ENABLED: 'true' }).workerEnabled).toBe(true);

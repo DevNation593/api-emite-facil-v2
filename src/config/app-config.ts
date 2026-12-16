@@ -46,6 +46,8 @@ export interface AppConfig {
   webhooks: WebhookConfig;
   /** Verificación periódica de la huella de los artefactos (EINVOICE_INTEGRITY_*), solo en el worker. */
   integrity: { batchSize: number; intervalMs: number; initialDelayMs: number };
+  /** Traslado al bucket de los archivos que aún se guardan en la base. */
+  relocation: { batchSize: number; intervalMs: number; initialDelayMs: number };
   /** Bucket donde se guardan los archivos (S3_*). */
   storage: StorageConfig;
   metricsToken: string | null;
@@ -331,6 +333,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       batchSize: integer(env, 'EINVOICE_INTEGRITY_BATCH_SIZE', 2000, 1),
       intervalMs: integer(env, 'EINVOICE_INTEGRITY_INTERVAL_MS', 900_000, 1),
       initialDelayMs: integer(env, 'EINVOICE_INTEGRITY_INITIAL_DELAY_MS', 60_000, 0),
+    },
+    relocation: {
+      batchSize: integer(env, 'EINVOICE_RELOCATION_BATCH_SIZE', 500, 1),
+      intervalMs: integer(env, 'EINVOICE_RELOCATION_INTERVAL_MS', 60_000, 1),
+      initialDelayMs: integer(env, 'EINVOICE_RELOCATION_INITIAL_DELAY_MS', 30_000, 0),
     },
     storage: loadStorage(env),
     metricsToken: loadMetricsToken(env),
