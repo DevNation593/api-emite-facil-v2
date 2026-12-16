@@ -39,13 +39,15 @@ export interface ProbeCase {
   capture?: string;
   /** Cabeceras de la respuesta (en minúsculas) que el resultado guarda además de las de siempre. */
   checkHeaders?: string[];
+  /** El cuerpo es una exposición Prometheus: se guardan solo las líneas `einvoice_*` (`metricLines`). */
+  metrics?: boolean;
   /** `owner`, `none` o un usuario de `scenario.actors` (`auditor`, `biller`, `stranger`). */
   auth: string;
 }
 
 export interface ProbeResult {
   name: string;
-  request: Omit<ProbeCase, 'name' | 'capture' | 'checkHeaders'>;
+  request: Omit<ProbeCase, 'name' | 'capture' | 'checkHeaders' | 'metrics'>;
   status: number;
   contentType: string | string[] | null;
   allow: string | string[] | null;
@@ -100,7 +102,26 @@ export interface ScenarioHooks {
   seedArtifacts?(documentId: string): Promise<void>;
   /** E5: inserta esas entregas en el comprobante. */
   seedDeliveries?(documentId: string, deliveries: SeededDelivery[]): Promise<void>;
+  /** E6: inserta esos avisos en la suscripción (los de prueba sin comprobante) y devuelve sus ids en orden. */
+  seedWebhookDeliveries?(subscriptionId: string, documentId: string, deliveries: SeededWebhookDelivery[]): Promise<string[]>;
+  /** E6: guarda un certificado ACTIVE del emisor con la validez de `SEEDED_CERTIFICATE`. */
+  seedCertificate?(taxpayerId: string): Promise<void>;
 }
+export interface SeededWebhookDelivery {
+  eventType: string;
+  documentState: string | null;
+  status: 'PENDING' | 'SENDING' | 'SENT' | 'FAILED';
+  attemptCount: number;
+  lastStatus: number | null;
+  lastError: string | null;
+  occurredAt: string;
+  sentAt: string | null;
+  nextAttemptAt: string | null;
+}
+export const SEEDED_WEBHOOK_DELIVERIES: SeededWebhookDelivery[];
+export const SEEDED_CERTIFICATE: { validFrom: string; validTo: string };
+export const METRICS_TOKEN: string;
+export function metricLines(text: string): string[];
 export function runScenario(send: Send, hooks?: ScenarioHooks): Promise<Scenario>;
 export function caseRequest(probe: ProbeCase, scenario: Scenario): ProbeRequest;
 export function normalize(value: unknown, scenario: Scenario): unknown;

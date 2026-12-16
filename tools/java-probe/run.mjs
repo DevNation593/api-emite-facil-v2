@@ -9,7 +9,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { fail, javaArguments, javaSource, runTool, startJavaApp } from '../java-dump/java-app.mjs';
-import { runProbes, runScenario, SEEDED_ARTIFACTS, SEEDED_ATTEMPTS, sendRaw } from './probe.mjs';
+import {
+  METRICS_TOKEN,
+  runProbes,
+  runScenario,
+  SEEDED_ARTIFACTS,
+  SEEDED_ATTEMPTS,
+  SEEDED_CERTIFICATE,
+  sendRaw,
+} from './probe.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(resolve(here, '..', '..'), 'test', 'golden', 'http');
@@ -43,6 +51,11 @@ await runTool('java-probe', async (step, onFailure) => {
       SPRING_MAIL_PORT: '9',
       SMTP_STARTTLS: 'false',
     });
+  }
+  if (casesName === 'e6') {
+    // Avisos encendidos y sin los interruptores de desarrollo: solo https y direcciones públicas. Con el worker
+    // apagado nadie envía. Las métricas existen porque hay ficha.
+    Object.assign(env, { EINVOICE_WEBHOOKS_ENABLED: 'true', EINVOICE_METRICS_TOKEN: METRICS_TOKEN });
   }
   const app = await startJavaApp({ javaRepo, skipBuild, env, step, onFailure });
   try {
@@ -142,11 +155,55 @@ await runTool('java-probe', async (step, onFailure) => {
           }
         }),
     };
+    const webhookHooks = {
+      seedWebhookDeliveries: (subscriptionId, documentId, deliveries) =>
+        withDb(async (db) => {
+          const ids = [];
+          for (const delivery of deliveries) {
+            const test = delivery.documentState === null;
+            const inserted = await db.query(
+              `INSERT INTO webhook_deliveries (tenant_id, subscription_id, event_id, event_type, document_id, document_state,
+                 status, attempt_count, last_status, last_error, occurred_at, sent_at, next_attempt_at, sending_since)
+               SELECT tenant_id, id, gen_random_uuid(), $2, $3, $4, $5::text, $6, $7, $8, $9::timestamptz, $10::timestamptz,
+                 $11::timestamptz, CASE WHEN $5::text = 'SENDING' THEN $9::timestamptz END
+                 FROM webhook_subscriptions WHERE id = $1 RETURNING id`,
+              [
+                subscriptionId,
+                delivery.eventType,
+                test ? null : documentId,
+                delivery.documentState,
+                delivery.status,
+                delivery.attemptCount,
+                delivery.lastStatus,
+                delivery.lastError,
+                delivery.occurredAt,
+                delivery.sentAt,
+                delivery.nextAttemptAt,
+              ],
+            );
+            ids.push(inserted.rows[0].id);
+          }
+          return ids;
+        }),
+      seedCertificate: (taxpayerId) =>
+        withDb((db) =>
+          db.query(
+            `INSERT INTO certificates (id, tenant_id, taxpayer_id, subject, issuer, serial_number, valid_from, valid_to,
+               fingerprint_sha256, encrypted_p12, encrypted_password, status, created_by)
+             SELECT gen_random_uuid(), t.tenant_id, t.id, 'CN=Sondeo', 'CN=Sondeo', '01', $2::timestamptz, $3::timestamptz,
+               repeat('ab', 32), decode('00', 'hex'), decode('00', 'hex'), 'ACTIVE',
+               (SELECT user_id FROM memberships m WHERE m.tenant_id = t.tenant_id AND m.role = 'OWNER' LIMIT 1)
+               FROM taxpayers t WHERE t.id = $1`,
+            [taxpayerId, SEEDED_CERTIFICATE.validFrom, SEEDED_CERTIFICATE.validTo],
+          ),
+        ),
+    };
     const hooksByCases = {
       e2: undefined,
       e3: { authorize: hooks.authorize },
       e4: hooks,
       e5: { ...hooks, ...deliveryHooks },
+      e6: { ...hooks, ...webhookHooks },
     };
     const scenario = await runScenario(send, hooksByCases[casesName]);
     step(`ejecutar ${cases.length} casos`);
