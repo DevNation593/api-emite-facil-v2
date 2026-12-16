@@ -389,12 +389,23 @@ export interface Tenants {
   status: Generated<string>;
 }
 
+export interface TenantSubscriptions {
+  modules: Generated<string[]>;
+  plan: Generated<string>;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  valid_until: string | null;
+}
+
 export interface Users {
   created_at: Generated<Timestamp>;
   email: string | null;
   email_verified_at: Timestamp | null;
   id: Generated<string>;
   password_hash: string | null;
+  platform_admin: Generated<boolean>;
 }
 
 export interface UserTokens {
@@ -473,6 +484,7 @@ export interface DB {
   state_events: StateEvents;
   tax_rates: TaxRates;
   taxpayers: Taxpayers;
+  tenant_subscriptions: TenantSubscriptions;
   tenants: Tenants;
   user_tokens: UserTokens;
   users: Users;

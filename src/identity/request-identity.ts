@@ -12,6 +12,8 @@ export interface UserIdentity {
   sessionId: string;
   email: string | null;
   emailVerified: boolean;
+  /** Administra la plataforma: suscripciones y submódulos de todas las empresas. */
+  platformAdmin: boolean;
 }
 
 const IDENTITY = Symbol('einvoice.requestIdentity');

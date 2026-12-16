@@ -35,6 +35,11 @@ tags:
   - name: certificates
   - name: webhooks
   - name: api-keys
+  - name: admin
+    description: >
+      Panel de la plataforma: suscripción de cada empresa (plan, estado, vigencia) y los submódulos
+      de comprobantes que tiene habilitados. Solo para cuentas con platformAdmin (se concede en la
+      base, no por la API); a cualquier otra persona o a una API key responde 403.
 paths:
   /auth/register:
     post:
@@ -303,6 +308,27 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tenant' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /tenants/current/subscription:
+    get:
+      tags: [tenants]
+      operationId: getCurrentTenantSubscription
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      summary: >
+        Suscripción de la empresa activa: plan, estado, vigencia, si hoy puede emitir y los submódulos
+        de comprobantes que tiene. Cualquier rol de la empresa la lee.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Suscripción de la empresa activa.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TenantSubscription' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
@@ -1619,6 +1645,73 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /admin/subscriptions:
+    get:
+      tags: [admin]
+      operationId: listSubscriptions
+      summary: >
+        Suscripciones de todas las empresas, por nombre de la empresa, paginadas; q busca por nombre
+        de la empresa, comienzo del RUC o correo del propietario. Solo platformAdmin.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/SubscriptionStatus' } }
+      responses:
+        '200':
+          description: Página de suscripciones.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+                  page: { type: integer }
+                  size: { type: integer }
+                  total: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/subscriptions/{tenantId}:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [admin]
+      operationId: getSubscription
+      summary: La suscripción de una empresa. Solo platformAdmin.
+      responses:
+        '200':
+          description: Suscripción.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [admin]
+      operationId: updateSubscription
+      summary: >
+        Cambia el plan, el estado, la vigencia y los submódulos de una empresa, con su evento de
+        auditoría. Desde ese momento una empresa suspendida, cancelada o vencida no emite (403
+        SUBSCRIPTION_INACTIVE), ni un tipo de comprobante cuyo submódulo no tiene (403
+        MODULE_NOT_ENABLED). Los submódulos repetidos cuentan una vez. Solo platformAdmin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateSubscriptionRequest' }
+      responses:
+        '200':
+          description: Suscripción actualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -1701,11 +1794,76 @@ components:
         token: { type: string, minLength: 1, maxLength: 200 }
     Me:
       type: object
-      required: [id, email, emailVerified]
+      required: [id, email, emailVerified, platformAdmin]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         emailVerified: { type: boolean }
+        platformAdmin:
+          type: boolean
+          description: La cuenta administra la plataforma (suscripciones y submódulos de las empresas).
+    Submodule:
+      type: string
+      description: >
+        Submódulos de comprobantes que se asignan a una empresa: factura (01), nota de débito (05),
+        nota de crédito (04), guía de remisión (06), liquidación de compra (03) y comprobante de
+        retención (07). Una empresa nueva tiene INVOICE, CREDIT_NOTE y DEBIT_NOTE.
+      enum: [INVOICE, DEBIT_NOTE, CREDIT_NOTE, DELIVERY_GUIDE, PURCHASE_SETTLEMENT, WITHHOLDING]
+    SubscriptionPlan:
+      type: string
+      description: >
+        Plan de la empresa. Fija el cupo de comprobantes por mes (FREE 50, ENTREPRENEUR 300, SME 1500,
+        ENTERPRISE 10000), que se muestra para seguir el consumo: la emisión no se corta al llegar a él.
+      enum: [FREE, ENTREPRENEUR, SME, ENTERPRISE]
+    SubscriptionStatus:
+      type: string
+      description: >
+        TRIAL y ACTIVE emiten hasta su validUntil; SUSPENDED y CANCELLED no. Una empresa nueva queda en
+        TRIAL, sin vencimiento.
+      enum: [TRIAL, ACTIVE, SUSPENDED, CANCELLED]
+    Subscription:
+      type: object
+      required: [tenantId, tenantName, ruc, ownerEmail, plan, status, validUntil, modules, documentsUsed, documentsQuota, updatedAt]
+      properties:
+        tenantId: { type: string, format: uuid }
+        tenantName: { type: string }
+        ruc: { type: [string, 'null'], description: RUC del primer emisor de la empresa, si ya lo registró. }
+        ownerEmail: { type: [string, 'null'], description: Correo del propietario más antiguo. }
+        plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que puede emitir; null sin vencimiento. }
+        modules:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Submodule' }
+        documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción con fecha de emisión en el mes en curso. }
+        documentsQuota: { type: integer, minimum: 0, description: Cupo del plan para el mes. }
+        updatedAt: { type: string, format: date-time }
+    TenantSubscription:
+      type: object
+      required: [plan, status, validUntil, active, modules, documentsUsed, documentsQuota]
+      properties:
+        plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que puede emitir; null sin vencimiento. }
+        active: { type: boolean, description: Si hoy puede emitir; en prueba o activa, y sin vencer. }
+        modules:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Submodule' }
+        documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción con fecha de emisión en el mes en curso. }
+        documentsQuota: { type: integer, minimum: 0, description: Cupo del plan para el mes. }
+    UpdateSubscriptionRequest:
+      type: object
+      required: [plan, status, modules]
+      properties:
+        plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        validUntil: { type: [string, 'null'], format: date }
+        modules:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Submodule' }
     Problem:
       type: object
       required: [status, errorCode, correlationId]
@@ -1729,6 +1887,8 @@ components:
             - TENANT_HEADER_INVALID
             - TENANT_FORBIDDEN
             - ROLE_FORBIDDEN
+            - SUBSCRIPTION_INACTIVE
+            - MODULE_NOT_ENABLED
             - NOT_FOUND
             - VALIDATION_FAILED
             - MALFORMED_REQUEST

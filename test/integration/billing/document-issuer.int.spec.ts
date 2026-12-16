@@ -151,6 +151,11 @@ function issueBroken(
 }
 
 it('un XML inválido se rechaza sin dejar rastro', async () => {
+  // La pieza de prueba es una liquidación de compra: la empresa necesita ese submódulo.
+  await db.query(
+    `UPDATE tenant_subscriptions SET modules = array_append(modules, 'PURCHASE_SETTLEMENT') WHERE tenant_id = $1`,
+    [s.tenant],
+  );
   // El contador de liquidaciones del punto ya existe: la reserva lo avanzaría si no se revirtiera.
   await db.query(
     `INSERT INTO document_sequences (tenant_id, emission_point_id, environment, document_type, next_value)

@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 describe('migraciones con Flyway', () => {
-  it('Flyway 12.4.0 aplica V1–V19 y V21 sobre una base vacía y valida sus checksums', async () => {
+  it('Flyway 12.4.0 aplica V1–V21 sobre una base vacía y valida sus checksums', async () => {
     const pgc = await startPostgres();
     cleanups.push(() => pgc.stop());
     expect((await runFlyway(pgc.internalUrl, pgc.network, 'migrate')).exitCode).toBe(0);
@@ -47,8 +47,7 @@ describe('migraciones con Flyway', () => {
       pgc.databaseUrl,
       'SELECT version, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank',
     );
-    // V20 es de otra rama aún sin fusionar.
-    expect(rows.map((r) => r.version)).toEqual([...Array.from({ length: 19 }, (_, i) => String(i + 1)), '21']);
+    expect(rows.map((r) => r.version)).toEqual(Array.from({ length: 21 }, (_, i) => String(i + 1)));
     expect(rows.every((r) => r.success)).toBe(true);
     expect((await runFlyway(pgc.internalUrl, pgc.network, 'validate')).exitCode).toBe(0);
   });

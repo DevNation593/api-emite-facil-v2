@@ -12,7 +12,7 @@ API y worker del SaaS de facturación electrónica para Ecuador, en Node 24, Typ
 
 ## Estructura
 
-- `src/<módulo>/`: código NestJS por módulo (`tenancy`, `identity`, `apikey`, `taxpayer`, `catalog`, `sequence`, `billing`, `notes`, `xml`, `signature`, `certificate`, `sri`, `orchestration`, `storage`, `delivery`, `webhook`, `compliance`, `observability` y `common`).
+- `src/<módulo>/`: código NestJS por módulo (`tenancy`, `subscription`, `identity`, `apikey`, `taxpayer`, `catalog`, `sequence`, `billing`, `notes`, `xml`, `signature`, `certificate`, `sri`, `orchestration`, `storage`, `delivery`, `webhook`, `compliance`, `observability` y `common`).
 - `src/main.ts`: arranque (API o API+worker); `src/bootstrap.ts` expone `createApp`, que crea la app sin escuchar.
 - `db/migration/`: migraciones Flyway `V1`, `V2`…; lo nuevo va como la siguiente versión. Una migración publicada no se edita: se añade otra.
 - `resources/xsd/`: XSD y XML de ejemplo del SRI, resueltos sin red.
