@@ -51,6 +51,31 @@ it('finishedNotificationsOlderThanTheRetentionAreDeletedAndNothingElse', async (
   expect(await exists(oldSending)).toBe(true);
 });
 
+it('un aviso fallido que se reintenta mientras corre la purga no se borra', async () => {
+  const subscribed = await h.subscribe(s, 'document.authorized');
+  const retried = await delivery(subscribed, 'FAILED', 120);
+  const other = await delivery(subscribed, 'FAILED', 120);
+
+  // Como el reintento manual: bloquea la fila y la pasa a PENDING antes de confirmar.
+  await h.db.query('BEGIN');
+  try {
+    await h.db.query('SELECT id FROM webhook_deliveries WHERE id = $1 FOR UPDATE', [retried]);
+    await h.db.query(`UPDATE webhook_deliveries SET status = 'PENDING', next_attempt_at = now() WHERE id = $1`, [
+      retried,
+    ]);
+    const purging = purge().purge();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await h.db.query('COMMIT');
+    await purging;
+  } catch (error) {
+    await h.db.query('ROLLBACK');
+    throw error;
+  }
+
+  expect(await exists(retried)).toBe(true);
+  expect(await exists(other)).toBe(false);
+});
+
 it('aLargeBacklogIsDeletedInBatchesUntilNothingIsLeft', async () => {
   const subscribed = await h.subscribe(s, 'document.authorized');
   await h.db.query(

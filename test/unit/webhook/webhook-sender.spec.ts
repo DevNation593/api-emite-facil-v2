@@ -315,6 +315,66 @@ it.each([
   expect(result.status).toBe(code);
 });
 
+it('una respuesta informativa se descarta y cuenta la definitiva', async () => {
+  // Las dos respuestas en una misma escritura, y también en escrituras separadas.
+  const { port: together } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 103 Early Hints\r\nLink: </estilo.css>; rel=preload\r\n\r\nHTTP/1.1 200 OK\r\n\r\n');
+  });
+  const { port: apart } = await rawServer((socket) => {
+    socket.write('HTTP/1.1 100 Continue\r\n\r\n');
+    setTimeout(() => socket.write('HTTP/1.1 102 Processing\r\nX: 1\r\n\r\n'), 50);
+    setTimeout(() => socket.end('HTTP/1.1 500 Error\r\n\r\n'), 100);
+  });
+
+  expect(await sender.send(url(`http://127.0.0.1:${together}/x`), LOCAL, HEADERS, BODY)).toEqual({
+    status: 200,
+    error: null,
+  });
+  expect(await sender.send(url(`http://127.0.0.1:${apart}/x`), LOCAL, HEADERS, BODY)).toEqual({
+    status: 500,
+    error: null,
+  });
+});
+
+it('sin respuesta definitiva tras una informativa no hay respuesta', async () => {
+  const { port: onlyInformational } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 103 Early Hints\r\n\r\n');
+  });
+  const { port: cutHeaders } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 103 Early Hints\r\nLink: </a>');
+  });
+
+  for (const port of [onlyInformational, cutHeaders]) {
+    const { result, ms } = await timed(sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY));
+    expect(result).toEqual({ status: 0, error: 'El receptor respondió algo que no es HTTP' });
+    expect(ms).toBeLessThan(1_000);
+  }
+});
+
+it('las respuestas informativas sin fin se dejan de leer en el tope', async () => {
+  const { port } = await rawServer((socket) => {
+    const pump = (): void => {
+      while (!socket.destroyed && socket.write('HTTP/1.1 103 Early Hints\r\nLink: </a>\r\n\r\n'));
+      if (!socket.destroyed) socket.once('drain', pump);
+    };
+    pump();
+  });
+
+  const { result, ms } = await timed(sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY));
+
+  expect(result).toEqual({ status: 0, error: 'El receptor respondió algo que no es HTTP' });
+  expect(ms).toBeLessThan(1_000);
+});
+
+it('un 101 no es informativo: es la respuesta y no se entrega', async () => {
+  const { port } = await rawServer((socket) => {
+    socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\n\r\n');
+  });
+  const result = await sender.send(url(`http://127.0.0.1:${port}/x`), LOCAL, HEADERS, BODY);
+  expect(result).toEqual({ status: 101, error: null });
+  expect(delivered(result)).toBe(false);
+});
+
 it('aDroppedConnectionOrAClosedPortIsReportedNotThrown', async () => {
   const dropping = await rawServer((socket) => socket.destroy());
   const free = createNetServer();
