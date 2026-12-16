@@ -1,6 +1,6 @@
 -- El plan pasa de la empresa a la cuenta de su propietario, como lo vende la portada: cada plan fija
 -- cuántos comprobantes autorizados en producción entran al mes y cuántas empresas lleva la cuenta. Los
--- submódulos siguen por empresa. V21 queda para los archivos en el bucket (PR aparte).
+-- submódulos siguen por empresa.
 
 CREATE TABLE account_subscriptions (
  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

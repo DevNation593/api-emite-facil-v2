@@ -9,6 +9,9 @@ const base = (): NodeJS.ProcessEnv => ({
   EINVOICE_MASTER_KEY: MASTER_KEY,
   EINVOICE_JWT_SECRET: JWT_SECRET,
   EINVOICE_WEB_URL: 'http://localhost:3000',
+  S3_BUCKET: 'einvoice',
+  S3_ACCESS_KEY_ID: 'clave',
+  S3_SECRET_ACCESS_KEY: 'muy-secreta',
 });
 
 function without(name: string): NodeJS.ProcessEnv {
@@ -168,6 +171,41 @@ describe('loadConfig', () => {
     );
     expect(() => loadConfig({ ...base(), EINVOICE_INTEGRITY_INTERVAL_MS: 'x' })).toThrow(
       'EINVOICE_INTEGRITY_INTERVAL_MS',
+    );
+  });
+
+  it('el traslado al bucket mueve 500 archivos por minuto, el primero a los 30 s, y lee sus variables', () => {
+    expect(loadConfig(base()).relocation).toEqual({ batchSize: 500, intervalMs: 60_000, initialDelayMs: 30_000 });
+    expect(
+      loadConfig({
+        ...base(),
+        EINVOICE_RELOCATION_BATCH_SIZE: '10',
+        EINVOICE_RELOCATION_INTERVAL_MS: '5000',
+        EINVOICE_RELOCATION_INITIAL_DELAY_MS: '0',
+      }).relocation,
+    ).toEqual({ batchSize: 10, intervalMs: 5000, initialDelayMs: 0 });
+    expect(() => loadConfig({ ...base(), EINVOICE_RELOCATION_BATCH_SIZE: '0' })).toThrow(
+      'EINVOICE_RELOCATION_BATCH_SIZE',
+    );
+  });
+
+  it('la limpieza de huérfanos borra lo de más de 7 días una vez al día, nunca con menos de una hora', () => {
+    expect(loadConfig(base()).orphans).toEqual({
+      minAgeMs: 604_800_000,
+      intervalMs: 86_400_000,
+      initialDelayMs: 300_000,
+    });
+    expect(
+      loadConfig({
+        ...base(),
+        EINVOICE_ORPHANS_MIN_AGE_MS: '3600000',
+        EINVOICE_ORPHANS_INTERVAL_MS: '5000',
+        EINVOICE_ORPHANS_INITIAL_DELAY_MS: '0',
+      }).orphans,
+    ).toEqual({ minAgeMs: 3_600_000, intervalMs: 5000, initialDelayMs: 0 });
+    // Con un plazo corto podría borrar el objeto de una transacción que aún no se confirma.
+    expect(() => loadConfig({ ...base(), EINVOICE_ORPHANS_MIN_AGE_MS: '60000' })).toThrow(
+      'EINVOICE_ORPHANS_MIN_AGE_MS',
     );
   });
 
@@ -424,5 +462,37 @@ describe('avisos', () => {
     expect(
       messageOf({ ...base(), EINVOICE_WEBHOOKS_SEND_LEASE: '10s' }),
     ).toContain('send-lease debe ser mayor que total-timeout');
+  });
+});
+
+describe('almacenamiento de objetos', () => {
+  it('lee el bucket y sus credenciales, con región auto, sin endpoint y sin path-style por defecto', () => {
+    expect(loadConfig(base()).storage).toEqual({
+      bucket: 'einvoice',
+      endpoint: null,
+      region: 'auto',
+      accessKeyId: 'clave',
+      secretAccessKey: 'muy-secreta',
+      forcePathStyle: false,
+    });
+    expect(
+      loadConfig({
+        ...base(),
+        S3_ENDPOINT: 'https://storage.googleapis.com',
+        S3_REGION: 'us-east1',
+        S3_FORCE_PATH_STYLE: 'true',
+      }).storage,
+    ).toMatchObject({ endpoint: 'https://storage.googleapis.com', region: 'us-east1', forcePathStyle: true });
+  });
+
+  it.each(['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'])('sin %s no arranca', (name) => {
+    expect(messageOf(without(name))).toContain(name);
+  });
+
+  it('un endpoint inválido no arranca y el error no lleva la clave secreta', () => {
+    const message = messageOf({ ...base(), S3_ENDPOINT: 'no es una url' });
+    expect(message).toContain('S3_ENDPOINT');
+    expect(message).not.toContain('muy-secreta');
+    expect(messageOf({ ...base(), S3_FORCE_PATH_STYLE: 'quizas' })).toContain('S3_FORCE_PATH_STYLE');
   });
 });

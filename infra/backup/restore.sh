@@ -49,7 +49,9 @@ tables="$(query "SELECT count(*) FROM information_schema.tables WHERE table_sche
 
 run pg_restore -U "$PGUSER" --no-owner --single-transaction -d "$database" < "$file"
 
-mismatched="$(query "SELECT count(*) FROM \"$schema\".document_artifacts WHERE encode(sha256(content), 'hex') <> sha256")"
+# Solo los artefactos de antes del bucket guardan el contenido en la base; el de los demás vive en el bucket, que no
+# va en el volcado, y lo comprueba la verificación de integridad del worker.
+mismatched="$(query "SELECT count(*) FROM \"$schema\".document_artifacts WHERE content IS NOT NULL AND encode(sha256(content), 'hex') <> sha256")"
 triggers="$(query "SELECT count(*) FROM pg_trigger WHERE tgrelid = '\"$schema\".document_artifacts'::regclass AND NOT tgisinternal")"
 echo "comprobantes: $(query "SELECT count(*) FROM \"$schema\".fiscal_documents")"
 echo "artefactos: $(query "SELECT count(*) FROM \"$schema\".document_artifacts")"

@@ -10,6 +10,8 @@ import { DueDeliveryScheduler } from '../delivery/due-delivery-scheduler.js';
 import { AUTH_PURGE_INTERVAL_MS, AuthPurge } from '../identity/auth-purge.js';
 import { RabbitConnection, RabbitModule } from '../infrastructure/rabbit.module.js';
 import { ARTIFACT_INTEGRITY, ArtifactIntegrityVerifier } from '../storage/artifact-integrity-verifier.js';
+import { FILE_RELOCATION, FileRelocation } from '../storage/file-relocation.js';
+import { ORPHAN_OBJECTS, OrphanObjects } from '../storage/orphan-objects.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { DueWebhookScheduler } from '../webhook/due-webhook-scheduler.js';
 import { WebhookDeliveryService } from '../webhook/webhook-delivery.service.js';
@@ -74,6 +76,8 @@ export class WorkerModule {
             schedule: WorkerSchedule,
             webhookPurge: WebhookHistoryPurge,
             integrity: ArtifactIntegrityVerifier,
+            relocation: FileRelocation,
+            orphans: OrphanObjects,
             config: AppConfig,
           ) =>
             new FixedDelayScheduler([
@@ -103,8 +107,31 @@ export class WorkerModule {
                 intervalMs: config.integrity.intervalMs,
                 run: () => integrity.scheduled(config.integrity.batchSize),
               },
+              {
+                // Los archivos que aún se guardan en la base, al bucket por lotes. Termina sin trabajo cuando no queda
+                // ninguno, y entonces una migración borra las columnas.
+                name: FILE_RELOCATION,
+                initialDelayMs: config.relocation.initialDelayMs,
+                intervalMs: config.relocation.intervalMs,
+                run: () => relocation.scheduled(config.relocation.batchSize),
+              },
+              {
+                // Los objetos del bucket que ninguna fila referencia (de transacciones que se deshicieron), una vez al día.
+                name: ORPHAN_OBJECTS,
+                initialDelayMs: config.orphans.initialDelayMs,
+                intervalMs: config.orphans.intervalMs,
+                run: () => orphans.scheduled(),
+              },
             ]),
-          inject: [AuthPurge, WorkerSchedule, WebhookHistoryPurge, ArtifactIntegrityVerifier, APP_CONFIG],
+          inject: [
+            AuthPurge,
+            WorkerSchedule,
+            WebhookHistoryPurge,
+            ArtifactIntegrityVerifier,
+            FileRelocation,
+            OrphanObjects,
+            APP_CONFIG,
+          ],
         },
       ],
     };

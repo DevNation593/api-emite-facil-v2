@@ -2,12 +2,18 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 import { Histogram, type Registry } from 'prom-client';
 import { isoInstant } from '../common/date-time.js';
 import type { DB } from '../database/schema.js';
+import { sriResponseKey } from '../storage/object-keys.js';
+import { lockObjectKey } from '../storage/object-lock.js';
+import type { ObjectStore } from '../storage/object-store.js';
+import { readVerified, sha256Hex } from '../storage/stored-file.js';
 import { codeOf, type SriEnvironment } from './sri-environment.js';
 import type { AuthorizationResult, ReceptionResult, SriMessage } from './sri-results.js';
 
 /*
  * Bitácora de las llamadas al SRI. Un intento se abre antes de llamar y se
- * cierra con su resultado; mientras está abierto (outcome nulo) la llamada se considera en curso.
+ * cierra con su resultado; mientras está abierto (outcome nulo) la llamada se considera en curso. La respuesta cruda
+ * del SRI va al bucket y el intento guarda su huella; se sube antes de cerrar el intento, así que si el bucket falla
+ * el intento sigue abierto y el envío se concilia después consultando la autorización, nunca reenviando a ciegas.
  */
 
 type Db = Kysely<DB> | Transaction<DB>;
@@ -39,7 +45,10 @@ const utc = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', '
 export class SriAttemptLog {
   private readonly calls: Histogram<'operation' | 'environment' | 'outcome'>;
 
-  constructor(registry: Registry) {
+  constructor(
+    registry: Registry,
+    private readonly objects: ObjectStore,
+  ) {
     // Cuánto tardó el SRI y qué respondió, por operación y ambiente: sin datos del comprobante.
     this.calls = new Histogram({
       name: 'einvoice_sri_calls_seconds',
@@ -82,6 +91,42 @@ export class SriAttemptLog {
     return this.complete(db, attemptId, outcome, result, keepResponse ? result.rawResponse : null);
   }
 
+  /** La respuesta cruda del SRI en ese intento, si se conservó; null si no o si el intento es de otra empresa. */
+  async response(db: Db, tenantId: string, attemptId: string): Promise<Buffer | null> {
+    const row = (
+      await sql<{ document_id: string; response: Buffer | null; response_sha256: string | null }>`
+        SELECT document_id, response, response_sha256 FROM sri_attempts
+         WHERE id = ${attemptId} AND tenant_id = ${tenantId}`.execute(db)
+    ).rows[0];
+    if (row === undefined) return null;
+    if (row.response !== null) return row.response;
+    if (row.response_sha256 === null) return null;
+    return readVerified(
+      this.objects,
+      sriResponseKey(tenantId, row.document_id, attemptId, row.response_sha256),
+      row.response_sha256,
+      `intento=${attemptId} documento=${row.document_id}`,
+    );
+  }
+
+  /**
+   * Sube la respuesta del intento al bucket y devuelve su huella; null si el intento ya no está abierto (no sube nada).
+   * Un fallo del bucket se lanza: el intento queda abierto.
+   */
+  private async storeResponse(db: Db, attemptId: string, response: Buffer): Promise<string | null> {
+    const open = (
+      await sql<{ tenant_id: string; document_id: string }>`
+        SELECT tenant_id, document_id FROM sri_attempts WHERE id = ${attemptId} AND outcome IS NULL`.execute(db)
+    ).rows[0];
+    if (open === undefined) return null;
+    const sha256 = sha256Hex(response);
+    const key = sriResponseKey(open.tenant_id, open.document_id, attemptId, sha256);
+    // En la transacción que cierra el intento: la limpieza de huérfanos no borra la clave hasta que se confirme.
+    await lockObjectKey(db, key);
+    await this.objects.put(key, response);
+    return sha256;
+  }
+
   private async complete(
     db: Db,
     attemptId: string,
@@ -89,10 +134,12 @@ export class SriAttemptLog {
     result: { sriStatus: string | null; httpStatus: number | null; errorDetail: string | null; messages: SriMessage[] },
     response: Buffer | null,
   ): Promise<boolean> {
+    const responseSha256 = response === null ? null : await this.storeResponse(db, attemptId, response);
+    if (response !== null && responseSha256 === null) return false;
     const closed = await sql<{ operation: string; environment: string; seconds: string }>`
       UPDATE sri_attempts
       SET outcome = ${outcome}, sri_status = ${result.sriStatus}, http_status = ${result.httpStatus},
-       error_detail = ${result.errorDetail}, response = ${response}, completed_at = clock_timestamp()
+       error_detail = ${result.errorDetail}, response_sha256 = ${responseSha256}, completed_at = clock_timestamp()
       WHERE id = ${attemptId} AND outcome IS NULL
       RETURNING operation, environment, extract(epoch FROM (completed_at - started_at)) AS seconds`.execute(db);
     const row = closed.rows[0];
