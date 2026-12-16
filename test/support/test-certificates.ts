@@ -27,13 +27,22 @@ interface Pair {
   cert: forge.pki.Certificate;
 }
 
+/**
+ * El número de serie (hexadecimal) que sale de esos bytes aleatorios: un INTEGER de DER positivo y mínimo, con el
+ * primer byte entre 01 y 7f. Con 00 delante (forge lo escribe tal cual) Node rechaza el certificado.
+ */
+export function serialNumberFrom(random: Buffer): string {
+  const bytes = Buffer.from(random);
+  bytes[0] = (bytes[0]! % 0x7f) + 1;
+  return bytes.toString('hex');
+}
+
 function pair(bits: number, startDays: number, validityDays: number): Pair {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: bits });
   const key = forge.pki.privateKeyFromPem(privateKey.export({ type: 'pkcs1', format: 'pem' }).toString());
   const cert = forge.pki.createCertificate();
   cert.publicKey = forge.pki.publicKeyFromPem(publicKey.export({ type: 'spki', format: 'pem' }).toString());
-  // Positivo: el primer byte por debajo de 0x80.
-  cert.serialNumber = `0${randomBytes(8).toString('hex')}`;
+  cert.serialNumber = serialNumberFrom(randomBytes(8));
   const start = new Date(Math.floor(Date.now() / 1000) * 1000 + startDays * DAY);
   cert.validity.notBefore = start;
   cert.validity.notAfter = new Date(start.getTime() + validityDays * DAY);
