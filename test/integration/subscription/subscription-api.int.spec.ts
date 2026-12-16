@@ -22,7 +22,8 @@ import { registerAndLogin, startTestApp, type TestApp } from '../../support/test
 
 /*
  * Suscripciones: el panel de administración de la plataforma (solo platformAdmin), la suscripción que
- * ve cada empresa y el corte de la emisión cuando la empresa no está activa o no tiene el submódulo.
+ * ve cada empresa, el límite de empresas de la cuenta y el corte de la emisión cuando la cuenta no está
+ * activa o llegó al cupo, o la empresa no tiene el submódulo.
  */
 let stack: StackHandle;
 let testApp: TestApp;
@@ -53,6 +54,16 @@ async function adminToken(): Promise<string> {
   const admin = await registerAndLogin(http());
   await db.query('UPDATE users SET platform_admin = true WHERE id = $1', [admin.userId]);
   return admin.accessToken;
+}
+
+/** El plan de la cuenta de esa persona, leído de la base. */
+async function accountPlan(userId: string): Promise<string> {
+  const row = await db.query('SELECT plan FROM account_subscriptions WHERE user_id = $1', [userId]);
+  return row.rows[0].plan as string;
+}
+
+function createTenant(token: string, name = 'Otra empresa') {
+  return http().post('/api/v1/tenants').set('Authorization', bearer(token)).send({ name });
 }
 
 function change(
@@ -94,8 +105,7 @@ describe('acceso al panel', () => {
       const res = await call().expect(403);
       expect(res.body.errorCode).toBe('FORBIDDEN');
     }
-    const row = await db.query('SELECT plan FROM tenant_subscriptions WHERE tenant_id = $1', [owner.tenant]);
-    expect(row.rows).toEqual([{ plan: 'FREE' }]);
+    expect(await accountPlan(owner.userId)).toBe('FREE');
   });
 
   it('pide la sesión de una persona: sin token 401 y con una API key 403', async () => {
@@ -115,7 +125,7 @@ describe('acceso al panel', () => {
 });
 
 describe('suscripciones en el panel', () => {
-  it('una empresa nueva queda en prueba, sin vencimiento y con los comprobantes que la API emite', async () => {
+  it('la primera empresa deja la cuenta en Gratis, activa, sin vencimiento y con los comprobantes de la API', async () => {
     const admin = await adminToken();
     const s = await billingScenario(http(), db);
     const res = await http()
@@ -130,40 +140,54 @@ describe('suscripciones en el panel', () => {
       tenantId: s.tenant,
       tenantName: 'Empresa de prueba',
       ruc: s.ruc,
-      ownerEmail: owner.rows[0].email,
+      accountEmail: owner.rows[0].email,
       plan: 'FREE',
-      status: 'TRIAL',
+      status: 'ACTIVE',
       validUntil: null,
       modules: ['INVOICE', 'DEBIT_NOTE', 'CREDIT_NOTE'],
       documentsUsed: 0,
-      documentsQuota: 50,
+      documentsQuota: 15,
+      companiesUsed: 1,
+      companiesLimit: 1,
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
   });
 
-  it('cuenta los comprobantes de producción del mes, no los de pruebas ni los de meses anteriores', async () => {
+  it('cuenta los autorizados en producción del mes en todas las empresas de la cuenta', async () => {
     const admin = await adminToken();
     const s = await billingScenario(http(), db);
-    const production = await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50'));
-    const old = await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50'));
-    await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50'));
-    await db.query(`UPDATE fiscal_documents SET environment = '2' WHERE id = ANY($1)`, [[production, old]]);
-    await db.query(`UPDATE fiscal_documents SET issue_date = issue_date - interval '1 month' WHERE id = $1`, [old]);
-    const res = await http()
-      .get(`/api/v1/admin/subscriptions/${s.tenant}`)
-      .set('Authorization', bearer(admin))
-      .expect(200);
-    expect(res.body.documentsUsed).toBe(1);
+    const ids = [];
+    for (let i = 0; i < 6; i++) ids.push(await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50')));
+    await change(admin, s.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    const second = (await createTenant(s.owner).expect(201)).body.id as string;
+    const [authorized, alsoAuthorized, lastMonth, inProgress, rejected, testing] = ids;
+    await db.query(
+      `UPDATE fiscal_documents SET environment = '2', state = 'AUTHORIZED', authorized_at = now() WHERE id = ANY($1)`,
+      [[authorized, alsoAuthorized, lastMonth]],
+    );
+    await db.query(`UPDATE fiscal_documents SET authorized_at = now() - interval '40 days' WHERE id = $1`, [lastMonth]);
+    await db.query(`UPDATE fiscal_documents SET environment = '2' WHERE id = ANY($1)`, [[inProgress, rejected]]);
+    await setState(db, rejected, 'NOT_AUTHORIZED');
+    await db.query(`UPDATE fiscal_documents SET state = 'AUTHORIZED', authorized_at = now() WHERE id = $1`, [testing]);
+
+    // Lo usado es de la cuenta: la otra empresa, sin comprobantes, ve lo mismo.
+    for (const tenant of [s.tenant, second]) {
+      const res = await http()
+        .get(`/api/v1/admin/subscriptions/${tenant}`)
+        .set('Authorization', bearer(admin))
+        .expect(200);
+      expect(res.body).toMatchObject({ documentsUsed: 2, documentsQuota: 250, companiesUsed: 2, companiesLimit: 3 });
+    }
   });
 
-  it('lista por nombre, filtra por estado y busca por nombre, RUC o correo del propietario', async () => {
+  it('lista por nombre, filtra por estado y busca por nombre, RUC o correo de la cuenta', async () => {
     const admin = await adminToken();
     const tag = randomUUID().slice(0, 8);
     const s = await billingScenario(http(), db);
     await db.query('UPDATE tenants SET name = $1 WHERE id = $2', [`Beta ${tag}`, s.tenant]);
     const other = await newOwner(http());
     await db.query('UPDATE tenants SET name = $1 WHERE id = $2', [`Alfa ${tag}`, other.tenant]);
-    await db.query(`UPDATE tenant_subscriptions SET status = 'SUSPENDED' WHERE tenant_id = $1`, [other.tenant]);
+    await db.query(`UPDATE account_subscriptions SET status = 'SUSPENDED' WHERE user_id = $1`, [other.userId]);
 
     const list = (query: Record<string, string>) =>
       http().get('/api/v1/admin/subscriptions').query(query).set('Authorization', bearer(admin)).expect(200);
@@ -202,20 +226,24 @@ describe('suscripciones en el panel', () => {
     }
   });
 
-  it('responde 404 a una empresa que no existe y 400 a un id que no es UUID', async () => {
+  it('responde 404 a una empresa que no existe o no tiene cuenta y 400 a un id que no es UUID', async () => {
     const admin = await adminToken();
-    await http()
-      .get(`/api/v1/admin/subscriptions/${randomUUID()}`)
-      .set('Authorization', bearer(admin))
-      .expect(404);
-    const res = await change(admin, randomUUID(), { plan: 'SME', status: 'ACTIVE', modules: [] }).expect(404);
-    expect(res.body.errorCode).toBe('NOT_FOUND');
+    const orphan = (await db.query(`INSERT INTO tenants (name) VALUES ('Sin cuenta') RETURNING id`)).rows[0]
+      .id as string;
+    for (const tenant of [randomUUID(), orphan]) {
+      await http()
+        .get(`/api/v1/admin/subscriptions/${tenant}`)
+        .set('Authorization', bearer(admin))
+        .expect(404);
+      const res = await change(admin, tenant, { plan: 'SME', status: 'ACTIVE', modules: [] }).expect(404);
+      expect(res.body.errorCode).toBe('NOT_FOUND');
+    }
     await http().get('/api/v1/admin/subscriptions/no-es-uuid').set('Authorization', bearer(admin)).expect(400);
   });
 
   it('cambia plan, estado, vigencia y submódulos, en orden y sin repetir, con su auditoría', async () => {
     const admin = await adminToken();
-    const { tenant } = await newOwner(http());
+    const { tenant, userId } = await newOwner(http());
     const validUntil = plusDays(today(), 30);
     const res = await change(admin, tenant, {
       plan: 'SME',
@@ -229,12 +257,10 @@ describe('suscripciones en el panel', () => {
       status: 'ACTIVE',
       validUntil,
       modules: ['INVOICE', 'DELIVERY_GUIDE', 'WITHHOLDING'],
-      documentsQuota: 1500,
+      documentsQuota: 250,
+      companiesLimit: 3,
     });
-    const adminId = await db.query(
-      `SELECT updated_by FROM tenant_subscriptions WHERE tenant_id = $1`,
-      [tenant],
-    );
+    const adminId = await db.query(`SELECT updated_by FROM account_subscriptions WHERE user_id = $1`, [userId]);
     const audit = await db.query(
       `SELECT actor_id, metadata FROM audit_events
        WHERE action = 'SUBSCRIPTION_UPDATED' AND tenant_id = $1 AND entity_type = 'TENANT' AND entity_id = $1`,
@@ -243,13 +269,14 @@ describe('suscripciones en el panel', () => {
     expect(audit.rows).toHaveLength(1);
     expect(audit.rows[0].actor_id).toBe(adminId.rows[0].updated_by);
     expect(audit.rows[0].metadata).toEqual({
+      account: userId,
       plan: 'SME',
       status: 'ACTIVE',
       validUntil,
       modules: ['INVOICE', 'DELIVERY_GUIDE', 'WITHHOLDING'],
       previous: {
         plan: 'FREE',
-        status: 'TRIAL',
+        status: 'ACTIVE',
         validUntil: null,
         modules: ['INVOICE', 'CREDIT_NOTE', 'DEBIT_NOTE'],
       },
@@ -262,7 +289,7 @@ describe('suscripciones en el panel', () => {
 
   it('rechaza un plan, un estado o un submódulo desconocidos y la falta de campos', async () => {
     const admin = await adminToken();
-    const { tenant } = await newOwner(http());
+    const { tenant, userId } = await newOwner(http());
     const valid = { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] };
     for (const [body, field] of [
       [{ ...valid, plan: 'GOLD' }, 'plan'],
@@ -280,8 +307,60 @@ describe('suscripciones en el panel', () => {
         expect(res.body.errorCode).toBe('MALFORMED_REQUEST');
       }
     }
-    const row = await db.query('SELECT plan FROM tenant_subscriptions WHERE tenant_id = $1', [tenant]);
-    expect(row.rows).toEqual([{ plan: 'FREE' }]);
+    expect(await accountPlan(userId)).toBe('FREE');
+  });
+
+  it('el plan es de la cuenta: cambiarlo desde una empresa vale para las demás; los submódulos no', async () => {
+    const admin = await adminToken();
+    const owner = await newOwner(http());
+    await change(admin, owner.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    const second = (await createTenant(owner.token).expect(201)).body.id as string;
+    await change(admin, second, { plan: 'ENTERPRISE', status: 'ACTIVE', modules: ['WITHHOLDING'] }).expect(200);
+    const first = await http()
+      .get(`/api/v1/admin/subscriptions/${owner.tenant}`)
+      .set('Authorization', bearer(admin))
+      .expect(200);
+    expect(first.body).toMatchObject({
+      plan: 'ENTERPRISE',
+      documentsQuota: null,
+      companiesUsed: 2,
+      companiesLimit: 10,
+      modules: ['INVOICE'],
+    });
+  });
+});
+
+describe('empresas de la cuenta', () => {
+  it('Gratis y Emprendedor llevan una empresa, Pyme tres; bajar de plan no quita las que ya tiene', async () => {
+    const admin = await adminToken();
+    const owner = await newOwner(http());
+    const refused = await createTenant(owner.token).expect(403);
+    expect(refused.body.errorCode).toBe('COMPANY_LIMIT_REACHED');
+    await change(admin, owner.tenant, { plan: 'ENTREPRENEUR', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    await createTenant(owner.token).expect(403);
+
+    await change(admin, owner.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    await createTenant(owner.token).expect(201);
+    await createTenant(owner.token).expect(201);
+    expect((await createTenant(owner.token).expect(403)).body.errorCode).toBe('COMPANY_LIMIT_REACHED');
+
+    await change(admin, owner.tenant, { plan: 'FREE', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    const tenants = await http().get('/api/v1/tenants').set('Authorization', bearer(owner.token)).expect(200);
+    expect(tenants.body).toHaveLength(3);
+    const companies = await db.query('SELECT count(*) AS n FROM tenant_subscriptions WHERE account_user_id = $1', [
+      owner.userId,
+    ]);
+    expect(Number(companies.rows[0].n)).toBe(3);
+  });
+
+  it('dos altas a la vez no pasan el límite', async () => {
+    const owner = await newOwner(http());
+    const results = await Promise.all([createTenant(owner.token), createTenant(owner.token)]);
+    expect(results.map((r) => r.status)).toEqual([403, 403]);
+    const admin = await adminToken();
+    await change(admin, owner.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    const burst = await Promise.all([1, 2, 3].map(() => createTenant(owner.token)));
+    expect(burst.map((r) => r.status).sort()).toEqual([201, 201, 403]);
   });
 });
 
@@ -299,12 +378,14 @@ describe('suscripción de la empresa activa', () => {
       ).body;
     expect(await read()).toEqual({
       plan: 'FREE',
-      status: 'TRIAL',
+      status: 'ACTIVE',
       validUntil: null,
       active: true,
       modules: ['INVOICE', 'DEBIT_NOTE', 'CREDIT_NOTE'],
       documentsUsed: 0,
-      documentsQuota: 50,
+      documentsQuota: 15,
+      companiesUsed: 1,
+      companiesLimit: 1,
     });
     await change(admin, owner.tenant, {
       plan: 'ENTREPRENEUR',
@@ -376,6 +457,51 @@ describe('la emisión respeta la suscripción', () => {
     await creditNoteRequest(http(), s.owner, creditNoteJson(s, invoice, [creditLine(1, '1')]), randomUUID()).expect(
       202,
     );
+  });
+
+  it('una empresa sin cuenta (creada fuera de la API) no emite', async () => {
+    await db.query('UPDATE tenant_subscriptions SET account_user_id = NULL WHERE tenant_id = $1', [s.tenant]);
+    const res = await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(403);
+    expect(res.body.errorCode).toBe('SUBSCRIPTION_INACTIVE');
+    await http().get('/api/v1/tenants/current/subscription').set('Authorization', bearer(s.owner)).expect(404);
+  });
+
+  it('al llegar al cupo no emite en producción; pruebas sí, y subir de plan lo destraba', async () => {
+    await db.query("UPDATE taxpayers SET default_environment = '2', production_enabled_at = now() WHERE id = $1", [
+      s.taxpayer,
+    ]);
+    const ids = [];
+    for (let i = 0; i < 14; i++) ids.push(await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50')));
+    // 13 autorizados este mes y uno en trámite: 14 de 15.
+    await db.query(`UPDATE fiscal_documents SET state = 'AUTHORIZED', authorized_at = now() WHERE id = ANY($1)`, [
+      ids.slice(0, 13),
+    ]);
+
+    await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(202);
+    const before = await documentsOf(s.tenant);
+    const full = await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(403);
+    expect(full.body.errorCode).toBe('DOCUMENT_QUOTA_REACHED');
+    expect(await documentsOf(s.tenant)).toBe(before);
+
+    // Uno que el SRI no autorizó libera su lugar.
+    await setState(db, ids[13], 'NOT_AUTHORIZED');
+    await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(202);
+    await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(403);
+
+    await change(admin, s.tenant, { plan: 'ENTERPRISE', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(202);
+  });
+
+  it('el ambiente de pruebas no cuenta ni se corta', async () => {
+    const ids = [];
+    for (let i = 0; i < 15; i++) ids.push(await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50')));
+    await db.query(`UPDATE fiscal_documents SET state = 'AUTHORIZED', authorized_at = now() WHERE id = ANY($1)`, [ids]);
+    await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID()).expect(202);
+    const res = await http()
+      .get('/api/v1/tenants/current/subscription')
+      .set('Authorization', bearer(s.owner))
+      .expect(200);
+    expect(res.body.documentsUsed).toBe(0);
   });
 
   it('repetir la clave de una factura ya emitida la devuelve aunque luego se suspenda la empresa', async () => {
