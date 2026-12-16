@@ -15,6 +15,7 @@ import { NotesModule } from './notes/notes.module.js';
 import { OrchestrationModule } from './orchestration/orchestration.module.js';
 import { SequenceModule } from './sequence/sequence.module.js';
 import { StorageModule } from './storage/storage.module.js';
+import { SubscriptionModule } from './subscription/subscription.module.js';
 import { TaxpayerModule } from './taxpayer/taxpayer.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
 import { HealthModule } from './observability/health.controller.js';
@@ -38,6 +39,7 @@ import { WebhookModule } from './webhook/webhook.module.js';
     RateLimiterModule,
     SequenceModule,
     StorageModule,
+    SubscriptionModule,
     TaxpayerModule,
     TenancyModule,
     WebhookModule,

@@ -111,8 +111,14 @@ export class AuthController {
     id: string;
     email: string | null;
     emailVerified: boolean;
+    platformAdmin: boolean;
   } {
-    return { id: user.userId, email: user.email, emailVerified: user.emailVerified };
+    return {
+      id: user.userId,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      platformAdmin: user.platformAdmin,
+    };
   }
 
   private clientIp(http: Request): string {
