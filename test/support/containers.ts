@@ -1,4 +1,3 @@
-import path from 'node:path';
 import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
@@ -13,105 +12,59 @@ import {
 } from '@testcontainers/redis';
 import {
   GenericContainer,
-  Network,
-  type StartedNetwork,
   type StartedTestContainer,
   Wait,
 } from 'testcontainers';
+import { main as migrateCli } from '../../src/database/migrate-cli.js';
+import type { MigrationCommand } from '../../src/database/migrator.js';
 import type { StorageConfig } from '../../src/storage/object-store.js';
 
 // Mismas versiones que infra/docker-compose.yml.
 const POSTGRES_IMAGE = 'postgres:16';
-const FLYWAY_IMAGE = 'flyway/flyway:12.4.0';
 const RABBIT_IMAGE = 'rabbitmq:4-management';
 const REDIS_IMAGE = 'redis:7-alpine';
 const S3_IMAGE =
   'adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92';
 export const S3_BUCKET = 'einvoice';
-const ALIAS = 'postgres';
 const USER = 'test';
 const PASSWORD = 'test';
 const DATABASE_NAME = 'einvoice';
 
-// Rutas absolutas del host: en Windows Docker Desktop no acepta relativas para los montajes.
-const root = path.resolve(import.meta.dirname, '..', '..');
-export const migrationsDir = path.join(root, 'db', 'migration');
-const migrateScript = path.join(root, 'scripts', 'migrate.sh');
-const connectionUrlScript = path.join(root, 'infra', 'connection-url.sh');
 
 export interface PostgresHandle {
   container: StartedPostgreSqlContainer;
-  network: StartedNetwork;
   /** URL para conectarse desde el host. */
   databaseUrl: string;
-  /** URL para otro contenedor de la misma red (alias de red en vez de localhost). */
-  internalUrl: string;
-  /** Detiene la base y luego la red (en ese orden: la red no se borra con endpoints activos). */
   stop(): Promise<void>;
 }
 
 export async function startPostgres(): Promise<PostgresHandle> {
-  const network = await new Network().start();
   const container = await new PostgreSqlContainer(POSTGRES_IMAGE)
     .withDatabase(DATABASE_NAME)
     .withUsername(USER)
     .withPassword(PASSWORD)
-    .withNetwork(network)
-    .withNetworkAliases(ALIAS)
     .start();
   return {
     container,
-    network,
     databaseUrl: container.getConnectionUri(),
-    internalUrl: `postgresql://${USER}:${PASSWORD}@${ALIAS}:5432/${DATABASE_NAME}`,
     stop: async () => {
       await container.stop();
-      await network.stop();
     },
   };
 }
 
 /**
- * Corre scripts/migrate.sh dentro de la imagen de Flyway. El código de salida se lee del propio
- * contenedor (se imprime al final) porque Testcontainers no lo expone tras una ejecución única.
+ * Corre el migrador como npm run migrate (src/database/migrate-cli.ts), en este proceso: con esa DATABASE_URL (la
+ * del host) y, si se dan, MIGRATE_DB_USER y MIGRATE_DB_PASSWORD. Devuelve el código de salida y lo que imprimió.
  */
-export async function runFlyway(
-  internalUrl: string,
-  network: StartedNetwork,
-  command: 'migrate' | 'validate' | 'info' = 'migrate',
+export async function runMigrationCli(
+  databaseUrl: string,
+  command: MigrationCommand = 'migrate',
   extraEnv: Record<string, string> = {},
 ): Promise<{ exitCode: number; output: string }> {
-  const container = await new GenericContainer(FLYWAY_IMAGE)
-    .withNetwork(network)
-    .withEnvironment({ DATABASE_URL: internalUrl, ...extraEnv })
-    .withBindMounts([
-      { source: migrationsDir, target: '/flyway/sql', mode: 'ro' },
-      { source: migrateScript, target: '/scripts/migrate.sh', mode: 'ro' },
-      {
-        source: connectionUrlScript,
-        target: '/scripts/connection-url.sh',
-        mode: 'ro',
-      },
-    ])
-    .withEntrypoint([
-      'sh',
-      '-c',
-      'sh /scripts/migrate.sh "$0"; echo "FLYWAY_EXIT_CODE=$?"',
-      command,
-    ])
-    .withWaitStrategy(Wait.forLogMessage(/FLYWAY_EXIT_CODE=\d+/))
-    .withStartupTimeout(120_000)
-    .start();
-  try {
-    const chunks: string[] = [];
-    const stream = await container.logs();
-    for await (const chunk of stream) chunks.push(String(chunk));
-    const output = chunks.join('');
-    const match = /FLYWAY_EXIT_CODE=(\d+)/.exec(output);
-    return { exitCode: match ? Number(match[1]) : -1, output };
-  } finally {
-    await container.stop();
-  }
+  const lines: string[] = [];
+  const exitCode = await migrateCli([command], { DATABASE_URL: databaseUrl, ...extraEnv }, (line) => lines.push(line));
+  return { exitCode, output: lines.join('\n') };
 }
 
 export async function migratedDatabase(): Promise<{
@@ -121,9 +74,8 @@ export async function migratedDatabase(): Promise<{
   const pg = await startPostgres();
   const stop = () => pg.stop();
   try {
-    const result = await runFlyway(pg.internalUrl, pg.network, 'migrate');
-    if (result.exitCode !== 0)
-      throw new Error(`Flyway falló:\n${result.output}`);
+    const result = await runMigrationCli(pg.databaseUrl);
+    if (result.exitCode !== 0) throw new Error(`La migración falló:\n${result.output}`);
   } catch (error) {
     await stop();
     throw error;
@@ -209,9 +161,6 @@ export function storageConfig(s3: Pick<S3Handle, 's3Url'>): StorageConfig {
 
 export interface StackHandle {
   databaseUrl: string;
-  /** La base vista desde otro contenedor de su red (para Flyway), y esa red. */
-  postgresInternalUrl: string;
-  postgresNetwork: StartedNetwork;
   rabbitUrl: string;
   redisUrl: string;
   /** Servidor S3 local (bucket `einvoice`). */
@@ -238,17 +187,14 @@ export async function startStack(): Promise<StackHandle> {
     await Promise.allSettled([pg.stop(), rabbit.stop(), redis.stop(), s3.stop()]);
   };
   try {
-    const result = await runFlyway(pg.internalUrl, pg.network, 'migrate');
-    if (result.exitCode !== 0)
-      throw new Error(`Flyway falló:\n${result.output}`);
+    const result = await runMigrationCli(pg.databaseUrl);
+    if (result.exitCode !== 0) throw new Error(`La migración falló:\n${result.output}`);
   } catch (error) {
     await stop();
     throw error;
   }
   return {
     databaseUrl: pg.databaseUrl,
-    postgresInternalUrl: pg.internalUrl,
-    postgresNetwork: pg.network,
     rabbitUrl: rabbit.rabbitUrl,
     redisUrl: redis.redisUrl,
     s3Url: s3.s3Url,

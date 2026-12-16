@@ -109,7 +109,7 @@ export function parseDatabaseUrl(value: string): DatabaseConnection {
     const val = equals === -1 ? '' : decode(DATABASE_URL, parameter.slice(equals + 1));
     if (key === 'currentSchema') {
       const trimmed = val.trim();
-      // Flyway gestionaría todos los de la lista, incluido limpiarlos.
+      // La aplicación y el migrador trabajan en un solo esquema: una lista no tiene sentido aquí.
       if (trimmed === '' || trimmed.includes(',')) {
         throw new Error(`${DATABASE_URL} debe indicar un solo esquema en currentSchema`);
       }

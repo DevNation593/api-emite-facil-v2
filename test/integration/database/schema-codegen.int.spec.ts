@@ -22,7 +22,7 @@ describe('src/database/schema.ts', () => {
         '--dialect', 'postgres',
         '--url', db.databaseUrl,
         '--out-file', out,
-        '--exclude-pattern', 'flyway_schema_history',
+        '--exclude-pattern', '{flyway_schema_history,schema_migrations}',
         '--date-parser', 'string',
       ]);
       const generated = await readFile(out, 'utf8');

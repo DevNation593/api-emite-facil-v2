@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import pg from 'pg';
-import { runFlyway, startPostgres, type PostgresHandle } from '../../support/containers.js';
+import { runMigrationCli, startPostgres, type PostgresHandle } from '../../support/containers.js';
 
 /*
  * Con infra/postgres/roles.sql, quien migra es dueño de las tablas y
@@ -79,11 +79,7 @@ beforeAll(async () => {
   database = `roles_${randomUUID().replaceAll('-', '')}`;
   await execOk(['createdb', '-U', superuser(), database]);
   await applyRoles(database);
-  const migrated = await runFlyway(
-    url(postgres.internalUrl, database, 'einvoice_migrator', MIGRATOR_PASSWORD),
-    postgres.network,
-    'migrate',
-  );
+  const migrated = await runMigrationCli(url(postgres.databaseUrl, database, 'einvoice_migrator', MIGRATOR_PASSWORD));
   expect(migrated.exitCode, migrated.output).toBe(0);
   app = new pg.Client({ connectionString: url(postgres.databaseUrl, database, 'einvoice_app', APP_PASSWORD) });
   await app.connect();
@@ -111,9 +107,8 @@ it('aBackupRestoresIntoTheTwoRoleSetup', async () => {
   expect(restore.exitCode, restore.output).toBe(0);
 
   // Quien migra es dueño de lo restaurado: la aplicación arrancaría y podría seguir migrando.
-  const validated = await runFlyway(
-    url(postgres.internalUrl, restoredName, 'einvoice_migrator', MIGRATOR_PASSWORD),
-    postgres.network,
+  const validated = await runMigrationCli(
+    url(postgres.databaseUrl, restoredName, 'einvoice_migrator', MIGRATOR_PASSWORD),
     'validate',
   );
   expect(validated.exitCode, validated.output).toBe(0);

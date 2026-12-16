@@ -18,8 +18,8 @@
     "test:unit": "vitest run --project unit",
     "test:golden": "vitest run --project golden",
     "test:integration": "vitest run --project integration",
-    "migrate": "docker compose --env-file .env -f infra/docker-compose.yml --profile migrate run --rm migrate",
-    "db:codegen": "kysely-codegen --dialect postgres --out-file src/database/schema.ts --exclude-pattern flyway_schema_history --date-parser string"
+    "migrate": "nest build && node --env-file-if-exists=.env dist/database/migrate-cli.js",
+    "db:codegen": "kysely-codegen --dialect postgres --out-file src/database/schema.ts --exclude-pattern \"{flyway_schema_history,schema_migrations}\" --date-parser string"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1191.0",

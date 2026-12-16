@@ -3,7 +3,7 @@ import pg from 'pg';
 import { createDatabase } from '../../../src/database/database.module.js';
 import { loadConfig } from '../../../src/config/app-config.js';
 import { AuthPurge } from '../../../src/identity/auth-purge.js';
-import { startPostgres, runFlyway, type PostgresHandle } from '../../support/containers.js';
+import { startPostgres, runMigrationCli, type PostgresHandle } from '../../support/containers.js';
 import { testEnv } from '../../support/test-env.js';
 
 let postgres: PostgresHandle;
@@ -11,8 +11,8 @@ let db: pg.Client;
 
 beforeAll(async () => {
   postgres = await startPostgres();
-  const result = await runFlyway(postgres.internalUrl, postgres.network, 'migrate');
-  if (result.exitCode !== 0) throw new Error(`Flyway falló:\n${result.output}`);
+  const result = await runMigrationCli(postgres.databaseUrl);
+  if (result.exitCode !== 0) throw new Error(`La migración falló:\n${result.output}`);
   db = new pg.Client({ connectionString: postgres.databaseUrl });
   await db.connect();
 }, 300_000);
