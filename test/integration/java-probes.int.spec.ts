@@ -176,10 +176,8 @@ replay(
 );
 
 // E6: avisos encendidos sin los interruptores de desarrollo y con la ficha de métricas, como corrió Java. Sin worker
-// nadie envía los avisos sembrados. La activación de producción (Task 8) y /actuator/prometheus (Task 10) aún no están.
-const E6_LATER = /^(preparación|activación|emisor tras activar|prometheus)/;
-// Sin autenticación, de otra empresa o desconocido ya responden como Java: 401 antes de la ruta, 404 sin ella.
-const E6_ALREADY = / (sin autenticación|de otra empresa|desconocido)$/;
+// nadie envía los avisos sembrados. /actuator/prometheus (Task 10) aún no está.
+const E6_LATER = /^prometheus/;
 replay(
   'e6',
   { ...HIGH_LIMITS, EINVOICE_WEBHOOKS_ENABLED: 'true', EINVOICE_METRICS_TOKEN: METRICS_TOKEN },
@@ -215,5 +213,5 @@ replay(
       },
     };
   },
-  (name) => E6_LATER.test(name) && !E6_ALREADY.test(name),
+  (name) => E6_LATER.test(name),
 );
