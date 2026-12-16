@@ -5,13 +5,17 @@ import { METRICS_REGISTRY } from '../../../src/observability/metrics.js';
 import { DocumentPipeline } from '../../../src/orchestration/document-pipeline.js';
 import { WorkerSchedule } from '../../../src/orchestration/worker-schedule.js';
 import { ArtifactIntegrityVerifier } from '../../../src/storage/artifact-integrity-verifier.js';
+import type { ArtifactKind } from '../../../src/storage/artifact-kind.js';
+import { artifactKey } from '../../../src/storage/object-keys.js';
+import { sha256Hex } from '../../../src/storage/stored-file.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import { billingScenario, invoiceJson, issueInvoice, uploadTestCertificate } from '../../support/scenario.js';
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
+import { objectsOf } from '../../support/stored-files.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
-// El verificador recalcula la huella de cada artefacto guardado y
-// señala el que ya no coincide.
+// El verificador recalcula la huella de cada artefacto guardado (en el bucket, o en la base si es de antes del
+// bucket) y señala el que ya no coincide o falta.
 
 /** Más que todos los artefactos que las demás pruebas hayan dejado en la base. */
 const EVERYTHING = 1_000_000;
@@ -67,13 +71,15 @@ async function verdict(artifact: string): Promise<boolean | null> {
   return rows.length === 0 ? null : (rows[0].ok as boolean);
 }
 
-async function tamper(artifact: string, statement: string): Promise<void> {
-  await db.query('ALTER TABLE document_artifacts DISABLE TRIGGER document_artifacts_immutable');
-  try {
-    await db.query(statement, [artifact]);
-  } finally {
-    await db.query('ALTER TABLE document_artifacts ENABLE TRIGGER document_artifacts_immutable');
-  }
+/** La clave del artefacto en el bucket. */
+async function objectKey(artifact: string): Promise<string> {
+  const row = (
+    await db.query<{ tenant_id: string; document_id: string; kind: ArtifactKind; sha256: string }>(
+      'SELECT tenant_id, document_id, kind, sha256 FROM document_artifacts WHERE id = $1',
+      [artifact],
+    )
+  ).rows[0]!;
+  return artifactKey(row.tenant_id, row.document_id, row.kind, row.sha256);
 }
 
 it('intactArtifactsAreMarkedAsVerified', async () => {
@@ -98,8 +104,10 @@ it('anAlteredArtifactIsReportedWithoutItsContent', async () => {
     });
   }
 
-  // Alguien con acceso de dueño a la base retira el disparador y cambia un byte.
-  await tamper(altered, "UPDATE document_artifacts SET content = content || '\\x20'::bytea WHERE id = $1");
+  // Alguien con acceso al bucket añade un byte al objeto.
+  const key = await objectKey(altered);
+  const original = (await objectsOf(testApp.app).get(key))!;
+  await objectsOf(testApp.app).put(key, Buffer.concat([original, Buffer.from(' ')]));
   try {
     const result = await verifier().verifyNext(EVERYTHING);
 
@@ -112,16 +120,43 @@ it('anAlteredArtifactIsReportedWithoutItsContent', async () => {
     expect(all).toContain(altered);
     expect(all).not.toContain('<factura');
   } finally {
-    await tamper(
-      altered,
-      'UPDATE document_artifacts SET content = substring(content FROM 1 FOR length(content) - 1) WHERE id = $1',
-    );
+    await objectsOf(testApp.app).put(key, original);
   }
 
   // Corregido el contenido, la siguiente pasada lo da por bueno.
   await verifier().verifyNext(EVERYTHING);
   expect(await verdict(altered)).toBe(true);
   expect(await corrupt()).toBe(before);
+});
+
+it('aMissingObjectIsReportedAndAnOldRowIsCheckedAgainstItsOwnContent', async () => {
+  const artifacts = await archivedDocumentArtifacts();
+  const missing = artifacts[0]!;
+  const key = await objectKey(missing);
+  const original = (await objectsOf(testApp.app).get(key))!;
+  await objectsOf(testApp.app).delete(key);
+  // Artefactos de antes del bucket, con el contenido en la base: se verifican contra ese contenido.
+  const s = await billingScenario(testApp.http, db);
+  const legacyDocument = await issueInvoice(testApp.http, s.owner, invoiceJson(s, '2', '23.00'));
+  const good = Buffer.from('<bueno/>');
+  const legacy = (
+    await db.query<{ id: string }>(
+      `INSERT INTO document_artifacts (tenant_id, document_id, kind, sha256, content)
+       VALUES ($1, $2, 'XML_UNSIGNED', $3, $4), ($1, $2, 'XML_SIGNED', $3, $5) RETURNING id`,
+      [s.tenant, legacyDocument, sha256Hex(good), good, Buffer.from('<malo/>')],
+    )
+  ).rows.map((row) => row.id);
+  try {
+    await verifier().verifyNext(EVERYTHING);
+
+    expect(await verdict(missing)).toBe(false);
+    expect(await verdict(legacy[0]!)).toBe(true);
+    expect(await verdict(legacy[1]!)).toBe(false);
+  } finally {
+    await objectsOf(testApp.app).put(key, original);
+  }
+  await verifier().verifyNext(EVERYTHING);
+  expect(await verdict(missing)).toBe(true);
 });
 
 it('whatIsStillWaitingForItsFirstVerificationIsMeasured', async () => {

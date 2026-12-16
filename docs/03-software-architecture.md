@@ -1,7 +1,7 @@
 # 03 — Arquitectura de software
 
 ## Decisión arquitectónica
-**Monolito modular NestJS** (API y worker en el mismo proceso o por separado), **no** microservicios prematuros. API REST modular, PostgreSQL como fuente de verdad (también de los artefactos, mientras no se decida el almacenamiento de objetos: ver doc 13), RabbitMQ para comandos asíncronos, Redis como caché/limitador, Next.js como UI.
+**Monolito modular NestJS** (API y worker en el mismo proceso o por separado), **no** microservicios prematuros. API REST modular, PostgreSQL como fuente de verdad, un bucket compatible con S3 para los archivos (XML, RIDE, respuestas del SRI y `.p12` cifrados; la base guarda su huella y la API los sirve, ver doc 13), RabbitMQ para comandos asíncronos, Redis como caché/limitador, Next.js como UI.
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,8 @@ flowchart LR
   OUT --> MQ[(RabbitMQ)]
   MQ --> WRK[Worker NestJS]
   WRK --> PG
-  WRK --> ART[(Artefactos en PostgreSQL)]
+  API --> ART[(Bucket S3: archivos)]
+  WRK --> ART
   WRK --> SIGN[XML/XSD/XAdES]
   WRK --> SRI[SOAP SRI]
   WRK --> MAIL[Email]
@@ -32,6 +33,7 @@ flowchart LR
 - `sri`: SOAP recepción/autorización, mapping respuestas.
 - `orchestration`: máquina de estados, reintentos, idempotencia, outbox.
 - `delivery`: RIDE, email, descarga autenticada.
+- `storage`: archivos en el bucket S3 (artefactos, sus huellas y su descarga), verificación de integridad, traslado de lo que quedó en la base y limpieza de objetos huérfanos.
 - `compliance`: retención, reportes, auditoría.
 
 ## Contratos e invariantes
@@ -41,7 +43,7 @@ flowchart LR
 4. Una emisión no depende de que SOAP responda durante la petición REST.
 5. Persistir factura y evento `outbox` en la misma transacción. Worker consume con deduplicación.
 6. `Redis` no almacena el estado fiscal autoritativo; el sistema se recupera de PostgreSQL.
-7. XML firmado/recibido/autorizado inmutables por versión; artefactos en objeto con hash en BD.
+7. XML firmado/recibido/autorizado inmutables por versión; artefactos en el bucket, con clave derivada de su huella SHA-256, y la huella en la base.
 
 ## Dependencias
 Node 24, TypeScript 6 y NestJS 12 sobre Express 5 (ESM). Datos: Kysely y `pg`, con migraciones Flyway. Mensajería y caché: `amqplib` (RabbitMQ) e `ioredis`. Importes con `decimal.js`. XML: `@xmldom/xmldom`, `saxes` y `xml-crypto`; XSD con `xmllint-wasm`. Certificados con `node-forge`; RIDE con `pdfkit` y `bwip-js`; correo con `nodemailer`. Autenticación con `argon2` y `jose`; registros con `pino` y métricas con `prom-client`. El SOAP del SRI se habla sobre `node:http`/`node:https` sin generar clases desde el WSDL. La firma XAdES-BES se construye en `src/signature` sobre la C14N de `xml-crypto`: una firma XMLDSig genérica no constituye por sí sola XAdES-BES. No fijar versiones sin comprobar compatibilidad y soporte vigentes.

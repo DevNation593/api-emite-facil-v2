@@ -9,6 +9,7 @@ import { DATABASE } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
 import { XadesVerifier } from '../../../src/signature/xades-verifier.js';
 import { ArtifactStore } from '../../../src/storage/artifact-store.js';
+import { StoredFileCorruptException } from '../../../src/storage/stored-file.js';
 import { DOCUMENT_SCHEMAS } from '../../../src/xml/document-type.js';
 import { checkEnvelope } from '../../../src/xml/envelope-rules.js';
 import { XsdValidator } from '../../../src/xml/xsd-validator.js';
@@ -23,6 +24,12 @@ import {
   type BillingScenario,
 } from '../../support/scenario.js';
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
+import {
+  activeCertificateObject,
+  objectsOf,
+  replaceActiveCertificateBlob,
+  tamperArtifact,
+} from '../../support/stored-files.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 const PROVIDER_RUC = '1790099999001';
@@ -195,13 +202,30 @@ it('expiredCertificateEndsInSignatureFailed', async () => {
   expect(await find('XML_SIGNED')).toBeNull();
 });
 
+/** Daña el .p12 cifrado del certificado activo (un byte), con su huella al día: la huella cuadra pero no descifra. */
+async function damageCertificate(): Promise<void> {
+  const { key } = await activeCertificateObject(db, s.taxpayer);
+  const blob = (await objectsOf(testApp.app).get(key))!;
+  blob[40] = blob[40]! ^ 1;
+  await replaceActiveCertificateBlob(testApp.app, db, s.taxpayer, blob);
+}
+
+it('aCertificateThatNoLongerMatchesItsHashEndsInSignatureFailed', async () => {
+  await uploadTestCertificate(http(), s.owner, s.taxpayer);
+  // El .p12 cifrado se alteró en el bucket y ya no corresponde a su huella: no se puede usar para firmar.
+  const { key } = await activeCertificateObject(db, s.taxpayer);
+  await objectsOf(testApp.app).put(key, Buffer.from('alterado'));
+
+  expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
+  expect(await reasons('SIGNATURE_FAILED')).toEqual(['CERTIFICATE_UNDECRYPTABLE']);
+  expect(await find('XML_UNSIGNED')).not.toBeNull();
+  expect(await find('XML_SIGNED')).toBeNull();
+});
+
 it('undecryptableCertificateEndsInSignatureFailedKeepingTheGeneratedXml', async () => {
   await uploadTestCertificate(http(), s.owner, s.taxpayer);
   // Certificado guardado que ya no se puede descifrar (blob dañado o clave maestra cambiada).
-  await db.query(
-    'UPDATE certificates SET encrypted_p12 = set_byte(encrypted_p12, 40, get_byte(encrypted_p12, 40) # 1) WHERE taxpayer_id = $1',
-    [s.taxpayer],
-  );
+  await damageCertificate();
 
   expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
 
@@ -227,10 +251,7 @@ it('una firma fallida por certificado indescifrable no deja en los logs la clave
   );
   try {
     await uploadTestCertificate(http(), s.owner, s.taxpayer);
-    await db.query(
-      'UPDATE certificates SET encrypted_p12 = set_byte(encrypted_p12, 40, get_byte(encrypted_p12, 40) # 1) WHERE taxpayer_id = $1',
-      [s.taxpayer],
-    );
+    await damageCertificate();
     expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
   } finally {
     for (const spy of spies) spy.mockRestore();
@@ -253,24 +274,17 @@ it('retryThatFailsForAnotherReasonRecordsIt', async () => {
   expect(await transitions()).toHaveLength(4);
 });
 
-it('signerFailureEndsInSignatureFailedInsteadOfLosingTheAttempt', async () => {
+it('aDamagedUnsignedXmlInTheBucketIsNeverSigned', async () => {
   expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
   await uploadTestCertificate(http(), s.owner, s.taxpayer);
-  // El XML generado se dañó en el almacenamiento: el firmador no puede leerlo. La base no deja modificar un
-  // artefacto: para simular el daño hay que retirar antes su protección.
-  await db.query('ALTER TABLE document_artifacts DISABLE TRIGGER document_artifacts_immutable');
-  try {
-    await db.query('UPDATE document_artifacts SET content = $1 WHERE document_id = $2', [
-      Buffer.from('esto no es un XML'),
-      document,
-    ]);
-  } finally {
-    await db.query('ALTER TABLE document_artifacts ENABLE TRIGGER document_artifacts_immutable');
-  }
+  // El XML generado se dañó en el bucket: ya no corresponde a su huella. No se firma ni se da por fallo de firma:
+  // la transacción se deshace y el documento queda como estaba hasta que se repare el archivo.
+  await tamperArtifact(testApp.app, db, document, 'XML_UNSIGNED', Buffer.from('esto no es un XML'));
 
-  expect(await process(s.tenant, document)).toBe('SIGNATURE_FAILED');
+  await expect(process(s.tenant, document)).rejects.toBeInstanceOf(StoredFileCorruptException);
 
-  expect(await reasons('SIGNATURE_FAILED')).toEqual(['CERTIFICATE_MISSING', 'SIGNING_ERROR']);
+  expect(await state()).toBe('SIGNATURE_FAILED');
+  expect(await reasons('SIGNATURE_FAILED')).toEqual(['CERTIFICATE_MISSING']);
   expect(await find('XML_SIGNED')).toBeNull();
 });
 

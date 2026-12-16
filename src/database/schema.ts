@@ -78,7 +78,8 @@ export interface AuthSessions {
 export interface Certificates {
   created_at: Generated<Timestamp>;
   created_by: string;
-  encrypted_p12: Buffer;
+  encrypted_p12: Buffer | null;
+  encrypted_p12_sha256: string | null;
   encrypted_password: Buffer;
   fingerprint_sha256: string;
   id: string;
@@ -124,8 +125,13 @@ export interface Deliveries {
   tenant_id: string;
 }
 
+export interface DocumentArtifactMoves {
+  artifact_id: string;
+  moved_at: Timestamp;
+}
+
 export interface DocumentArtifacts {
-  content: Buffer;
+  content: Buffer | null;
   created_at: Generated<Timestamp>;
   document_id: string;
   id: Generated<string>;
@@ -325,6 +331,7 @@ export interface SriAttempts {
   operation: string;
   outcome: string | null;
   response: Buffer | null;
+  response_sha256: string | null;
   sri_status: string | null;
   started_at: Generated<Timestamp>;
   tenant_id: string;
@@ -456,6 +463,7 @@ export interface DB {
   certificates: Certificates;
   customers: Customers;
   deliveries: Deliveries;
+  document_artifact_moves: DocumentArtifactMoves;
   document_artifacts: DocumentArtifacts;
   document_sequences: DocumentSequences;
   emission_points: EmissionPoints;

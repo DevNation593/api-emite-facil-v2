@@ -4,8 +4,11 @@ import pg from 'pg';
 import { CertificateService } from '../../../src/certificate/certificate.service.js';
 import { CertificateRejectedException, inspectPkcs12 } from '../../../src/certificate/pkcs12-inspector.js';
 import { SecretCipherException } from '../../../src/certificate/secret-cipher.js';
+import { certificateKey } from '../../../src/storage/object-keys.js';
+import { StoredFileCorruptException, sha256Hex } from '../../../src/storage/stored-file.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import { bearer, createTaxpayer, memberToken, newOwner } from '../../support/scenario.js';
+import { activeCertificateObject, objectsOf, replaceActiveCertificateBlob } from '../../support/stored-files.js';
 import { TEST_P12_PASSWORD, testP12 } from '../../support/test-certificates.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
@@ -174,10 +177,35 @@ it('el secreto nunca sale del servidor', async () => {
       "SELECT encrypted_p12, encrypted_password FROM certificates WHERE taxpayer_id = $1 AND status = 'ACTIVE'",
       [taxpayer],
     )
-  ).rows[0] as { encrypted_p12: Buffer; encrypted_password: Buffer };
-  expect(row.encrypted_p12.equals(p12)).toBe(false);
-  expect(row.encrypted_p12.toString('latin1')).not.toContain(p12.toString('latin1').slice(0, 64));
+  ).rows[0] as { encrypted_p12: Buffer | null; encrypted_password: Buffer };
+  // El .p12 va al bucket, cifrado: ni la base ni el bucket lo tienen en claro.
+  expect(row.encrypted_p12).toBeNull();
+  const object = await activeCertificateObject(db, taxpayer);
+  const blob = (await objectsOf(testApp.app).get(object.key))!;
+  expect(sha256Hex(blob)).toBe(object.sha256);
+  expect(blob.equals(p12)).toBe(false);
+  expect(blob.toString('latin1')).not.toContain(p12.toString('latin1').slice(0, 64));
   expect(row.encrypted_password.toString('latin1')).not.toContain(TEST_P12_PASSWORD);
+});
+
+it('un .p12 alterado o ausente en el bucket no firma, y uno de antes del bucket sí', async () => {
+  await upload(owner, body(taxpayer, testP12('valid'), TEST_P12_PASSWORD)).expect(201);
+  const object = await activeCertificateObject(db, taxpayer);
+  const original = (await objectsOf(testApp.app).get(object.key))!;
+  await objectsOf(testApp.app).put(object.key, Buffer.from('alterado'));
+  expect(await rejection(() => certificates.signingMaterial(tenant, taxpayer, new Date()))).toBeInstanceOf(
+    StoredFileCorruptException,
+  );
+  await objectsOf(testApp.app).delete(object.key);
+  expect(await rejection(() => certificates.signingMaterial(tenant, taxpayer, new Date()))).toBeInstanceOf(
+    StoredFileCorruptException,
+  );
+  // Un certificado guardado antes del bucket conserva su .p12 en la base y se lee de ahí.
+  await db.query('UPDATE certificates SET encrypted_p12 = $1, encrypted_p12_sha256 = NULL WHERE id = $2', [
+    original,
+    object.id,
+  ]);
+  expect(await certificates.signingMaterial(tenant, taxpayer, new Date())).toBeDefined();
 });
 
 it('el certificado de otra empresa no existe', async () => {
@@ -202,19 +230,24 @@ it('un certificado malo no reemplaza a uno que funciona', async () => {
 
 it('el cifrado queda ligado a su emisor y a su campo', async () => {
   await upload(owner, body(taxpayer, testP12('valid'), TEST_P12_PASSWORD)).expect(201);
-  const swap = () =>
-    db.query(
-      'UPDATE certificates SET encrypted_p12 = encrypted_password, encrypted_password = encrypted_p12 WHERE taxpayer_id = $1',
-      [taxpayer],
-    );
-  await swap();
+  // El cifrado de la contraseña puesto en lugar del .p12 (en el bucket y en su huella) no se descifra como .p12.
+  const object = await activeCertificateObject(db, taxpayer);
+  const original = (await objectsOf(testApp.app).get(object.key))!;
+  const password = (
+    await db.query<{ encrypted_password: Buffer }>('SELECT encrypted_password FROM certificates WHERE id = $1', [
+      object.id,
+    ])
+  ).rows[0]!.encrypted_password;
+  await replaceActiveCertificateBlob(testApp.app, db, taxpayer, password);
   expect(await rejection(() => certificates.signingMaterial(tenant, taxpayer, new Date()))).toBeInstanceOf(
     SecretCipherException,
   );
-  await swap();
+  await replaceActiveCertificateBlob(testApp.app, db, taxpayer, original);
   expect(await certificates.signingMaterial(tenant, taxpayer, new Date())).toBeDefined();
+  // Llevado a otra empresa (fila y objeto), el .p12 no se descifra: el cifrado lo liga a la suya.
   const other = await newOwner(http());
   const otherTaxpayer = await createTaxpayer(http(), other.token);
+  await objectsOf(testApp.app).put(certificateKey(other.tenant, otherTaxpayer, object.id, object.sha256), original);
   await db.query('UPDATE certificates SET tenant_id = $1, taxpayer_id = $2 WHERE taxpayer_id = $3', [
     other.tenant,
     otherTaxpayer,
