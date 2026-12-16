@@ -332,6 +332,7 @@ describe('cuenta con sesión', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       email,
       emailVerified: false,
+      platformAdmin: false,
     });
 
     const link = await mailLink(testApp.smtp, email, 1);

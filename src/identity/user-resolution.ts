@@ -30,7 +30,7 @@ export async function resolveUser(
   }
   const row = await db
     .selectFrom('users')
-    .select(['id', 'email', 'email_verified_at'])
+    .select(['id', 'email', 'email_verified_at', 'platform_admin'])
     .where('id', '=', identity.userId)
     .executeTakeFirst();
   if (row === undefined) throw unauthenticated();
@@ -39,6 +39,7 @@ export async function resolveUser(
     sessionId: identity.sessionId,
     email: row.email,
     emailVerified: row.email_verified_at !== null,
+    platformAdmin: row.platform_admin,
   };
   cacheUser(req, user);
   return user;

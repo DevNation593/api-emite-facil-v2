@@ -11,6 +11,7 @@ import { AccessKeyParts } from '../sequence/access-key-parts.js';
 import { fiscalDateOf } from '../sequence/fiscal-clock.js';
 import { nextNumericCode } from '../sequence/numeric-code.js';
 import type { SequenceService } from '../sequence/sequence.service.js';
+import { requireEnabledModule } from '../subscription/subscription-gate.js';
 import type { TaxpayerRow, TaxpayerService } from '../taxpayer/taxpayer.service.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
 import { NORMAL_EMISSION, XmlCharacterError } from '../xml/xml-writer.js';
@@ -157,6 +158,8 @@ export class DocumentIssuer {
 
       const preparation = await prepare(trx, { taxpayer, issueDate });
       const kind = preparation.kind;
+      // Antes de reservar el secuencial: una empresa suspendida, vencida o sin el submódulo no emite.
+      await requireEnabledModule(trx, access.tenantId, kind.type.code, today);
       if (replacedType !== null && replacedType !== kind.type.code) {
         throw new ApiException(409, 'REPLACED_DOCUMENT_OTHER_TYPE', 'El comprobante que se reemplaza es de otro tipo');
       }
