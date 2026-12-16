@@ -3,6 +3,9 @@ import { SriAttemptLog } from '../../../src/sri/sri-attempt-log.js';
 import type { AuthorizationResult, ReceptionResult } from '../../../src/sri/sri-results.js';
 import { insertDocument, newScenario, type Scenario } from '../../support/billing-data.js';
 import { startDb, type DbHandle } from '../../support/db-handle.js';
+import { InMemoryObjectStore } from '../../support/in-memory-object-store.js';
+import { sriResponseKey } from '../../../src/storage/object-keys.js';
+import { sha256Hex } from '../../../src/storage/stored-file.js';
 
 // SriAttemptLog: su SQL y el histograma einvoice_sri_calls_seconds.
 let handle: DbHandle;
@@ -15,11 +18,13 @@ afterAll(async () => {
 
 let registry: Registry;
 let log: SriAttemptLog;
+let objects: InMemoryObjectStore;
 let s: Scenario;
 let document: string;
 beforeEach(async () => {
   registry = new Registry();
-  log = new SriAttemptLog(registry);
+  objects = new InMemoryObjectStore();
+  log = new SriAttemptLog(registry, objects);
   s = await newScenario(handle.pgc);
   document = await insertDocument(handle.pgc, s, 1, { state: 'SENDING' });
 });
@@ -83,7 +88,11 @@ it('completeReception cierra el intento, guarda la respuesta y los mensajes desd
     error_detail: null,
     environment: '2',
   });
-  expect((row.response as Buffer).toString()).toBe('<respuesta/>');
+  // La respuesta va al bucket; la base guarda su huella.
+  expect(row.response).toBeNull();
+  expect(row.response_sha256).toBe(sha256Hex(Buffer.from('<respuesta/>')));
+  expect(objects.objects.has(sriResponseKey(s.tenant, document, id, row.response_sha256 as string))).toBe(true);
+  expect((await log.response(handle.db, s.tenant, id))!.toString()).toBe('<respuesta/>');
   expect(row.completed_at).not.toBeNull();
   expect(await messages(id)).toEqual([
     { position: 1, identifier: '35', message: 'DOCUMENTO INVÁLIDO', additional_info: 'detalle', type: 'ERROR' },
@@ -104,8 +113,10 @@ it('completeAuthorization guarda la respuesta solo si se pide', async () => {
   const dropped = await log.start(handle.db, s.tenant, document, 'AUTHORIZATION', 'TEST');
   expect(await log.completeAuthorization(handle.db, kept, 'AUTHORIZED', authorizedResult, true)).toBe(true);
   expect(await log.completeAuthorization(handle.db, dropped, 'AUTHORIZED', authorizedResult, false)).toBe(true);
-  expect(((await attempt(kept)).response as Buffer).toString()).toBe('<autorizacion/>');
-  expect((await attempt(dropped)).response).toBeNull();
+  expect((await log.response(handle.db, s.tenant, kept))!.toString()).toBe('<autorizacion/>');
+  expect(await log.response(handle.db, s.tenant, dropped)).toBeNull();
+  expect((await attempt(dropped)).response_sha256).toBeNull();
+  expect(objects.objects.size).toBe(1);
   expect(await messages(dropped)).toHaveLength(1);
 });
 
@@ -189,4 +200,25 @@ it('al cerrar un intento se registra su duración por operación, ambiente y res
   await log.completeReception(handle.db, id, 'RECEIVED', returned);
   const again = (await histogram(registry)).find((v) => v.metricName === 'einvoice_sri_calls_seconds_count' && v.labels.outcome === 'RECEIVED');
   expect(again?.value).toBe(1);
+});
+
+it('con el bucket caído el intento no se cierra: sigue en curso', async () => {
+  const id = await log.start(handle.db, s.tenant, document, 'RECEPTION', 'TEST');
+  objects.failNext();
+  await expect(log.completeReception(handle.db, id, 'RETURNED', returned)).rejects.toThrow('Bucket no disponible');
+  expect(await attempt(id)).toMatchObject({ outcome: null, completed_at: null, response_sha256: null });
+  expect(await messages(id)).toEqual([]);
+});
+
+it('la respuesta de un intento de otra empresa no se encuentra, y la de antes del bucket se lee de la base', async () => {
+  const id = await log.start(handle.db, s.tenant, document, 'RECEPTION', 'TEST');
+  await log.completeReception(handle.db, id, 'RETURNED', returned);
+  const other = await newScenario(handle.pgc);
+  expect(await log.response(handle.db, other.tenant, id)).toBeNull();
+  const legacy = await log.start(handle.db, s.tenant, document, 'RECEPTION', 'TEST');
+  await handle.pgc.query("UPDATE sri_attempts SET outcome = 'RETURNED', response = $1 WHERE id = $2", [
+    Buffer.from('<antigua/>'),
+    legacy,
+  ]);
+  expect((await log.response(handle.db, s.tenant, legacy))!.toString()).toBe('<antigua/>');
 });
