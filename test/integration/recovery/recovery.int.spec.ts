@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import pg from 'pg';
 import { DocumentPipeline } from '../../../src/orchestration/document-pipeline.js';
+import type { ArtifactKind } from '../../../src/storage/artifact-kind.js';
+import { artifactKey } from '../../../src/storage/object-keys.js';
+import { sha256Hex } from '../../../src/storage/stored-file.js';
 import { runFlyway, startStack, type StackHandle } from '../../support/containers.js';
 import {
   billingScenario,
@@ -12,6 +15,7 @@ import {
   type BillingScenario,
 } from '../../support/scenario.js';
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
+import { objectsOf } from '../../support/stored-files.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 /*
@@ -86,22 +90,17 @@ const RESTORE_SCRIPT = path.resolve('infra/backup/restore.sh');
 it('theRestoreScriptFailsWhenWhatItRestoredDoesNotMatchItsHashes', async () => {
   const s = await billingScenario(testApp.http, db);
   await uploadTestCertificate(testApp.http, s.owner, s.taxpayer);
-  const document = await authorizedInvoice(s, '2', '23.00');
-  const artifact = (
-    await db.query<{ id: string }>('SELECT id FROM document_artifacts WHERE document_id = $1 LIMIT 1', [document])
-  ).rows[0]!.id;
+  // Un respaldo tomado de una base en la que alguien ya había alterado un artefacto de antes del bucket, de los que
+  // aún guardan el contenido en la base: ya no corresponde a su huella.
+  const signedOnly = await issueInvoice(testApp.http, s.owner, invoiceJson(s, '1', '11.50'));
+  expect(await processDocument(testApp.app, s.tenant, signedOnly)).toBe('SIGNED');
+  await db.query(
+    `INSERT INTO document_artifacts (tenant_id, document_id, kind, sha256, content)
+     VALUES ($1, $2, 'RIDE_PDF', $3, $4)`,
+    [s.tenant, signedOnly, '0'.repeat(64), Buffer.from('alterado')],
+  );
   const restoredName = `alterada_${randomUUID().replaceAll('-', '')}`;
-  // Un respaldo tomado de una base en la que alguien ya había alterado un artefacto.
-  await db.query('ALTER TABLE document_artifacts DISABLE TRIGGER document_artifacts_immutable');
-  try {
-    await db.query("UPDATE document_artifacts SET content = content || '\\x20'::bytea WHERE id = $1", [artifact]);
-    await execOk(['pg_dump', '-U', user(), '-Fc', '-f', `/tmp/${restoredName}.dump`, database()]);
-  } finally {
-    await db.query('UPDATE document_artifacts SET content = substring(content FROM 1 FOR length(content) - 1) WHERE id = $1', [
-      artifact,
-    ]);
-    await db.query('ALTER TABLE document_artifacts ENABLE TRIGGER document_artifacts_immutable');
-  }
+  await execOk(['pg_dump', '-U', user(), '-Fc', '-f', `/tmp/${restoredName}.dump`, database()]);
   await execOk(['createdb', '-U', user(), restoredName]);
   await postgres().copyFilesToContainer([{ source: RESTORE_SCRIPT, target: '/tmp/restore.sh' }]);
 
@@ -149,7 +148,7 @@ it('aRestoredBackupKeepsDocumentsArtifactsDefencesAndNumbering', async () => {
       expect(await digest(restored, table, order, s.tenant), table).toBe(original);
     }
 
-    // Cada artefacto está y su contenido sigue correspondiendo a su huella.
+    // Cada artefacto está con su huella, y el objeto del bucket (que no viaja en el volcado) le sigue correspondiendo.
     const original = (
       await db.query<{ a: string }>(
         "SELECT kind || ':' || sha256 AS a FROM document_artifacts WHERE document_id = $1 ORDER BY kind",
@@ -157,22 +156,23 @@ it('aRestoredBackupKeepsDocumentsArtifactsDefencesAndNumbering', async () => {
       )
     ).rows.map((r) => r.a);
     expect(original.length).toBeGreaterThanOrEqual(3);
-    const copied = (
-      await restored.query<{ a: string }>(
-        "SELECT kind || ':' || encode(sha256(content), 'hex') AS a FROM document_artifacts WHERE document_id = $1 ORDER BY kind",
-        [last],
-      )
-    ).rows.map((r) => r.a);
-    expect(copied).toEqual(original);
-    const signedArtifacts = async (client: pg.Client, hash: string) =>
-      (
-        await client.query<{ a: string }>(
-          `SELECT kind || ':' || ${hash} AS a FROM document_artifacts WHERE document_id = $1 ORDER BY kind`,
-          [signedOnly],
+    const inBucket = async (client: pg.Client, document: string) => {
+      const rows = (
+        await client.query<{ tenant_id: string; kind: ArtifactKind; sha256: string }>(
+          'SELECT tenant_id, kind, sha256 FROM document_artifacts WHERE document_id = $1 ORDER BY kind',
+          [document],
         )
-      ).rows.map((r) => r.a);
-    expect(await signedArtifacts(restored, "encode(sha256(content), 'hex')")).toEqual(await signedArtifacts(db, 'sha256'));
-    expect((await signedArtifacts(db, 'sha256')).map((a) => a.split(':')[0])).toEqual(['XML_SIGNED', 'XML_UNSIGNED']);
+      ).rows;
+      const found: string[] = [];
+      for (const row of rows) {
+        const content = await objectsOf(testApp.app).get(artifactKey(row.tenant_id, document, row.kind, row.sha256));
+        found.push(`${row.kind}:${content === null ? 'falta' : sha256Hex(content)}`);
+      }
+      return found;
+    };
+    expect(await inBucket(restored, last)).toEqual(original);
+    expect(await inBucket(restored, signedOnly)).toEqual(await inBucket(db, signedOnly));
+    expect((await inBucket(restored, signedOnly)).map((a) => a.split(':')[0])).toEqual(['XML_SIGNED', 'XML_UNSIGNED']);
 
     // Las defensas de la base viajan con el respaldo.
     await expect(restored.query('UPDATE document_artifacts SET sha256 = sha256 WHERE document_id = $1', [last])).rejects.toThrow(

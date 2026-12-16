@@ -23,7 +23,11 @@ import { S3ObjectStore } from './s3-object-store.js';
       useFactory: (config: AppConfig) => new S3ObjectStore(config.storage),
       inject: [APP_CONFIG],
     },
-    { provide: ArtifactStore, useFactory: () => new ArtifactStore() },
+    {
+      provide: ArtifactStore,
+      useFactory: (objects: ObjectStore) => new ArtifactStore(objects),
+      inject: [OBJECT_STORE],
+    },
     {
       provide: ArtifactIntegrityVerifier,
       useFactory: (db: Kysely<DB>, registry: Registry) => new ArtifactIntegrityVerifier(db, registry),

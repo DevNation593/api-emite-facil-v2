@@ -55,7 +55,7 @@ describe('migraciones con Flyway', () => {
 
   it('V21 deja las columnas de archivos vacías y prepara huellas y traslados', async () => {
     const { databaseUrl, stop } = await migratedDatabase();
-    cleanups.push(stop);
+    cleanups.push(() => stop());
     const columns = await query<{ table_name: string; column_name: string; is_nullable: string }>(
       databaseUrl,
       `SELECT table_name, column_name, is_nullable FROM information_schema.columns

@@ -18,6 +18,7 @@ import {
   type BillingScenario,
 } from '../../support/scenario.js';
 import { SriStub, sriTestEnv } from '../../support/sri-stub.js';
+import { artifactObjectKey, objectsOf } from '../../support/stored-files.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 // Las notas de crédito y de débito recorren el pipeline completo (worker
@@ -94,8 +95,8 @@ async function authorizedInvoice(s: BillingScenario, email: string): Promise<str
 }
 
 async function signedXml(id: string): Promise<string> {
-  const row = await db.query("SELECT convert_from(content, 'UTF8') AS xml FROM document_artifacts WHERE document_id = $1 AND kind = 'XML_SIGNED'", [id]);
-  return (row.rows[0] as { xml: string }).xml;
+  const xml = await objectsOf(testApp.app).get(await artifactObjectKey(db, id, 'XML_SIGNED'));
+  return xml!.toString('utf8');
 }
 
 it('creditNoteEndsAuthorizedWithRideAndMail', async () => {
