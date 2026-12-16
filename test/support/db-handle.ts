@@ -14,7 +14,7 @@ export interface DbHandle {
   stop(): Promise<void>;
 }
 
-/** Una base migrada con Flyway, sin levantar la aplicación. */
+/** Una base migrada, sin levantar la aplicación. */
 export async function startDb(): Promise<DbHandle> {
   const database = await migratedDatabase();
   const pgc = new pg.Client({ connectionString: database.databaseUrl });

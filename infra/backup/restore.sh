@@ -57,7 +57,12 @@ echo "comprobantes: $(query "SELECT count(*) FROM \"$schema\".fiscal_documents")
 echo "artefactos: $(query "SELECT count(*) FROM \"$schema\".document_artifacts")"
 echo "artefactos cuya huella no coincide: $mismatched"
 echo "disparadores de inmutabilidad: $triggers"
-echo "migraciones aplicadas: $(query "SELECT count(*) FROM \"$schema\".flyway_schema_history WHERE success")"
+# Un volcado anterior al migrador propio solo trae el historial de Flyway; npm run migrate lo importa.
+if [ "$(query "SELECT to_regclass('\"$schema\".schema_migrations') IS NOT NULL")" = "t" ]; then
+  echo "migraciones aplicadas: $(query "SELECT count(*) FROM \"$schema\".schema_migrations")"
+else
+  echo "migraciones aplicadas (historial de Flyway): $(query "SELECT count(*) FROM \"$schema\".flyway_schema_history WHERE success")"
+fi
 
 # Lo restaurado queda ahí para examinarlo, pero no se da por bueno.
 [ "$mismatched" = "0" ] || { echo "hay artefactos cuyo contenido no corresponde a su huella: el respaldo se tomó de una base ya alterada" >&2; exit 2; }

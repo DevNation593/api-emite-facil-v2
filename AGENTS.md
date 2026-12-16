@@ -14,7 +14,7 @@ API y worker del SaaS de facturación electrónica para Ecuador, en Node 24, Typ
 
 - `src/<módulo>/`: código NestJS por módulo (`tenancy`, `subscription`, `identity`, `apikey`, `taxpayer`, `catalog`, `sequence`, `billing`, `notes`, `xml`, `signature`, `certificate`, `sri`, `orchestration`, `storage`, `delivery`, `webhook`, `compliance`, `observability` y `common`).
 - `src/main.ts`: arranque (API o API+worker); `src/bootstrap.ts` expone `createApp`, que crea la app sin escuchar.
-- `db/migration/`: migraciones Flyway `V1`, `V2`…; lo nuevo va como la siguiente versión. Una migración publicada no se edita: se añade otra.
+- `db/migration/`: migraciones SQL `V1`, `V2`…, que aplica `npm run migrate` (`src/database/migrator.ts`) y, al llegar a `main`, el workflow `migrate.yml`; lo nuevo va como la siguiente versión. Una migración publicada no se edita: se añade otra (el migrador lo detecta por su huella).
 - `resources/xsd/`: XSD y XML de ejemplo del SRI, resueltos sin red.
 - `contracts/openapi.yaml`: contrato de la API.
 - `test/unit/`, `test/integration/` (Testcontainers), `test/golden/` (casos de referencia versionados).
@@ -69,7 +69,7 @@ Trátalo como P0 aunque el cambio parezca pequeño:
 - `POST` que crea comprobantes sin exigir ni respetar `Idempotency-Key`.
 - Webhooks que llaman sin volver a comprobar que la dirección es pública, que siguen redirecciones o que leen el cuerpo de la respuesta.
 - Respuestas de error que revelan si existe un correo, una API key o un recurso de otra empresa.
-- Migraciones Flyway que editan una ya publicada, que bloquean tablas grandes sin necesidad o que no tienen camino de datos para filas existentes.
+- Migraciones que editan una ya publicada, que bloquean tablas grandes sin necesidad o que no tienen camino de datos para filas existentes.
 - Cambios en el contrato HTTP sin actualizar `contracts/openapi.yaml`, o un cambio incompatible sin avisar.
 - Lógica nueva sin prueba que la ejercite. Lo que toca aislamiento entre empresas, secuenciales, firma o estados del SRI necesita su prueba de integración.
 - Documentación en `docs/` o en el `README.md` que deja de ser cierta por el cambio.

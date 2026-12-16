@@ -4,7 +4,7 @@
 | Capa | Evidencia mínima |
 |---|---|
 | Unitarias | Módulo 11, 49 dígitos, moneda BigDecimal, fechas, reglas de IVA, secuencias |
-| Integración | PostgreSQL Testcontainers, Flyway, RabbitMQ, Redis; almacenamiento S3 cuando se elija (doc 13) |
+| Integración | PostgreSQL Testcontainers migrado con el migrador propio, RabbitMQ, Redis; almacenamiento S3 cuando se elija (doc 13) |
 | Contrato | SOAP desde WSDL, schemas, códigos, errores, OpenAPI |
 | Firma | Validación XAdES local independiente y fixtures SRI |
 | E2E | Emitir -> validar -> firmar -> recibir -> autorizar -> guardar -> entregar |
