@@ -11,6 +11,7 @@ import type { DB } from '../database/schema.js';
 import type { XadesVerifier } from '../signature/xades-verifier.js';
 import { SignatureInputError, SigningError, type XadesBesSigner } from '../signature/xades-signer.js';
 import type { ArtifactStore } from '../storage/artifact-store.js';
+import { StoredFileCorruptException } from '../storage/stored-file.js';
 import { documentSchemaOf, type DocumentSchema } from '../xml/document-type.js';
 import { XmlCharacterError } from '../xml/xml-writer.js';
 import type { DocumentEnvelope } from '../billing/document-envelope.js';
@@ -141,6 +142,11 @@ export class DocumentProcessor {
       if (error instanceof SecretCipherException) {
         // Sin la causa: no hay nada del certificado ni de la clave que valga la pena registrar.
         this.logger.error(`El certificado guardado del emisor ${taxpayerId} no se pudo descifrar`);
+        return this.fail(trx, tenantId, documentId, from, SIGNATURE_FAILED, 'CERTIFICATE_UNDECRYPTABLE');
+      }
+      if (error instanceof StoredFileCorruptException) {
+        // El .p12 cifrado falta en el bucket o ya no corresponde a su huella: tan inservible como uno que no descifra.
+        this.logger.error(`El certificado guardado del emisor ${taxpayerId} no se puede usar: ${error.message}`);
         return this.fail(trx, tenantId, documentId, from, SIGNATURE_FAILED, 'CERTIFICATE_UNDECRYPTABLE');
       }
       if (error instanceof SignatureInputError || error instanceof SigningError) {

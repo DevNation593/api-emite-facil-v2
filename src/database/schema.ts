@@ -27,6 +27,15 @@ export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AccountSubscriptions {
+  plan: Generated<string>;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  user_id: string;
+  valid_until: string | null;
+}
+
 export interface ApiKeys {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -78,7 +87,8 @@ export interface AuthSessions {
 export interface Certificates {
   created_at: Generated<Timestamp>;
   created_by: string;
-  encrypted_p12: Buffer;
+  encrypted_p12: Buffer | null;
+  encrypted_p12_sha256: string | null;
   encrypted_password: Buffer;
   fingerprint_sha256: string;
   id: string;
@@ -124,8 +134,13 @@ export interface Deliveries {
   tenant_id: string;
 }
 
+export interface DocumentArtifactMoves {
+  artifact_id: string;
+  moved_at: Timestamp;
+}
+
 export interface DocumentArtifacts {
-  content: Buffer;
+  content: Buffer | null;
   created_at: Generated<Timestamp>;
   document_id: string;
   id: Generated<string>;
@@ -325,6 +340,7 @@ export interface SriAttempts {
   operation: string;
   outcome: string | null;
   response: Buffer | null;
+  response_sha256: string | null;
   sri_status: string | null;
   started_at: Generated<Timestamp>;
   tenant_id: string;
@@ -383,13 +399,11 @@ export interface Tenants {
 }
 
 export interface TenantSubscriptions {
+  account_user_id: string | null;
   modules: Generated<string[]>;
-  plan: Generated<string>;
-  status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
-  valid_until: string | null;
 }
 
 export interface Users {
@@ -448,6 +462,7 @@ export interface WebhookSubscriptions {
 }
 
 export interface DB {
+  account_subscriptions: AccountSubscriptions;
   api_keys: ApiKeys;
   artifact_integrity: ArtifactIntegrity;
   audit_events: AuditEvents;
@@ -456,6 +471,7 @@ export interface DB {
   certificates: Certificates;
   customers: Customers;
   deliveries: Deliveries;
+  document_artifact_moves: DocumentArtifactMoves;
   document_artifacts: DocumentArtifacts;
   document_sequences: DocumentSequences;
   emission_points: EmissionPoints;

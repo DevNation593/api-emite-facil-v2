@@ -8,7 +8,7 @@ Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **fact
 
 ## 3. Orden exacto de trabajo
 - **Etapa 0 (conformidad)**: verificar ficha v2.34, resolución de proveedores y anexos desde el SRI; contrastar con el paquete oficial los XSD/XML de comprobantes y `xmldsig-core-schema.xsd` ya incorporados en `resources/xsd/`, y registrar URL, hash, fecha y texto normativo. Ver [anexo de integración de XSD](14-xsd-integration.md). Crear tabla `schema_registry`/catálogos. Confirmar aplicación de `RUC Proveedor` y habilitación del emisor.
-- **Etapa 1 (infra)**: repositorio con npm, Docker Compose, PostgreSQL/Flyway, RabbitMQ, Redis; CI, healthchecks y Testcontainers. El almacenamiento de objetos queda pendiente de elegir (doc 13).
+- **Etapa 1 (infra)**: repositorio con npm, Docker Compose, PostgreSQL/Flyway, RabbitMQ, Redis; CI, healthchecks y Testcontainers. El almacenamiento de objetos se decidió el 2026-12-16: un bucket compatible con S3, `adobe/s3mock` en local (doc 13).
 - **Etapa 2 (seguridad)**: identidad (cuentas propias de la API), tenants, memberships/RBAC, taxpayers, sucursales/puntos; tenant isolation tests.
 - **Etapa 3 (datos)**: clientes/productos, tasas efectivas por fecha, validaciones, importes con `decimal.js`, persistencia secuenciales, outbox transaccional, idempotencia.
 - **Etapa 4 (fiscal)**: generador XML factura por versión, validación XSD y firma XAdES-BES. Fixture aceptado SRI es obligatorio antes de integrar emisión real.

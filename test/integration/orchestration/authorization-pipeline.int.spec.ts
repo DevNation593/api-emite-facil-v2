@@ -4,6 +4,7 @@ import { DATABASE } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
 import { DocumentPipeline } from '../../../src/orchestration/document-pipeline.js';
 import { DueDocumentScheduler } from '../../../src/orchestration/due-document-scheduler.js';
+import { SriAttemptLog } from '../../../src/sri/sri-attempt-log.js';
 import { ArtifactStore } from '../../../src/storage/artifact-store.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import {
@@ -115,7 +116,10 @@ it('receivedInvoiceBecomesAuthorized', async () => {
   expect(await attempts('AUTHORIZATION')).toEqual(['AUTHORIZED']);
   // La respuesta ya está en el artefacto: el intento no la duplica, pero conserva la advertencia.
   expect(
-    await one("SELECT response IS NULL FROM sri_attempts WHERE document_id = $1 AND operation = 'AUTHORIZATION'", document),
+    await one(
+      "SELECT response IS NULL AND response_sha256 IS NULL FROM sri_attempts WHERE document_id = $1 AND operation = 'AUTHORIZATION'",
+      document,
+    ),
   ).toBe(true);
   const messages = await db.query<{ m: string }>(
     `SELECT m.identifier || '|' || m.type AS m FROM sri_messages m JOIN sri_attempts a ON a.id = m.attempt_id
@@ -143,12 +147,16 @@ it('notAuthorizedKeepsTheReasons', async () => {
   expect(await lastReason()).toBe('39, 52');
   expect(await authorizationArtifact()).toBeNull();
   expect(await nextAttemptAt()).toBeNull();
-  const attempt = await one<string>(
-    "SELECT sri_status || '|' || convert_from(response, 'UTF8') FROM sri_attempts WHERE document_id = $1 AND operation = 'AUTHORIZATION'",
-    document,
-  );
-  expect(attempt.startsWith('NO AUTORIZADO|')).toBe(true);
-  expect(attempt).toContain('FIRMA INVALIDA');
+  const row = (
+    await db.query<{ id: string; sri_status: string }>(
+      "SELECT id, sri_status FROM sri_attempts WHERE document_id = $1 AND operation = 'AUTHORIZATION'",
+      [document],
+    )
+  ).rows[0]!;
+  expect(row.sri_status).toBe('NO AUTORIZADO');
+  const response = (await testApp.app.get(SriAttemptLog).response(kysely, s.tenant, row.id))!.toString('utf8');
+  expect(response).toContain('NO AUTORIZADO');
+  expect(response).toContain('FIRMA INVALIDA');
 
   // Un comprobante no autorizado no se vuelve a consultar por su cuenta.
   expect(await advance()).toBe('NOT_AUTHORIZED');
@@ -205,7 +213,7 @@ it('authorizationForAnotherKeyOrEnvironmentIsNotAccepted', async () => {
   expect(
     Number(
       await one(
-        "SELECT count(*) FROM sri_attempts WHERE document_id = $1 AND outcome = 'MISMATCH' AND response IS NOT NULL",
+        "SELECT count(*) FROM sri_attempts WHERE document_id = $1 AND outcome = 'MISMATCH' AND response_sha256 IS NOT NULL",
         document,
       ),
     ),

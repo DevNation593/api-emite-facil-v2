@@ -14,7 +14,7 @@ La transmisión real sigue apagada mientras `SRI_ENABLED_ENVIRONMENTS` esté vac
 ## Arranque en local
 
 1. Copiar `.env.example` a `.env` (no se versiona) y reemplazar cada `change-me`. Además de lo que trae activo, la API exige `EINVOICE_MASTER_KEY` (32 bytes en Base64: `openssl rand -base64 32`) y `EINVOICE_JWT_SECRET` (al menos 32 bytes).
-2. Levantar PostgreSQL, RabbitMQ y Redis:
+2. Levantar PostgreSQL, RabbitMQ, Redis y el servidor S3 local (`adobe/s3mock` en el puerto 9090, que crea el bucket `S3_BUCKET`; la API guarda ahí los archivos y no arranca sin `S3_*`):
 
    ```bash
    docker compose --env-file .env -f infra/docker-compose.yml up -d
@@ -55,7 +55,7 @@ La transmisión real sigue apagada mientras `SRI_ENABLED_ENVIRONMENTS` esté vac
 | `npm run test:unit` | pruebas unitarias |
 | `npm run test:golden` | casos de referencia versionados en `test/golden` |
 | `npm test` | unitarias y golden |
-| `npm run test:integration` | PostgreSQL, RabbitMQ y Redis reales con Testcontainers: **necesita Docker en marcha**. Compilar antes (`npm run build`): la prueba de SIGTERM arranca `dist/main.js` (se omite en Windows) |
+| `npm run test:integration` | PostgreSQL, RabbitMQ, Redis y el servidor S3 reales con Testcontainers: **necesita Docker en marcha**. Compilar antes (`npm run build`): la prueba de SIGTERM arranca `dist/main.js` (se omite en Windows) |
 
 Los casos golden son archivos versionados que fijan el comportamiento observable (respuestas, XML, firma, RIDE y cálculos). Un cambio de comportamiento los actualiza a mano y se justifica en el pull request.
 
@@ -69,4 +69,4 @@ Dos etapas sobre `node:24-bookworm-slim`; la final solo lleva `dist/`, las depen
 
 ## CI
 
-`.github/workflows/ci.yml`: `api` (lint, tipos, unitarias, golden, integración, `npm audit`), `xsd-assets` (verifica los XSD) e `image` (construye y comprueba que no corre como root).
+`.github/workflows/ci.yml`: `api` (lint, tipos, unitarias, golden, integración, `npm audit`), `xsd-assets` (verifica los XSD) e `image` (construye y comprueba que no corre como root). `api` e `image` inician sesión en Docker Hub con los secrets del repositorio `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (un token de acceso de solo lectura), porque las descargas anónimas desde los runners agotan su límite; sin ellos (PR desde un fork o de Dependabot) descargan sin cuenta.

@@ -4,6 +4,7 @@ import { ApiException } from '../../../src/common/api-exception.js';
 import { DATABASE } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
 import { DocumentPipeline } from '../../../src/orchestration/document-pipeline.js';
+import { SriAttemptLog } from '../../../src/sri/sri-attempt-log.js';
 import { ArtifactStore } from '../../../src/storage/artifact-store.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import {
@@ -18,6 +19,7 @@ import {
 } from '../../support/scenario.js';
 import { errorMsg, msg, notFound, emptyAuthorizationResponse, processing, received, returned } from '../../support/sri-soap-samples.js';
 import { Reply, SriStub, sriTestEnv } from '../../support/sri-stub.js';
+import { objectsOf } from '../../support/stored-files.js';
 import { startTestApp, type TestApp } from '../../support/test-app.js';
 
 // Envío a la recepción del SRI (simulado) y conciliación
@@ -139,12 +141,10 @@ it('returnedInvoiceKeepsEveryMessage', async () => {
     '35|DOCUMENTO INVÁLIDO|Se encontró un error en la estructura|ERROR',
     '45|SECUENCIAL REGISTRADO||ERROR',
   ]);
-  expect(
-    await one<string>(
-      "SELECT convert_from(response, 'UTF8') FROM sri_attempts WHERE document_id = $1 AND operation = 'RECEPTION'",
-      document,
-    ),
-  ).toContain('<estado>DEVUELTA</estado>');
+  const attemptId = await one<string>("SELECT id FROM sri_attempts WHERE document_id = $1 AND operation = 'RECEPTION'", document);
+  expect((await testApp.app.get(SriAttemptLog).response(kysely, s.tenant, attemptId))!.toString('utf8')).toContain(
+    '<estado>DEVUELTA</estado>',
+  );
   expect(await nextAttemptAt()).toBeNull();
   expect(sri.authorizationCalls(key)).toBe(0);
 
@@ -324,6 +324,30 @@ it('un worker que muere tras pasar a SENDING se concilia consultando antes de re
   expect(sri.receptionCalls(key)).toBe(receptionsBefore + 1);
   expect(await attempts('RECEPTION')).toEqual(['ABANDONED', 'RECEIVED']);
   expect((await attempts('AUTHORIZATION'))[0]).toBe('NOT_FOUND');
+});
+
+it('con el bucket caído tras la recepción, el envío queda en curso y se concilia consultando, sin reenviar', async () => {
+  expect(await processDocument(testApp.app, s.tenant, document)).toBe('SIGNED');
+  sri.onReception(key, Reply.xml(received()));
+  // El SRI recibe el comprobante, pero el bucket falla al guardar su respuesta: la transacción se deshace.
+  const put = vi.spyOn(objectsOf(testApp.app), 'put').mockRejectedValueOnce(new Error('Bucket no disponible'));
+  try {
+    await expect(advance()).rejects.toThrow('Bucket no disponible');
+  } finally {
+    put.mockRestore();
+  }
+  expect(await state()).toBe('SENDING');
+  expect(await attempts('RECEPTION')).toEqual(['IN_FLIGHT']);
+  const receptions = sri.receptionCalls(key);
+  expect(receptions).toBe(1);
+  // Vencido el plazo del envío, se pregunta antes de reenviar: el SRI lo conoce y no se reenvía.
+  await db.query("UPDATE sri_attempts SET started_at = now() - interval '10 minutes' WHERE document_id = $1", [document]);
+
+  expect(await advance()).toBe('RECEIVED');
+
+  expect(sri.receptionCalls(key)).toBe(receptions);
+  expect(sri.authorizationCalls(key)).toBeGreaterThanOrEqual(1);
+  expect(await attempts('RECEPTION')).toEqual(['ABANDONED']);
 });
 
 it('sendInFlightIsLeftAlone', async () => {

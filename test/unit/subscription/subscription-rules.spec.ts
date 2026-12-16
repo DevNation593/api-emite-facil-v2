@@ -2,9 +2,10 @@ import {
   canonicalModules,
   isActive,
   moduleOfDocumentType,
+  PLAN_COMPANIES,
   PLAN_QUOTAS,
-  PLANS,
   periodStart,
+  withinQuota,
 } from '../../../src/subscription/subscription-rules.js';
 
 describe('isActive', () => {
@@ -44,7 +45,16 @@ it('los submódulos quedan en su orden, sin repetir ni colar desconocidos', () =
   ]);
 });
 
-it('cada plan tiene su cupo y el período empieza el primero del mes', () => {
-  expect(PLANS.every((plan) => PLAN_QUOTAS[plan] > 0)).toBe(true);
+it('los cupos y las empresas de cada plan son los de la portada', () => {
+  expect(PLAN_QUOTAS).toEqual({ FREE: 15, ENTREPRENEUR: 80, SME: 250, ENTERPRISE: null });
+  expect(PLAN_COMPANIES).toEqual({ FREE: 1, ENTREPRENEUR: 1, SME: 3, ENTERPRISE: 10 });
   expect(periodStart('2026-12-16')).toBe('2026-12-01');
+});
+
+it('se emite mientras lo usado no llegue al cupo; Empresa no tiene límite', () => {
+  expect(withinQuota('FREE', 14)).toBe(true);
+  expect(withinQuota('FREE', 15)).toBe(false);
+  expect(withinQuota('SME', 249)).toBe(true);
+  expect(withinQuota('SME', 250)).toBe(false);
+  expect(withinQuota('ENTERPRISE', 1_000_000)).toBe(true);
 });

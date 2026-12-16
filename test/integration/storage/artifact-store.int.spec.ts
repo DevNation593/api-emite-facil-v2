@@ -3,12 +3,16 @@ import type { Transaction } from 'kysely';
 import type { DB } from '../../../src/database/schema.js';
 import { mediaTypeOf, pathNameOf } from '../../../src/storage/artifact-kind.js';
 import { ArtifactStore } from '../../../src/storage/artifact-store.js';
+import { StoredFileCorruptException } from '../../../src/storage/stored-file.js';
+import { artifactKey } from '../../../src/storage/object-keys.js';
 import { expectConstraintViolation, insertDocument, newScenario, type Scenario } from '../../support/billing-data.js';
 import { startDb, type DbHandle } from '../../support/db-handle.js';
+import { InMemoryObjectStore } from '../../support/in-memory-object-store.js';
 
 // Inmutabilidad de los artefactos y comprobaciones de ArtifactStore. El XML sin
-// firmar se guarda con ArtifactStore.save.
-const artifacts = new ArtifactStore();
+// firmar se guarda con ArtifactStore.save; el contenido va a un bucket en memoria.
+const objects = new InMemoryObjectStore();
+const artifacts = new ArtifactStore(objects);
 
 let handle: DbHandle;
 beforeAll(async () => {
@@ -109,4 +113,61 @@ it('cada tipo tiene su nombre en la ruta y su tipo de contenido, como ArtifactKi
   expect(pathNameOf('RIDE_PDF')).toBe('ride');
   expect(mediaTypeOf('XML_SIGNED')).toBe('application/xml');
   expect(mediaTypeOf('RIDE_PDF')).toBe('application/pdf');
+});
+
+describe('en el bucket', () => {
+  const signed = Buffer.from('<firmado/>', 'utf8');
+  const hash = createHash('sha256').update(signed).digest('hex');
+  const key = () => artifactKey(s.tenant, document, 'XML_SIGNED', hash);
+
+  it('save sube el contenido a su clave y deja la columna vacía', async () => {
+    await inTransaction((trx) => artifacts.save(trx, s.tenant, document, 'XML_SIGNED', signed));
+    expect(objects.objects.get(key())?.body).toEqual(signed);
+    const row = await handle.pgc.query(
+      "SELECT content, sha256 FROM document_artifacts WHERE document_id = $1 AND kind = 'XML_SIGNED'",
+      [document],
+    );
+    expect(row.rows[0]).toEqual({ content: null, sha256: hash });
+    expect(await artifacts.findForDownload(handle.db, s.tenant, document, 'XML_SIGNED')).toMatchObject({
+      content: signed,
+      sha256: hash,
+    });
+  });
+
+  it('un objeto alterado o ausente no se sirve', async () => {
+    await inTransaction((trx) => artifacts.save(trx, s.tenant, document, 'XML_SIGNED', signed));
+    await objects.put(key(), Buffer.from('<alterado/>'));
+    await expect(artifacts.find(handle.db, s.tenant, document, 'XML_SIGNED')).rejects.toThrow(
+      StoredFileCorruptException,
+    );
+    await expect(artifacts.findForDownload(handle.db, s.tenant, document, 'XML_SIGNED')).rejects.toThrow(
+      StoredFileCorruptException,
+    );
+    await objects.delete(key());
+    const error = await artifacts.find(handle.db, s.tenant, document, 'XML_SIGNED').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(StoredFileCorruptException);
+    // Solo identificadores: ni contenido ni clave del bucket.
+    expect((error as Error).message).toContain(document);
+    expect((error as Error).message).not.toContain('<');
+  });
+
+  it('una fila antigua con el contenido en la base se sirve sin el bucket', async () => {
+    const legacy = Buffer.from('<antiguo/>', 'utf8');
+    await handle.pgc.query(
+      'INSERT INTO document_artifacts (tenant_id, document_id, kind, sha256, content) VALUES ($1, $2, $3, $4, $5)',
+      [s.tenant, document, 'XML_SIGNED', createHash('sha256').update(legacy).digest('hex'), legacy],
+    );
+    const get = vi.spyOn(objects, 'get');
+    expect((await artifacts.find(handle.db, s.tenant, document, 'XML_SIGNED'))!.content).toEqual(legacy);
+    expect(get).not.toHaveBeenCalled();
+    get.mockRestore();
+  });
+
+  it('con el bucket caído save falla y no deja fila', async () => {
+    objects.failNext();
+    await expect(
+      inTransaction((trx) => artifacts.save(trx, s.tenant, document, 'XML_SIGNED', signed)),
+    ).rejects.toThrow('Bucket no disponible');
+    expect(await artifacts.exists(handle.db, s.tenant, document, 'XML_SIGNED')).toBe(false);
+  });
 });

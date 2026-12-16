@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 describe('migraciones con Flyway', () => {
-  it('Flyway 12.4.0 aplica V1–V20 sobre una base vacía y valida sus checksums', async () => {
+  it('Flyway 12.4.0 aplica V1–V22 sobre una base vacía y valida sus checksums', async () => {
     const pgc = await startPostgres();
     cleanups.push(() => pgc.stop());
     expect((await runFlyway(pgc.internalUrl, pgc.network, 'migrate')).exitCode).toBe(0);
@@ -47,9 +47,32 @@ describe('migraciones con Flyway', () => {
       pgc.databaseUrl,
       'SELECT version, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank',
     );
-    expect(rows.map((r) => r.version)).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1)));
+    expect(rows.map((r) => r.version)).toEqual(Array.from({ length: 22 }, (_, i) => String(i + 1)));
     expect(rows.every((r) => r.success)).toBe(true);
     expect((await runFlyway(pgc.internalUrl, pgc.network, 'validate')).exitCode).toBe(0);
+  });
+
+  it('V21 deja las columnas de archivos vacías y prepara huellas y traslados', async () => {
+    const migrated = await migratedDatabase();
+    cleanups.push(() => migrated.stop());
+    const databaseUrl = migrated.databaseUrl;
+    const columns = await query<{ table_name: string; column_name: string; is_nullable: string }>(
+      databaseUrl,
+      `SELECT table_name, column_name, is_nullable FROM information_schema.columns
+        WHERE (table_name, column_name) IN (
+         ('document_artifacts', 'content'), ('certificates', 'encrypted_p12'),
+         ('certificates', 'encrypted_p12_sha256'), ('sri_attempts', 'response_sha256'),
+         ('document_artifact_moves', 'artifact_id'), ('document_artifact_moves', 'moved_at'))
+        ORDER BY table_name, column_name`,
+    );
+    expect(columns.map((c) => `${c.table_name}.${c.column_name}=${c.is_nullable}`)).toEqual([
+      'certificates.encrypted_p12=YES',
+      'certificates.encrypted_p12_sha256=YES',
+      'document_artifact_moves.artifact_id=NO',
+      'document_artifact_moves.moved_at=NO',
+      'document_artifacts.content=YES',
+      'sri_attempts.response_sha256=YES',
+    ]);
   });
 
   it('con currentSchema migra y consulta en ese esquema', async () => {

@@ -5,6 +5,10 @@ import type { ErrorCode } from '../common/error-codes.js';
 import { offsetDateTimeJson, offsetDateTimeToString } from '../common/date-time.js';
 import type { AuditLog } from '../compliance/audit-log.js';
 import type { DB } from '../database/schema.js';
+import { certificateKey } from '../storage/object-keys.js';
+import { lockObjectKey } from '../storage/object-lock.js';
+import type { ObjectStore } from '../storage/object-store.js';
+import { readVerified, sha256Hex } from '../storage/stored-file.js';
 import type { TaxpayerService } from '../taxpayer/taxpayer.service.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
 import { CertificateRejectedException, inspectPkcs12, type SigningMaterial } from './pkcs12-inspector.js';
@@ -79,7 +83,9 @@ export function secretContext(
 
 /**
  * Certificados de firma de los emisores. El PKCS#12 y su contraseña se guardan cifrados y solo se
- * descifran en memoria al firmar; nunca salen por la API, ni van a la bitácora, ni a los logs.
+ * descifran en memoria al firmar; nunca salen por la API, ni van a la bitácora, ni a los logs. El PKCS#12 cifrado va
+ * al bucket (la base guarda su huella); la contraseña cifrada, que es un secreto corto y no un archivo, en la base.
+ * Los certificados de antes del bucket conservan el PKCS#12 en la base hasta que FileRelocation lo traslade.
  */
 export class CertificateService {
   constructor(
@@ -87,6 +93,7 @@ export class CertificateService {
     private readonly cipher: AesGcmSecretCipher,
     private readonly audit: AuditLog,
     private readonly taxpayers: TaxpayerService,
+    private readonly objects: ObjectStore,
   ) {}
 
   /** Valida el certificado, lo guarda cifrado y lo deja como el activo del emisor. */
@@ -120,6 +127,11 @@ export class CertificateService {
       );
       passwordBytes.fill(0);
       const fingerprint = createHash('sha256').update(material.certificateDer).digest('hex');
+      // Primero el bucket: si falla, no queda fila; si después falla la transacción, queda un objeto huérfano.
+      const encryptedP12Sha256 = sha256Hex(encryptedP12);
+      const key = certificateKey(access.tenantId, taxpayerId, id, encryptedP12Sha256);
+      await lockObjectKey(trx, key);
+      await this.objects.put(key, encryptedP12);
       const { certificate } = material;
       await trx
         .updateTable('certificates')
@@ -140,7 +152,7 @@ export class CertificateService {
           valid_from: certificate.notBefore,
           valid_to: certificate.notAfter,
           status: 'ACTIVE',
-          encrypted_p12: encryptedP12,
+          encrypted_p12_sha256: encryptedP12Sha256,
           encrypted_password: encryptedPassword,
           created_by: access.userId,
         })
@@ -186,7 +198,7 @@ export class CertificateService {
   ): Promise<SigningMaterial> {
     const active = await db
       .selectFrom('certificates')
-      .select(['id', 'encrypted_p12', 'encrypted_password'])
+      .select(['id', 'encrypted_p12', 'encrypted_p12_sha256', 'encrypted_password'])
       .where('tenant_id', '=', tenantId)
       .where('taxpayer_id', '=', taxpayerId)
       .where('status', '=', 'ACTIVE')
@@ -194,7 +206,8 @@ export class CertificateService {
     if (active === undefined) {
       throw new CertificateRejectedException('CERTIFICATE_MISSING', 'El emisor no tiene un certificado de firma activo');
     }
-    const p12 = this.cipher.decrypt(active.encrypted_p12, secretContext(tenantId, taxpayerId, active.id, 'p12'));
+    const encryptedP12 = await this.encryptedP12(tenantId, taxpayerId, active);
+    const p12 = this.cipher.decrypt(encryptedP12, secretContext(tenantId, taxpayerId, active.id, 'p12'));
     const passwordBytes = this.cipher.decrypt(
       active.encrypted_password,
       secretContext(tenantId, taxpayerId, active.id, 'password'),
@@ -205,5 +218,21 @@ export class CertificateService {
       p12.fill(0);
       passwordBytes.fill(0);
     }
+  }
+
+  /** El PKCS#12 cifrado: el de la base si aún lo tiene, si no el del bucket, comprobado contra su huella. */
+  private async encryptedP12(
+    tenantId: string,
+    taxpayerId: string,
+    row: { id: string; encrypted_p12: Buffer | null; encrypted_p12_sha256: string | null },
+  ): Promise<Buffer> {
+    if (row.encrypted_p12 !== null) return row.encrypted_p12;
+    if (row.encrypted_p12_sha256 === null) throw new Error(`El certificado ${row.id} no tiene su .p12 ni su huella`);
+    return readVerified(
+      this.objects,
+      certificateKey(tenantId, taxpayerId, row.id, row.encrypted_p12_sha256),
+      row.encrypted_p12_sha256,
+      `certificado=${row.id} emisor=${taxpayerId}`,
+    );
   }
 }
