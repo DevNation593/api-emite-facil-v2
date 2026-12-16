@@ -24,8 +24,9 @@ import { ObjectStoreModule } from './object-store.module.js';
     },
     {
       provide: ArtifactIntegrityVerifier,
-      useFactory: (db: Kysely<DB>, registry: Registry) => new ArtifactIntegrityVerifier(db, registry),
-      inject: [DATABASE, METRICS_REGISTRY],
+      useFactory: (db: Kysely<DB>, registry: Registry, objects: ObjectStore) =>
+        new ArtifactIntegrityVerifier(db, registry, objects),
+      inject: [DATABASE, METRICS_REGISTRY, OBJECT_STORE],
     },
   ],
   exports: [ObjectStoreModule, ArtifactStore, ArtifactIntegrityVerifier],
