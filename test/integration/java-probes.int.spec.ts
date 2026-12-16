@@ -91,7 +91,9 @@ replay(
 // E4: retry e intentos ante el SRI. Mismos topes que E3; el escenario necesita además sembrar intentos, cambiar
 // estados y añadir miembros, como tools/java-probe/run.mjs lo hace por SQL en la base de Java. Sin worker ni SRI
 // habilitado, como corrió Java: los comprobantes se quedan donde el escenario los deja.
-function e4Hooks(testApp: TestApp): Required<Omit<ScenarioHooks, 'seedArtifacts' | 'seedDeliveries'>> {
+function e4Hooks(
+  testApp: TestApp,
+): Required<Omit<ScenarioHooks, 'seedArtifacts' | 'seedDeliveries' | 'seedWebhookDeliveries' | 'seedCertificate'>> {
     const db = () => testApp.app.get<symbol, Kysely<DB>>(DATABASE);
     return {
       async authorize(documentId) {
