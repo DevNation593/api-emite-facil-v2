@@ -13,24 +13,31 @@ import {
   isPlan,
   isStatus,
   type Plan,
+  PLAN_COMPANIES,
   PLAN_QUOTAS,
-  periodStart,
   type Submodule,
   type SubscriptionStatus,
 } from './subscription-rules.js';
+import { authorizedThisMonth, companiesOf } from './subscription-usage.js';
 
-/** La suscripción de una empresa tal como la ve el panel de administración. */
+/**
+ * La suscripción de una empresa tal como la ve el panel de administración: el plan, el estado, la
+ * vigencia y el consumo son de la cuenta que la paga (y valen para todas sus empresas); los submódulos,
+ * de la empresa.
+ */
 export interface SubscriptionView {
   tenantId: string;
   tenantName: string;
   ruc: string | null;
-  ownerEmail: string | null;
+  accountEmail: string;
   plan: Plan;
   status: SubscriptionStatus;
   validUntil: string | null;
   modules: Submodule[];
   documentsUsed: number;
-  documentsQuota: number;
+  documentsQuota: number | null;
+  companiesUsed: number;
+  companiesLimit: number;
   updatedAt: string;
 }
 
@@ -43,7 +50,9 @@ export interface TenantSubscriptionView {
   active: boolean;
   modules: Submodule[];
   documentsUsed: number;
-  documentsQuota: number;
+  documentsQuota: number | null;
+  companiesUsed: number;
+  companiesLimit: number;
 }
 
 export interface SubscriptionChange {
@@ -57,19 +66,21 @@ interface Row {
   tenantId: string;
   tenantName: string;
   ruc: string | null;
-  ownerEmail: string | null;
+  accountEmail: string;
   plan: string;
   status: string;
   validUntil: string | null;
   modules: string[];
   documentsUsed: string | number;
+  companiesUsed: string | number;
   updatedAt: Date;
 }
 
 /**
- * Suscripciones de las empresas: las lee y cambia el panel de administración (solo platformAdmin, que
- * comprueba PlatformAdminGuard) y cada empresa lee la suya. Los comprobantes del período son los de
- * producción con fecha de emisión en el mes en curso (fecha de Ecuador).
+ * Suscripciones: las lee y cambia el panel de administración (solo platformAdmin, que comprueba
+ * PlatformAdminGuard) y cada empresa lee la suya. Una empresa sin cuenta (creada fuera de la API y sin
+ * propietario) no tiene suscripción: no aparece y responde 404. Lo usado del mes son los comprobantes de
+ * producción de todas las empresas de la cuenta autorizados desde el primero del mes (Ecuador).
  */
 export class SubscriptionService {
   constructor(
@@ -90,14 +101,13 @@ export class SubscriptionService {
       throw new ApiException(400, 'MALFORMED_REQUEST', 'La petición está mal formada');
     }
     let filtered = this.base();
-    if (status !== '') filtered = filtered.where('s.status', '=', status);
+    if (status !== '') filtered = filtered.where('a.status', '=', status);
     if (escaped !== '') {
       filtered = filtered.where((eb) =>
         eb.or([
           sql<boolean>`lower(t.name) LIKE lower('%' || ${escaped} || '%') ESCAPE '\\'`,
           sql<boolean>`EXISTS (SELECT 1 FROM taxpayers x WHERE x.tenant_id = t.id AND x.ruc LIKE ${escaped} || '%' ESCAPE '\\')`,
-          sql<boolean>`EXISTS (SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id
-            WHERE m.tenant_id = t.id AND m.role = 'OWNER' AND u.email LIKE lower('%' || ${escaped} || '%') ESCAPE '\\')`,
+          sql<boolean>`u.email LIKE lower('%' || ${escaped} || '%') ESCAPE '\\'`,
         ]),
       );
     }
@@ -124,30 +134,46 @@ export class SubscriptionService {
     return view(row as Row);
   }
 
-  /** Cambia la suscripción y deja su evento de auditoría en la empresa, con lo que había antes. */
+  /**
+   * Cambia el plan, el estado y la vigencia de la cuenta que paga la empresa (valen para todas sus
+   * empresas) y los submódulos de la empresa, y deja su evento de auditoría en la empresa con lo que
+   * había antes.
+   */
   async update(admin: UserIdentity, tenantId: string, change: SubscriptionChange): Promise<SubscriptionView> {
     const modules = canonicalModules(change.modules);
     await this.db.transaction().execute(async (trx) => {
-      const previous = await trx
+      const tenant = await trx
         .selectFrom('tenant_subscriptions')
-        .select(['plan', 'status', 'valid_until', 'modules'])
+        .select(['account_user_id', 'modules'])
         .where('tenant_id', '=', tenantId)
         .forUpdate()
         .executeTakeFirst();
-      if (previous === undefined) throw ApiException.notFound();
+      if (tenant?.account_user_id == null) throw ApiException.notFound();
+      const account = tenant.account_user_id;
+      const previous = await trx
+        .selectFrom('account_subscriptions')
+        .select(['plan', 'status', 'valid_until'])
+        .where('user_id', '=', account)
+        .forUpdate()
+        .executeTakeFirstOrThrow();
       await trx
-        .updateTable('tenant_subscriptions')
+        .updateTable('account_subscriptions')
         .set({
           plan: change.plan,
           status: change.status,
           valid_until: change.validUntil,
-          modules,
           updated_at: sql<Date>`now()`,
           updated_by: admin.userId,
         })
+        .where('user_id', '=', account)
+        .execute();
+      await trx
+        .updateTable('tenant_subscriptions')
+        .set({ modules, updated_at: sql<Date>`now()`, updated_by: admin.userId })
         .where('tenant_id', '=', tenantId)
         .execute();
       await this.audit.record(trx, tenantId, admin.userId, 'SUBSCRIPTION_UPDATED', 'TENANT', tenantId, {
+        account,
         plan: change.plan,
         status: change.status,
         validUntil: change.validUntil,
@@ -156,7 +182,7 @@ export class SubscriptionService {
           plan: previous.plan,
           status: previous.status,
           validUntil: previous.valid_until,
-          modules: previous.modules,
+          modules: tenant.modules,
         },
       });
     });
@@ -174,6 +200,8 @@ export class SubscriptionService {
       modules: subscription.modules,
       documentsUsed: subscription.documentsUsed,
       documentsQuota: subscription.documentsQuota,
+      companiesUsed: subscription.companiesUsed,
+      companiesLimit: subscription.companiesLimit,
     };
   }
 
@@ -184,31 +212,28 @@ export class SubscriptionService {
   private base() {
     return this.db
       .selectFrom('tenant_subscriptions as s')
-      .innerJoin('tenants as t', 't.id', 's.tenant_id');
+      .innerJoin('tenants as t', 't.id', 's.tenant_id')
+      .innerJoin('account_subscriptions as a', 'a.user_id', 's.account_user_id')
+      .innerJoin('users as u', 'u.id', 'a.user_id');
   }
 
   private withColumns(query: ReturnType<SubscriptionService['base']>) {
     const today = this.today();
-    const from = periodStart(today);
     return query.select([
       't.id as tenantId',
       't.name as tenantName',
-      's.plan as plan',
-      's.status as status',
-      's.valid_until as validUntil',
+      'u.email as accountEmail',
+      'a.plan as plan',
+      'a.status as status',
+      'a.valid_until as validUntil',
       's.modules as modules',
-      's.updated_at as updatedAt',
+      // Lo último que cambió: el plan de la cuenta o los submódulos de la empresa.
+      sql<Date>`greatest(a.updated_at, s.updated_at)`.as('updatedAt'),
       // El RUC del primer emisor que registró la empresa.
       sql<string | null>`(SELECT x.ruc FROM taxpayers x WHERE x.tenant_id = t.id
         ORDER BY x.created_at, x.id LIMIT 1)`.as('ruc'),
-      // El correo del propietario más antiguo con la membresía activa.
-      sql<string | null>`(SELECT u.email FROM memberships m JOIN users u ON u.id = m.user_id
-        WHERE m.tenant_id = t.id AND m.role = 'OWNER' AND m.status = 'ACTIVE'
-        ORDER BY m.created_at, m.id LIMIT 1)`.as('ownerEmail'),
-      sql<string>`(SELECT count(*) FROM fiscal_documents d WHERE d.tenant_id = t.id
-        AND d.environment = '2' AND d.issue_date >= ${from}::date AND d.issue_date <= ${today}::date)`.as(
-        'documentsUsed',
-      ),
+      authorizedThisMonth(sql.ref('a.user_id'), today).as('documentsUsed'),
+      companiesOf(sql.ref('a.user_id')).as('companiesUsed'),
     ]);
   }
 }
@@ -222,13 +247,15 @@ function view(row: Row): SubscriptionView {
     tenantId: row.tenantId,
     tenantName: row.tenantName,
     ruc: row.ruc,
-    ownerEmail: row.ownerEmail,
+    accountEmail: row.accountEmail,
     plan: row.plan,
     status: row.status,
     validUntil: row.validUntil,
     modules: canonicalModules(row.modules),
     documentsUsed: Number(row.documentsUsed),
     documentsQuota: PLAN_QUOTAS[row.plan],
+    companiesUsed: Number(row.companiesUsed),
+    companiesLimit: PLAN_COMPANIES[row.plan],
     updatedAt: row.updatedAt.toISOString(),
   };
 }

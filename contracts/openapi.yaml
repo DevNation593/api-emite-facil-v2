@@ -263,7 +263,10 @@ paths:
     post:
       tags: [tenants]
       operationId: createTenant
-      summary: Crea una empresa; quien la crea queda como OWNER.
+      summary: >
+        Crea una empresa; quien la crea queda como OWNER y la empresa entra en su cuenta (Gratis y
+        activa si es la primera). Si el plan de la cuenta no admite otra empresa, 403
+        COMPANY_LIMIT_REACHED.
       requestBody:
         required: true
         content:
@@ -319,8 +322,9 @@ paths:
         - bearerAuth: []
         - apiKey: []
       summary: >
-        Suscripción de la empresa activa: plan, estado, vigencia, si hoy puede emitir y los submódulos
-        de comprobantes que tiene. Cualquier rol de la empresa la lee.
+        Suscripción de la empresa activa: el plan, el estado, la vigencia y el consumo de la cuenta que
+        la paga, si hoy puede emitir y los submódulos de comprobantes de la empresa. Cualquier rol de
+        la empresa la lee. Una empresa sin cuenta (creada fuera de la API) responde 404.
       parameters:
         - $ref: '#/components/parameters/TenantId'
       responses:
@@ -332,6 +336,7 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /taxpayers:
     post:
       tags: [taxpayers]
@@ -1650,8 +1655,9 @@ paths:
       tags: [admin]
       operationId: listSubscriptions
       summary: >
-        Suscripciones de todas las empresas, por nombre de la empresa, paginadas; q busca por nombre
-        de la empresa, comienzo del RUC o correo del propietario. Solo platformAdmin.
+        Suscripciones de todas las empresas que tienen cuenta, por nombre de la empresa, paginadas; q
+        busca por nombre de la empresa, comienzo del RUC o correo de la cuenta; status filtra por el
+        estado de la cuenta. Solo platformAdmin.
       parameters:
         - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
         - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
@@ -1679,7 +1685,7 @@ paths:
     get:
       tags: [admin]
       operationId: getSubscription
-      summary: La suscripción de una empresa. Solo platformAdmin.
+      summary: La suscripción de una empresa; 404 si no existe o no tiene cuenta. Solo platformAdmin.
       responses:
         '200':
           description: Suscripción.
@@ -1693,10 +1699,11 @@ paths:
       tags: [admin]
       operationId: updateSubscription
       summary: >
-        Cambia el plan, el estado, la vigencia y los submódulos de una empresa, con su evento de
-        auditoría. Desde ese momento una empresa suspendida, cancelada o vencida no emite (403
-        SUBSCRIPTION_INACTIVE), ni un tipo de comprobante cuyo submódulo no tiene (403
-        MODULE_NOT_ENABLED). Los submódulos repetidos cuentan una vez. Solo platformAdmin.
+        Cambia el plan, el estado y la vigencia de la cuenta que paga la empresa (valen para todas sus
+        empresas) y los submódulos de la empresa, con su evento de auditoría en la empresa. Desde ese
+        momento una cuenta suspendida, cancelada o vencida no emite (403 SUBSCRIPTION_INACTIVE), ni una
+        empresa un tipo de comprobante cuyo submódulo no tiene (403 MODULE_NOT_ENABLED). Los submódulos
+        repetidos cuentan una vez. Solo platformAdmin.
       requestBody:
         required: true
         content:
@@ -1812,47 +1819,54 @@ components:
     SubscriptionPlan:
       type: string
       description: >
-        Plan de la empresa. Fija el cupo de comprobantes por mes (FREE 50, ENTREPRENEUR 300, SME 1500,
-        ENTERPRISE 10000), que se muestra para seguir el consumo: la emisión no se corta al llegar a él.
+        Plan de la cuenta. Fija cuántos comprobantes autorizados en producción entran al mes, sumando
+        todas sus empresas (FREE 15, ENTREPRENEUR 80, SME 250, ENTERPRISE sin límite), y cuántas
+        empresas puede crear (FREE 1, ENTREPRENEUR 1, SME 3, ENTERPRISE 10). Al llegar al cupo, emitir
+        en producción responde 403 DOCUMENT_QUOTA_REACHED hasta el mes siguiente o hasta subir de plan;
+        los que siguen en trámite apartan su lugar. El ambiente de pruebas no cuenta.
       enum: [FREE, ENTREPRENEUR, SME, ENTERPRISE]
     SubscriptionStatus:
       type: string
       description: >
-        TRIAL y ACTIVE emiten hasta su validUntil; SUSPENDED y CANCELLED no. Una empresa nueva queda en
-        TRIAL, sin vencimiento.
+        Estado de la cuenta. TRIAL y ACTIVE emiten hasta su validUntil; SUSPENDED y CANCELLED no. Una
+        cuenta nueva queda ACTIVE, sin vencimiento.
       enum: [TRIAL, ACTIVE, SUSPENDED, CANCELLED]
     Subscription:
       type: object
-      required: [tenantId, tenantName, ruc, ownerEmail, plan, status, validUntil, modules, documentsUsed, documentsQuota, updatedAt]
+      required: [tenantId, tenantName, ruc, accountEmail, plan, status, validUntil, modules, documentsUsed, documentsQuota, companiesUsed, companiesLimit, updatedAt]
       properties:
         tenantId: { type: string, format: uuid }
         tenantName: { type: string }
         ruc: { type: [string, 'null'], description: RUC del primer emisor de la empresa, si ya lo registró. }
-        ownerEmail: { type: [string, 'null'], description: Correo del propietario más antiguo. }
+        accountEmail: { type: string, description: Correo de la cuenta que paga la empresa (quien la creó). }
         plan: { $ref: '#/components/schemas/SubscriptionPlan' }
         status: { $ref: '#/components/schemas/SubscriptionStatus' }
-        validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que puede emitir; null sin vencimiento. }
+        validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que la cuenta puede emitir; null sin vencimiento. }
         modules:
           type: array
           uniqueItems: true
           items: { $ref: '#/components/schemas/Submodule' }
-        documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción con fecha de emisión en el mes en curso. }
-        documentsQuota: { type: integer, minimum: 0, description: Cupo del plan para el mes. }
+        documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción de todas las empresas de la cuenta autorizados desde el primero del mes (Ecuador). }
+        documentsQuota: { type: [integer, 'null'], minimum: 0, description: Cupo del plan para el mes; null sin límite. }
+        companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. }
+        companiesLimit: { type: integer, minimum: 1, description: Empresas que admite el plan. }
         updatedAt: { type: string, format: date-time }
     TenantSubscription:
       type: object
-      required: [plan, status, validUntil, active, modules, documentsUsed, documentsQuota]
+      required: [plan, status, validUntil, active, modules, documentsUsed, documentsQuota, companiesUsed, companiesLimit]
       properties:
         plan: { $ref: '#/components/schemas/SubscriptionPlan' }
         status: { $ref: '#/components/schemas/SubscriptionStatus' }
-        validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que puede emitir; null sin vencimiento. }
+        validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que la cuenta puede emitir; null sin vencimiento. }
         active: { type: boolean, description: Si hoy puede emitir; en prueba o activa, y sin vencer. }
         modules:
           type: array
           uniqueItems: true
           items: { $ref: '#/components/schemas/Submodule' }
-        documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción con fecha de emisión en el mes en curso. }
-        documentsQuota: { type: integer, minimum: 0, description: Cupo del plan para el mes. }
+        documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción de todas las empresas de la cuenta autorizados desde el primero del mes (Ecuador). }
+        documentsQuota: { type: [integer, 'null'], minimum: 0, description: Cupo del plan para el mes; null sin límite. }
+        companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. }
+        companiesLimit: { type: integer, minimum: 1, description: Empresas que admite el plan. }
     UpdateSubscriptionRequest:
       type: object
       required: [plan, status, modules]
@@ -1889,6 +1903,8 @@ components:
             - ROLE_FORBIDDEN
             - SUBSCRIPTION_INACTIVE
             - MODULE_NOT_ENABLED
+            - DOCUMENT_QUOTA_REACHED
+            - COMPANY_LIMIT_REACHED
             - NOT_FOUND
             - VALIDATION_FAILED
             - MALFORMED_REQUEST

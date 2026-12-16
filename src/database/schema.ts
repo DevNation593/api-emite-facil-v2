@@ -27,6 +27,15 @@ export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AccountSubscriptions {
+  plan: Generated<string>;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  user_id: string;
+  valid_until: string | null;
+}
+
 export interface ApiKeys {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -390,13 +399,11 @@ export interface Tenants {
 }
 
 export interface TenantSubscriptions {
+  account_user_id: string | null;
   modules: Generated<string[]>;
-  plan: Generated<string>;
-  status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
-  valid_until: string | null;
 }
 
 export interface Users {
@@ -455,6 +462,7 @@ export interface WebhookSubscriptions {
 }
 
 export interface DB {
+  account_subscriptions: AccountSubscriptions;
   api_keys: ApiKeys;
   artifact_integrity: ArtifactIntegrity;
   audit_events: AuditEvents;

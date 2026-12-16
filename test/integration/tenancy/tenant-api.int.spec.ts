@@ -31,7 +31,14 @@ async function createTenant(token: string, name = 'Empresa'): Promise<string> {
     .set('Authorization', bearer(token))
     .send({ name })
     .expect(201);
-  return (res.body as { id: string }).id;
+  const id = (res.body as { id: string }).id;
+  // Plan Empresa para la cuenta: estas pruebas crean varias empresas con la misma persona.
+  await db.query(
+    `UPDATE account_subscriptions SET plan = 'ENTERPRISE'
+      WHERE user_id = (SELECT account_user_id FROM tenant_subscriptions WHERE tenant_id = $1)`,
+    [id],
+  );
+  return id;
 }
 
 it('crea la empresa con quien llama como propietario', async () => {

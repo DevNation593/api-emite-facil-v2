@@ -158,8 +158,9 @@ export class DocumentIssuer {
 
       const preparation = await prepare(trx, { taxpayer, issueDate });
       const kind = preparation.kind;
-      // Antes de reservar el secuencial: una empresa suspendida, vencida o sin el submódulo no emite.
-      await requireEnabledModule(trx, access.tenantId, kind.type.code, today);
+      // Antes de reservar el secuencial: una cuenta suspendida, vencida o sin cupo, o una empresa sin el
+      // submódulo, no emite.
+      await requireEnabledModule(trx, access.tenantId, kind.type.code, taxpayer.default_environment, today);
       if (replacedType !== null && replacedType !== kind.type.code) {
         throw new ApiException(409, 'REPLACED_DOCUMENT_OTHER_TYPE', 'El comprobante que se reemplaza es de otro tipo');
       }
