@@ -9,6 +9,7 @@ import { AuditLog } from '../compliance/audit-log.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
+import { BackgroundWork } from '../orchestration/background-work.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { validAddress } from './delivery-config.js';
@@ -61,6 +62,7 @@ export class DeliveryController {
     private readonly outbox: OutboxWriter,
     private readonly audit: AuditLog,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly background: BackgroundWork,
   ) {}
 
   @Get()
@@ -76,7 +78,7 @@ export class DeliveryController {
 
   @Post()
   @HttpCode(202)
-  request(
+  async request(
     @Tenant() access: TenantAccess,
     @Param('id', UuidPipe) id: string,
     // Sin `| null`: TypeScript emitiría Object como tipo y el cuerpo no se validaría. Sin cuerpo llega null.
@@ -84,7 +86,7 @@ export class DeliveryController {
   ): Promise<DeliveryView> {
     access.requireBilling();
     const { delivery } = this.config;
-    return this.db.transaction().execute(async (trx) => {
+    const view = await this.db.transaction().execute(async (trx) => {
       // El bloqueo ordena peticiones simultáneas: el tope por comprobante no se puede superar a la vez.
       const locked = await this.documents.lockForProcessing(trx, access.tenantId, id);
       if (locked === null) throw ApiException.notFound();
@@ -118,5 +120,7 @@ export class DeliveryController {
       await this.audit.recordFor(trx, access, DELIVERY_REQUESTED, 'FISCAL_DOCUMENT', id, { deliveryId });
       return viewOf((await this.deliveries.find(trx, access.tenantId, deliveryId))!);
     });
+    this.background.after(id);
+    return view;
   }
 }

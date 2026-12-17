@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UseGu
 import type { PageResponse } from '../common/pagination.js';
 import { IntQueryPipe } from '../common/query-params.js';
 import { UuidPipe } from '../common/uuid.pipe.js';
+import { BackgroundWork } from '../orchestration/background-work.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import {
@@ -17,7 +18,10 @@ import { CreateSubscriptionDto, UpdateSubscriptionDto } from './webhook.dto.js';
 @Controller('webhooks')
 @UseGuards(TenantAccessGuard)
 export class WebhookController {
-  constructor(private readonly subscriptions: WebhookSubscriptionService) {}
+  constructor(
+    private readonly subscriptions: WebhookSubscriptionService,
+    private readonly background: BackgroundWork,
+  ) {}
 
   @Post('subscriptions')
   @HttpCode(201)
@@ -64,8 +68,11 @@ export class WebhookController {
   /** Envía un aviso de prueba a la dirección, sin comprobante: para probarla sin emitir nada. */
   @Post('subscriptions/:id/test')
   @HttpCode(202)
-  test(@Tenant() access: TenantAccess, @Param('id', UuidPipe) id: string): Promise<Delivery> {
-    return this.subscriptions.requestTest(access, id);
+  async test(@Tenant() access: TenantAccess, @Param('id', UuidPipe) id: string): Promise<Delivery> {
+    const delivery = await this.subscriptions.requestTest(access, id);
+    // El aviso de prueba no tiene comprobante: su agregado es la suscripción.
+    this.background.after(id);
+    return delivery;
   }
 
   /** Cambia el secreto de firma y lo devuelve: es la única vez que se muestra. */

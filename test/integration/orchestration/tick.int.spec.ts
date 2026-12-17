@@ -40,6 +40,8 @@ beforeAll(async () => {
     SRI_CONNECT_TIMEOUT: '2s',
     SRI_READ_TIMEOUT: '5s',
     SRI_AUTHORIZATION_DELAY: '0s',
+    // Sin intento en segundo plano tras las peticiones: aquí los avances los hace el tick, a mano.
+    EINVOICE_INLINE_BUDGET_MS: '1',
   });
   tickService = testApp.app.get(TickService, { strict: false });
   db = new pg.Client({ connectionString: stack.databaseUrl });

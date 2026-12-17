@@ -1,6 +1,6 @@
 import { type DynamicModule, Logger, Module } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, DatabaseModule } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
@@ -17,6 +17,7 @@ import { DueWebhookScheduler, WEBHOOK_TEST } from '../webhook/due-webhook-schedu
 import { WebhookDeliveryService } from '../webhook/webhook-delivery.service.js';
 import { WebhookHistoryPurge } from '../webhook/webhook-history-purge.js';
 import { WebhookModule } from '../webhook/webhook.module.js';
+import { BackgroundWork } from './background-work.js';
 import { DocumentPipeline } from './document-pipeline.js';
 import { DueDocumentScheduler } from './due-document-scheduler.js';
 import { InProcessDispatcher } from './in-process-dispatcher.js';
@@ -32,6 +33,10 @@ import { TickService } from './tick.service.js';
  * El procesamiento sin worker continuo: el despachador del outbox en proceso y el servicio del tick. Solo existe con
  * modo tick (EINVOICE_TICK_SECRET válido). Va aparte de OrchestrationModule porque DeliveryModule lo importa y el
  * despachador necesita DeliveryModule.
+ *
+ * Es global y existe en todos los modos para poder ofrecer BackgroundWork a los controladores (facturas, notas,
+ * reintento, entregas y avisos), que viven en módulos que se cargan siempre: sin modo tick se entrega un
+ * BackgroundWork inerte (`after` no hace nada); con modo tick, el que avanza el agregado en segundo plano.
  */
 @Module({})
 export class TickModule {
@@ -45,10 +50,16 @@ export class TickModule {
           `EINVOICE_TICK_SECRET tiene ${raw.length} caracteres y se necesitan al menos 32: el modo tick queda apagado`,
         );
       }
-      return { module: TickModule };
+      return {
+        module: TickModule,
+        global: true,
+        providers: [{ provide: BackgroundWork, useValue: new BackgroundWork(null) }],
+        exports: [BackgroundWork],
+      };
     }
     return {
       module: TickModule,
+      global: true,
       imports: [DatabaseModule, RedisModule, OrchestrationModule, DeliveryModule, WebhookModule, StorageModule],
       controllers: [TickController],
       providers: [
@@ -81,6 +92,32 @@ export class TickModule {
               appConfig.sri.connectTimeoutMs + appConfig.sri.readTimeoutMs,
             ),
           inject: [DATABASE, DocumentPipeline, DeliveryService, WebhookDeliveryService, APP_CONFIG],
+        },
+        {
+          provide: BackgroundWork,
+          useFactory: (
+            db: Kysely<DB>,
+            dispatcher: InProcessDispatcher,
+            pipeline: DocumentPipeline,
+            dueWebhooks: DueWebhookScheduler,
+            appConfig: AppConfig,
+          ) =>
+            new BackgroundWork({
+              dispatcher,
+              probe: async (aggregateId) => {
+                const { rows } = await sql<{ tenant_id: string; state: string; next_attempt_at: Date | null }>`
+                  SELECT tenant_id, state, next_attempt_at FROM fiscal_documents WHERE id = ${aggregateId}`.execute(db);
+                const row = rows[0];
+                return row === undefined
+                  ? null
+                  : { tenantId: row.tenant_id, state: row.state, nextAttemptAt: row.next_attempt_at };
+              },
+              advance: (tenantId, documentId) => pipeline.advance(tenantId, documentId),
+              enqueueWebhooks: () => dueWebhooks.enqueueDue(),
+              inlineBudgetMs: appConfig.tick.inlineBudgetMs,
+              minStartMs: appConfig.sri.connectTimeoutMs + appConfig.sri.readTimeoutMs,
+            }),
+          inject: [DATABASE, InProcessDispatcher, DocumentPipeline, DueWebhookScheduler, APP_CONFIG],
         },
         {
           provide: TickService,
@@ -120,7 +157,7 @@ export class TickModule {
           ],
         },
       ],
-      exports: [InProcessDispatcher, TickService],
+      exports: [InProcessDispatcher, TickService, BackgroundWork],
     };
   }
 }

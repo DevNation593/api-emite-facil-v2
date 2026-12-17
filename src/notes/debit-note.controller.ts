@@ -2,6 +2,7 @@ import { Body, Controller, Headers, HttpCode, Inject, Post, UseGuards } from '@n
 import type { Kysely } from 'kysely';
 import { DATABASE } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
+import { BackgroundWork } from '../orchestration/background-work.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { requireIdempotencyKey } from '../billing/idempotency-key.js';
@@ -16,6 +17,7 @@ export class DebitNoteController {
   constructor(
     private readonly service: DebitNoteService,
     @Inject(DATABASE) private readonly db: Kysely<DB>,
+    private readonly background: BackgroundWork,
   ) {}
 
   /**
@@ -36,6 +38,9 @@ export class DebitNoteController {
       requestHash(debitNoteRequestView(request)),
       debitNoteCommand(request),
     );
-    return issuedResponse(this.db, access, id);
+    const response = await issuedResponse(this.db, access, id);
+    // Ya confirmado y con la respuesta lista: el intento en segundo plano no la altera.
+    this.background.after(id);
+    return response;
   }
 }

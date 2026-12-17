@@ -9,6 +9,7 @@ import { DATABASE } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
+import { BackgroundWork } from './background-work.js';
 import { RECEIVED, SENDING } from './document-pipeline.js';
 import { GENERATED, RESERVED, SIGNATURE_FAILED, SIGNED } from './document-processor.js';
 
@@ -35,13 +36,14 @@ export class DocumentRetryController {
     private readonly documents: FiscalDocumentRepository,
     private readonly outbox: OutboxWriter,
     private readonly audit: AuditLog,
+    private readonly background: BackgroundWork,
   ) {}
 
   @Post()
   @HttpCode(202)
-  retry(@Tenant() access: TenantAccess, @Param('id', UuidPipe) id: string): Promise<RetryAccepted> {
+  async retry(@Tenant() access: TenantAccess, @Param('id', UuidPipe) id: string): Promise<RetryAccepted> {
     access.requireBilling();
-    return this.db.transaction().execute(async (trx) => {
+    const accepted = await this.db.transaction().execute(async (trx) => {
       const locked = await this.documents.lockForProcessing(trx, access.tenantId, id);
       if (locked === null) throw ApiException.notFound();
       if (!RETRYABLE.has(locked.state)) {
@@ -52,5 +54,7 @@ export class DocumentRetryController {
       await this.audit.recordFor(trx, access, RETRY_REQUESTED, 'FISCAL_DOCUMENT', id, { state: locked.state });
       return { id, state: locked.state };
     });
+    this.background.after(id);
+    return accepted;
   }
 }
