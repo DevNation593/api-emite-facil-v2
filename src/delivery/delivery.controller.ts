@@ -120,7 +120,7 @@ export class DeliveryController {
       await this.audit.recordFor(trx, access, DELIVERY_REQUESTED, 'FISCAL_DOCUMENT', id, { deliveryId });
       return viewOf((await this.deliveries.find(trx, access.tenantId, deliveryId))!);
     });
-    this.background.after(id);
+    this.background.after(access.tenantId, id);
     return view;
   }
 }

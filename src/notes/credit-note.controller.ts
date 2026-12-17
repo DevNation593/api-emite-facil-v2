@@ -40,7 +40,7 @@ export class CreditNoteController {
     );
     const response = await issuedResponse(this.db, access, id);
     // Ya confirmado y con la respuesta lista: el intento en segundo plano no la altera.
-    this.background.after(id);
+    this.background.after(access.tenantId, id);
     return response;
   }
 }

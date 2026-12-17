@@ -104,16 +104,17 @@ export class TickModule {
           ) =>
             new BackgroundWork({
               dispatcher,
-              probe: async (aggregateId) => {
-                const { rows } = await sql<{ tenant_id: string; state: string; next_attempt_at: Date | null }>`
-                  SELECT tenant_id, state, next_attempt_at FROM fiscal_documents WHERE id = ${aggregateId}`.execute(db);
+              probe: async (tenantId, aggregateId) => {
+                const { rows } = await sql<{ state: string; next_attempt_at: Date | null }>`
+                  SELECT state, next_attempt_at FROM fiscal_documents
+                   WHERE id = ${aggregateId} AND tenant_id = ${tenantId}`.execute(db);
                 const row = rows[0];
                 return row === undefined
                   ? null
-                  : { tenantId: row.tenant_id, state: row.state, nextAttemptAt: row.next_attempt_at };
+                  : { state: row.state, nextAttemptAt: row.next_attempt_at };
               },
               advance: (tenantId, documentId) => pipeline.advance(tenantId, documentId),
-              enqueueWebhooks: () => dueWebhooks.enqueueDue(),
+              enqueueWebhooks: (scope) => dueWebhooks.enqueueDue(scope),
               inlineBudgetMs: appConfig.tick.inlineBudgetMs,
               minStartMs: appConfig.sri.connectTimeoutMs + appConfig.sri.readTimeoutMs,
             }),

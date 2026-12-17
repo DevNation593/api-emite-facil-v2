@@ -71,7 +71,7 @@ export class WebhookController {
   async test(@Tenant() access: TenantAccess, @Param('id', UuidPipe) id: string): Promise<Delivery> {
     const delivery = await this.subscriptions.requestTest(access, id);
     // El aviso de prueba no tiene comprobante: su agregado es la suscripción.
-    this.background.after(id);
+    this.background.after(access.tenantId, id);
     return delivery;
   }
 

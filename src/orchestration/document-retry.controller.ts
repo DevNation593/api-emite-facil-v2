@@ -54,7 +54,7 @@ export class DocumentRetryController {
       await this.audit.recordFor(trx, access, RETRY_REQUESTED, 'FISCAL_DOCUMENT', id, { state: locked.state });
       return { id, state: locked.state };
     });
-    this.background.after(id);
+    this.background.after(access.tenantId, id);
     return accepted;
   }
 }

@@ -16,19 +16,18 @@ export interface PendingDispatcher {
 
 /** Estado de un comprobante tal como lo ve el avance en segundo plano. */
 export interface DocumentProbe {
-  tenantId: string;
   state: string;
   nextAttemptAt: Date | null;
 }
 
 export interface BackgroundDeps {
   dispatcher: PendingDispatcher;
-  /** Lee tenant, estado y próximo intento del comprobante; nulo si el agregado no es un comprobante. */
-  probe(aggregateId: string): Promise<DocumentProbe | null>;
+  /** Lee estado y próximo intento del comprobante de esa empresa y próximo intento del comprobante; nulo si el agregado no es un comprobante. */
+  probe(tenantId: string, aggregateId: string): Promise<DocumentProbe | null>;
   /** `DocumentPipeline.advance`. */
   advance(tenantId: string, documentId: string): Promise<string>;
-  /** Vuelve a la cola los avisos vencidos (los anotados por la petición no pasan por el outbox). Opcional. */
-  enqueueWebhooks?: () => Promise<unknown>;
+  /** Vuelve a la cola los avisos vencidos de esa empresa y ese agregado (no pasan por el outbox). Opcional. */
+  enqueueWebhooks?: (scope: { tenantId: string; aggregateId: string }) => Promise<unknown>;
   /** Duración del intento en segundo plano (`EINVOICE_INLINE_BUDGET_MS`). */
   inlineBudgetMs: number;
   /** Margen mínimo para empezar una llamada al SRI (conexión + lectura). */
@@ -60,10 +59,10 @@ export class BackgroundWork {
    * Lanza el avance del agregado sin que la petición lo espere. Llamarlo cuando la transacción ya confirmó y la
    * respuesta está lista. Nunca lanza ni deja una promesa rechazada.
    */
-  after(aggregateId: string): void {
+  after(tenantId: string, aggregateId: string): void {
     const deps = this.deps;
     if (deps === null) return;
-    const work = this.advanceNow(aggregateId).catch((error: unknown) => {
+    const work = this.advanceNow(tenantId, aggregateId).catch((error: unknown) => {
       this.logger.warn(`El avance en segundo plano de ${aggregateId} falló: ${describeError(error)}`);
     });
     (deps.keepAlive ?? vercelKeepAlive)(work);
@@ -73,31 +72,32 @@ export class BackgroundWork {
    * Despacha los eventos del agregado y, si el comprobante queda en RECEIVED con la consulta de autorización
    * programada dentro del presupuesto, espera esa hora y lo avanza de nuevo. Repite mientras quepa.
    */
-  async advanceNow(aggregateId: string, budgetMs?: number): Promise<void> {
+  async advanceNow(tenantId: string, aggregateId: string, budgetMs?: number): Promise<void> {
     const deps = this.deps;
     if (deps === null) return;
     const deadline = Date.now() + (budgetMs ?? deps.inlineBudgetMs);
     const sleep = deps.sleep ?? defaultSleep;
-    await this.pump(deps, deadline, aggregateId);
+    await this.pump(deps, deadline, tenantId, aggregateId);
     let previous: number | null = null;
     for (;;) {
-      const document = await deps.probe(aggregateId);
+      const document = await deps.probe(tenantId, aggregateId);
       if (document === null || document.state !== RECEIVED || document.nextAttemptAt === null) return;
       const due = document.nextAttemptAt.getTime();
       // Sin cambio desde la vuelta anterior: el avance no hizo nada (p. ej. espera de reintento): no dar vueltas.
-      if (due === previous || due > deadline - deps.minStartMs) return;
+      // Con `due` ya vencido cuenta la hora actual: sin tiempo para la llamada al SRI no se empieza.
+      if (due === previous || Math.max(due, Date.now()) > deadline - deps.minStartMs) return;
       previous = due;
       const wait = due - Date.now();
       if (wait > 0) await sleep(wait);
-      await deps.advance(document.tenantId, aggregateId);
-      await this.pump(deps, deadline, aggregateId);
+      await deps.advance(tenantId, aggregateId);
+      await this.pump(deps, deadline, tenantId, aggregateId);
     }
   }
 
-  private async pump(deps: BackgroundDeps, deadline: number, aggregateId: string): Promise<void> {
+  private async pump(deps: BackgroundDeps, deadline: number, tenantId: string, aggregateId: string): Promise<void> {
     if (deps.enqueueWebhooks !== undefined) {
       try {
-        await deps.enqueueWebhooks();
+        await deps.enqueueWebhooks({ tenantId, aggregateId });
       } catch (error) {
         // Los avisos son un añadido: si fallan, el tick los recoge.
         this.logger.warn(`No se pudieron encolar los avisos vencidos: ${describeError(error)}`);
