@@ -272,6 +272,7 @@ gcloud run deploy einvoice-web --image=$REPO/web:$TAG --region=$REGION \
 **Antes de abrirlo al público.**
 - **Listas de IP permitidas**: si Supabase, CloudAMQP o Redis Cloud filtran por IP, la salida de Cloud Run necesita una IP fija (salida a la VPC con Cloud NAT y una dirección reservada).
 - **Migraciones**: no corren al arrancar. Las aplica el workflow `.github/workflows/migrate.yml` al llegar a `main` (o `npm run migrate` con la `DATABASE_URL` de producción), con el entorno `production` de GitHub y su secret `DATABASE_URL`. Vercel despliega `main` al mismo tiempo, así que la migración no siempre termina antes que el despliegue. Una migración que rompa la versión anterior obliga a desplegar con todo el tráfico de golpe (no por porcentajes) o a partirla en dos versiones.
+- **Administrador de la plataforma**: con la base ya migrada, `npm run admin:create -- correo@ejemplo.com` con la `DATABASE_URL` de producción, desde una terminal (o `node dist/identity/admin-cli.js correo@ejemplo.com` en la imagen). No hay otra vía ([doc 10](10-security.md)).
 - **Región**: `us-east1` es solo un ejemplo. Conviene la más cercana a la base de Supabase (y a los usuarios); `southamerica-west1` (Santiago) o `us-east1` suelen ser las de menor latencia desde Ecuador.
 
 ## CI/CD

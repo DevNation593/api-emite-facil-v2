@@ -30,7 +30,15 @@ La transmisión real sigue apagada mientras `SRI_ENABLED_ENVIRONMENTS` esté vac
 
    `sslmode` en `DATABASE_URL`: sin él la conexión va sin TLS; en una base remota usar `sslmode=require` o superior. Se admiten `disable`, `require`, `verify-ca` (verifica la cadena, no el nombre) y `verify-full`; `prefer`, `allow` y `sslrootcert` se rechazan al arrancar.
 
-4. Compilar y arrancar:
+4. Crear la cuenta que entra al panel de administración (opcional):
+
+   ```bash
+   npm run admin:create -- correo@ejemplo.com
+   ```
+
+   Crea la cuenta en la base de `DATABASE_URL` y pide la contraseña (12 a 128 caracteres) sin mostrarla; sin terminal, la lee de la entrada estándar. Es la única vía: la API no concede ese permiso. Si el correo ya tiene cuenta, termina con error y no la cambia.
+
+5. Compilar y arrancar:
 
    ```bash
    npm ci
