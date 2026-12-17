@@ -58,6 +58,15 @@ export class TickModule {
         exports: [BackgroundWork],
       };
     }
+    const sriCallMs = config.sri.connectTimeoutMs + config.sri.readTimeoutMs;
+    if (config.tick.inlineBudgetMs <= sriCallMs) {
+      // No impide arrancar: los comprobantes avanzan igual con el tick, solo que más tarde.
+      new Logger(TickModule.name).warn(
+        `EINVOICE_INLINE_BUDGET_MS (${config.tick.inlineBudgetMs} ms) no cubre una llamada al SRI ` +
+          `(SRI_CONNECT_TIMEOUT + SRI_READ_TIMEOUT: ${sriCallMs} ms): el trabajo en segundo plano tras cada ` +
+          'petición no hará nada y todo esperará al tick',
+      );
+    }
     return {
       module: TickModule,
       global: true,
