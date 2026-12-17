@@ -46,7 +46,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 
 ---
 
-### Tarea 1: Configuración del modo tick, RabbitMQ opcional y conexiones en Vercel
+### Task 1: Configuración del modo tick, RabbitMQ opcional y conexiones en Vercel
 
 **Archivos:**
 - Modificar: `src/config/app-config.ts`, `src/infrastructure/rabbit.module.ts`, `src/database/database.module.ts`,
@@ -82,7 +82,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 - [ ] **Paso 6:** `npm run typecheck && npx vitest run test/unit/config test/unit/database` → PASA.
 - [ ] **Paso 7: Commit** `feat(config): modo tick, RabbitMQ opcional sin worker y conexiones para Vercel`.
 
-### Tarea 2: Migración V23 y reclamo de tareas periódicas
+### Task 2: Migración V23 y reclamo de tareas periódicas
 
 **Archivos:**
 - Crear: `db/migration/V23__scheduled_task_runs.sql`, `src/orchestration/scheduled-task-runs.ts`
@@ -114,7 +114,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
   `schema-codegen.int.spec.ts` → PASAN.
 - [ ] **Paso 5: Commit** `feat(orchestration): V23 y reclamo atómico de las tareas periódicas`.
 
-### Tarea 3: Tareas periódicas con plazo y cursor
+### Task 3: Tareas periódicas con plazo y cursor
 
 **Archivos:**
 - Crear: `src/orchestration/periodic-task.ts`
@@ -148,7 +148,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 - [ ] **Paso 4:** `npx vitest run test/unit/storage` y la prueba de integración de la purga → PASAN.
 - [ ] **Paso 5: Commit** `feat(storage): la limpieza del bucket y la purga de avisos paran a tiempo y siguen después`.
 
-### Tarea 4: Despachador en proceso
+### Task 4: Despachador en proceso
 
 **Archivos:**
 - Crear: `src/orchestration/in-process-dispatcher.ts`
@@ -193,7 +193,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 - [ ] **Paso 5:** `npx vitest run test/unit/orchestration` y la integración → PASAN.
 - [ ] **Paso 6: Commit** `feat(orchestration): despachador del outbox en proceso, sin RabbitMQ`.
 
-### Tarea 5: Servicio del tick
+### Task 5: Servicio del tick
 
 **Archivos:**
 - Crear: `src/orchestration/tick.service.ts`, `src/orchestration/tick.module.ts`
@@ -234,7 +234,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 - [ ] **Paso 4:** misma orden → PASA; `test/unit/orchestration/worker.module.spec.ts` sigue pasando.
 - [ ] **Paso 5: Commit** `feat(orchestration): tick que procesa el outbox, los vencidos y las tareas periódicas`.
 
-### Tarea 6: Ruta `POST /api/v1/internal/tick`
+### Task 6: Ruta `POST /api/v1/internal/tick`
 
 **Archivos:**
 - Crear: `src/orchestration/tick.controller.ts`, `src/orchestration/tick-guard.ts`
@@ -264,7 +264,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 - [ ] **Paso 5:** ejecutar → PASA; `npm test` (golden y contrato) → PASA.
 - [ ] **Paso 6: Commit** `feat(orchestration): ruta interna del tick protegida por secreto y con límite por cliente`.
 
-### Tarea 7: Trabajo en segundo plano tras las peticiones
+### Task 7: Trabajo en segundo plano tras las peticiones
 
 **Archivos:**
 - Crear: `src/orchestration/background-work.ts`
@@ -300,7 +300,7 @@ periódicas se reclaman en una tabla nueva. El modo con worker y RabbitMQ queda 
 - [ ] **Paso 5:** ejecutar → PASA; `npm test` y `npm run test:integration` completo → PASAN.
 - [ ] **Paso 6: Commit** `feat(orchestration): los comprobantes avanzan en segundo plano tras la petición en Vercel`.
 
-### Tarea 8: Despliegue en Vercel y documentación
+### Task 8: Despliegue en Vercel y documentación
 
 **Archivos:**
 - Modificar: `vercel.json`, `test/unit/scripts/vercel-packaging.spec.ts`, `docs/13-deployment.md`,
