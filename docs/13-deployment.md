@@ -4,7 +4,7 @@
 Local (`docker compose`), staging conectado a **SRI certificación**, producción conectada solo a **SRI producción**. Keys/secretos/colas/buckets distintos. No promover artefactos con certificados de prueba a producción.
 
 ## Servicios
-`api` NestJS, `worker` NestJS (la misma imagen), `web` Next.js, `postgres`, `rabbitmq`, `redis`, servidor S3 local (`adobe/s3mock`, ver abajo), reverse proxy TLS. En nube PostgreSQL administrado + S3 real + gestor de secretos/KMS; RabbitMQ administrado o dedicado.
+`api` NestJS, `worker` NestJS (la misma imagen; en Vercel no existe: lo reemplaza el tick, ver «Vercel»), `web` Next.js, `postgres`, `rabbitmq`, `redis`, servidor S3 local (`adobe/s3mock`, ver abajo), reverse proxy TLS. En nube PostgreSQL administrado + S3 real + gestor de secretos/KMS; RabbitMQ administrado o dedicado.
 
 ## docker-compose.yml local
 El archivo real es `infra/docker-compose.yml`: PostgreSQL 16, RabbitMQ 4 con su consola, Redis 7 y `adobe/s3mock` (fijado por digest, puerto 9090), que crea al arrancar el bucket `S3_BUCKET` y guarda los objetos en el volumen `s3data`. Sus credenciales salen de las mismas `DATABASE_URL`, `RABBITMQ_URL` y `REDIS_URL` del `.env` que lee la API (ver `.env.example`): cada contenedor arranca con `infra/connection-url.sh`, que saca de su URL el usuario, la contraseña y la base, así que no se repiten en otras variables. Los puertos son fijos (5432, 5672 y 6379) y las URL deben usarlos; la consola de RabbitMQ está en el 15672 o en `RABBITMQ_MANAGEMENT_PORT`. Todos se publican solo en `127.0.0.1`. Para operación reproducible, cambiar tags por digest. Ninguna imagen usa `latest`.
@@ -19,15 +19,132 @@ El archivo real es `infra/docker-compose.yml`: PostgreSQL 16, RabbitMQ 4 con su 
 No publicar puertos de PostgreSQL, Redis ni RabbitMQ en producción.
 
 ## Variables sensibles
-`DATABASE_URL`, `RABBITMQ_URL`, `REDIS_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `KMS_KEY_ID`, `SRI_ENABLED_ENVIRONMENTS`, `EINVOICE_JWT_SECRET`, `EINVOICE_WEB_URL`, `SMTP_*` / proveedor transaccional. Secretos por secret manager, nunca commit. La base de datos, RabbitMQ y Redis se configuran con una variable cada una: `DATABASE_URL` (`postgresql://usuario:contraseña@host:5432/einvoice`, con parámetros como `?sslmode=require` si hacen falta), `RABBITMQ_URL` (`amqp://usuario:contraseña@host:5672`, o `amqps://` con TLS; un vhost distinto de `/` va al final, codificado) y `REDIS_URL` (`redis://:contraseña@host:6379`, o `rediss://` con TLS); los caracteres especiales del usuario o la contraseña se escriben codificados (`%40` para la arroba). Una `DATABASE_URL` o una `RABBITMQ_URL` mal formada detiene el arranque. Si la base no es solo de esta aplicación, `?currentSchema=einvoice` al final de `DATABASE_URL` la lleva a su propio esquema: el migrador lo crea y migra ese, y no toca `public`. Es lo que hace falta en **Supabase**, que deja en `public` una función propia (`rls_auto_enable`) y publica ese esquema en su API; allí, además, se usa el pooler en modo sesión (puerto 5432), no el de modo transacción (6543), que rompe el bloqueo de sesión del migrador y las sentencias preparadas. La API lleva las cuentas y sus tokens: `EINVOICE_JWT_SECRET` (al menos 32 bytes aleatorios, `openssl rand -base64 48`) firma los tokens de acceso y `EINVOICE_WEB_URL` es la dirección de la web, a la que llevan los enlaces de los correos de la cuenta; sin ellas la aplicación no arranca. Esos correos salen por el SMTP de la entrega (`MAIL_*`) con el remitente `DELIVERY_EMAIL_FROM`, aunque la entrega de comprobantes esté apagada. El bucket se configura con `S3_BUCKET`, `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY`, obligatorias (sin ellas la aplicación no arranca), `S3_ENDPOINT` (vacío para AWS; `https://storage.googleapis.com` para GCS; `http://localhost:9090` en local), `S3_REGION` (`auto` si no se define) y `S3_FORCE_PATH_STYLE` (`true` en local, `false` por defecto). Cada llamada al bucket tiene 5 s para conectar y 30 s para completarse, con hasta 3 intentos, y un plazo total de 105 s que incluye leer la respuesta entera (`src/storage/s3-object-store.ts`): un bucket que no responde hace fallar el paso del comprobante, que se reintenta, en vez de dejarlo esperando. También es obligatoria `EINVOICE_MASTER_KEY` (32 bytes en Base64; se puede generar con `openssl rand -base64 32`), que protege los certificados de firma guardados: perderla los deja irrecuperables y filtrarla los expone. `EINVOICE_PROVIDER_RUC` es opcional: si se define, cada comprobante lleva el campo adicional `RUC Proveedor` (ficha, Anexo 26). La aplicación web necesita sus propias variables (`API_BASE_URL`, `APP_BASE_URL`, `SESSION_SECRET` de al menos 32 caracteres; ver el `.env.example` de la web): sin ellas responde con error en cuanto se usa. `APP_BASE_URL` debe ser `https` en producción para que las cookies de sesión lleven `Secure`, y el navegador no llama a la API: la web lo hace por él. La web llama a la API por su dirección interna (`API_BASE_URL`), no a través del proxy de entrada: pone ella misma la IP del navegador en `X-Forwarded-For`, y si pasara por un proxy que reemplaza esa cabecera todos los ingresos compartirían un mismo cupo. El puerto interno de la API solo debe alcanzarlo la web y el proxy de entrada. Los sistemas externos (con API key) sí llaman a la API directamente, en su propia dirección pública detrás del proxy de entrada con TLS; en esa dirección el proxy debe reemplazar `X-Forwarded-For` o añadir su entrada al final (la API toma la IP contando desde la derecha, `EINVOICE_TRUSTED_PROXY_HOPS`, 1 por defecto), y conviene que publique solo `/api/v1/**` sin `/api/v1/auth/**`, que los sistemas externos no necesitan. El correo de entrega está apagado salvo `DELIVERY_EMAIL_ENABLED=true`; entonces son obligatorios `DELIVERY_EMAIL_FROM` (la dirección remitente, sin nombre) y un servidor SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`), o la aplicación no arranca. La conexión exige STARTTLS; `SMTP_STARTTLS=false` lo desactiva y solo debe usarse con un servidor de desarrollo local. El dominio remitente necesita SPF y DKIM configurados fuera de la aplicación. `SRI_ENABLED_ENVIRONMENTS` decide si se transmite al SRI: vacío no envía nada, `1` solo al ambiente de pruebas y `1,2` también a producción; en producción solo debe incluir `2` después de la certificación (doc 12). `EINVOICE_WORKER_ENABLED=false` deja una instancia solo como API; al menos una instancia debe quedar como worker. Los tiempos ante el SRI se ajustan con `SRI_CONNECT_TIMEOUT` (10 s), `SRI_READ_TIMEOUT` (60 s), `SRI_AUTHORIZATION_DELAY` (3 s), `SRI_RETRY_BACKOFF` (15 s), `EINVOICE_SRI_RETRY_MAX_BACKOFF` (1 h) y `SRI_RETRY_MAX` (40 intentos). Las direcciones del SRI son las oficiales y solo se cambian para un SRI simulado: `EINVOICE_SRI_ALLOW_CUSTOM_ENDPOINTS=true` con `EINVOICE_SRI_TEST_RECEPTION`, `EINVOICE_SRI_TEST_AUTHORIZATION`, `EINVOICE_SRI_PRODUCTION_RECEPTION` y `EINVOICE_SRI_PRODUCTION_AUTHORIZATION`; sin esa opción, una dirección que no sea `https` de `celcer.sri.gob.ec` o `cel.sri.gob.ec` detiene el arranque. Nunca se activa en staging ni en producción.
+`DATABASE_URL`, `RABBITMQ_URL`, `REDIS_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `KMS_KEY_ID`, `SRI_ENABLED_ENVIRONMENTS`, `EINVOICE_JWT_SECRET`, `EINVOICE_WEB_URL`, `SMTP_*` / proveedor transaccional. Secretos por secret manager, nunca commit. La base de datos, RabbitMQ y Redis se configuran con una variable cada una: `DATABASE_URL` (`postgresql://usuario:contraseña@host:5432/einvoice`, con parámetros como `?sslmode=require` si hacen falta), `RABBITMQ_URL` (`amqp://usuario:contraseña@host:5672`, o `amqps://` con TLS; un vhost distinto de `/` va al final, codificado) y `REDIS_URL` (`redis://:contraseña@host:6379`, o `rediss://` con TLS); los caracteres especiales del usuario o la contraseña se escriben codificados (`%40` para la arroba). Una `DATABASE_URL` o una `RABBITMQ_URL` mal formada detiene el arranque. Si la base no es solo de esta aplicación, `?currentSchema=einvoice` al final de `DATABASE_URL` la lleva a su propio esquema: el migrador lo crea y migra ese, y no toca `public`. Es lo que hace falta en **Supabase**, que deja en `public` una función propia (`rls_auto_enable`) y publica ese esquema en su API; allí, además, se usa el pooler en modo sesión (puerto 5432), no el de modo transacción (6543), que rompe el bloqueo de sesión del migrador y las sentencias preparadas. La API lleva las cuentas y sus tokens: `EINVOICE_JWT_SECRET` (al menos 32 bytes aleatorios, `openssl rand -base64 48`) firma los tokens de acceso y `EINVOICE_WEB_URL` es la dirección de la web, a la que llevan los enlaces de los correos de la cuenta; sin ellas la aplicación no arranca. Esos correos salen por el SMTP de la entrega (`MAIL_*`) con el remitente `DELIVERY_EMAIL_FROM`, aunque la entrega de comprobantes esté apagada. El bucket se configura con `S3_BUCKET`, `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY`, obligatorias (sin ellas la aplicación no arranca), `S3_ENDPOINT` (vacío para AWS; `https://storage.googleapis.com` para GCS; `http://localhost:9090` en local), `S3_REGION` (`auto` si no se define) y `S3_FORCE_PATH_STYLE` (`true` en local, `false` por defecto). Cada llamada al bucket tiene 5 s para conectar y 30 s para completarse, con hasta 3 intentos, y un plazo total de 105 s que incluye leer la respuesta entera (`src/storage/s3-object-store.ts`): un bucket que no responde hace fallar el paso del comprobante, que se reintenta, en vez de dejarlo esperando. También es obligatoria `EINVOICE_MASTER_KEY` (32 bytes en Base64; se puede generar con `openssl rand -base64 32`), que protege los certificados de firma guardados: perderla los deja irrecuperables y filtrarla los expone. `EINVOICE_PROVIDER_RUC` es opcional: si se define, cada comprobante lleva el campo adicional `RUC Proveedor` (ficha, Anexo 26). La aplicación web necesita sus propias variables (`API_BASE_URL`, `APP_BASE_URL`, `SESSION_SECRET` de al menos 32 caracteres; ver el `.env.example` de la web): sin ellas responde con error en cuanto se usa. `APP_BASE_URL` debe ser `https` en producción para que las cookies de sesión lleven `Secure`, y el navegador no llama a la API: la web lo hace por él. La web llama a la API por su dirección interna (`API_BASE_URL`), no a través del proxy de entrada: pone ella misma la IP del navegador en `X-Forwarded-For`, y si pasara por un proxy que reemplaza esa cabecera todos los ingresos compartirían un mismo cupo. El puerto interno de la API solo debe alcanzarlo la web y el proxy de entrada. Los sistemas externos (con API key) sí llaman a la API directamente, en su propia dirección pública detrás del proxy de entrada con TLS; en esa dirección el proxy debe reemplazar `X-Forwarded-For` o añadir su entrada al final (la API toma la IP contando desde la derecha, `EINVOICE_TRUSTED_PROXY_HOPS`, 1 por defecto), y conviene que publique solo `/api/v1/**` sin `/api/v1/auth/**`, que los sistemas externos no necesitan. El correo de entrega está apagado salvo `DELIVERY_EMAIL_ENABLED=true`; entonces son obligatorios `DELIVERY_EMAIL_FROM` (la dirección remitente, sin nombre) y un servidor SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`), o la aplicación no arranca. La conexión exige STARTTLS; `SMTP_STARTTLS=false` lo desactiva y solo debe usarse con un servidor de desarrollo local. El dominio remitente necesita SPF y DKIM configurados fuera de la aplicación. `SRI_ENABLED_ENVIRONMENTS` decide si se transmite al SRI: vacío no envía nada, `1` solo al ambiente de pruebas y `1,2` también a producción; en producción solo debe incluir `2` después de la certificación (doc 12). `EINVOICE_WORKER_ENABLED=false` deja una instancia solo como API; al menos una instancia debe quedar como worker, salvo que el procesamiento lo haga el tick (sección «Vercel»). Los tiempos ante el SRI se ajustan con `SRI_CONNECT_TIMEOUT` (10 s), `SRI_READ_TIMEOUT` (60 s), `SRI_AUTHORIZATION_DELAY` (3 s), `SRI_RETRY_BACKOFF` (15 s), `EINVOICE_SRI_RETRY_MAX_BACKOFF` (1 h) y `SRI_RETRY_MAX` (40 intentos). Las direcciones del SRI son las oficiales y solo se cambian para un SRI simulado: `EINVOICE_SRI_ALLOW_CUSTOM_ENDPOINTS=true` con `EINVOICE_SRI_TEST_RECEPTION`, `EINVOICE_SRI_TEST_AUTHORIZATION`, `EINVOICE_SRI_PRODUCTION_RECEPTION` y `EINVOICE_SRI_PRODUCTION_AUTHORIZATION`; sin esa opción, una dirección que no sea `https` de `celcer.sri.gob.ec` o `cel.sri.gob.ec` detiene el arranque. Nunca se activa en staging ni en producción.
 
 `EINVOICE_WEBHOOKS_ENABLED` (por defecto `false`) enciende los avisos a sistemas de los clientes; debe valer lo mismo en la API y en el worker. El worker necesita entonces salida a internet por `https`, y conviene que esa salida no alcance la red interna (doc 10). `EINVOICE_WEBHOOKS_ALLOW_INSECURE_HTTP` y `EINVOICE_WEBHOOKS_ALLOW_PRIVATE_ADDRESSES` son solo para desarrollo. RabbitMQ gana la cola `webhook.deliver` y su cola de mensajes muertos, que se declaran solas. `EINVOICE_METRICS_TOKEN` (al menos 24 caracteres) abre las métricas de `/actuator/prometheus`; sin ella no existen. `EINVOICE_RATE_LIMIT_REQUESTS` y `EINVOICE_RATE_LIMIT_WRITES` cambian el cupo por usuario y minuto (1200 y 300); `EINVOICE_INVOICE_FINAL_CONSUMER_LIMIT` (50.00) es el monto máximo de un comprobante a consumidor final; `REDIS_TIMEOUT` (500ms) es cuánto se espera a Redis antes de seguir sin él. `DB_POOL_SIZE` (5) y `DB_POOL_MIN_IDLE` (1) son las conexiones a PostgreSQL de cada instancia, como máximo y en reposo; `EINVOICE_WORKER_CONSUMERS` (1) y `EINVOICE_WORKER_MAX_CONSUMERS` (4), los consumidores del worker por cola; `EINVOICE_WORKER_POLL_INTERVAL_MS` (2000), cada cuánto el worker publica el outbox y encola lo vencido. `MIGRATE_DB_USER` y `MIGRATE_DB_PASSWORD` permiten migrar con un usuario distinto del que opera (`infra/postgres/roles.sql`). En la web, `API_TIMEOUT_MS` (30000) es cuánto se espera a la API. `LOGGING_STRUCTURED_FORMAT_CONSOLE` pone los registros de la API en JSON (`logstash` o `ecs`); la imagen trae `logstash`, y definirla vacía vuelve al texto plano. La API escucha en `PORT` (8080 si no se define; `SERVER_PORT`, si existe, gana).
 
 ## Imágenes
-El `Dockerfile` de este repositorio y el de [la web](https://github.com/DevNation593/client-factura-facil) construyen `einvoice-api` (API y worker, según `EINVOICE_WORKER_ENABLED`) y `einvoice-web`; ninguna corre como root. Para usar API keys, un sistema externo necesita la API publicada detrás del proxy de entrada (solo `/api/v1/**`, sin `/api/v1/auth/**`), mientras la web la llama por la red interna. Las imágenes base van por etiqueta, no por digest. La nube elegida es Google Cloud Run (siguiente sección).
+El `Dockerfile` de este repositorio y el de [la web](https://github.com/DevNation593/client-factura-facil) construyen `einvoice-api` (API y worker, según `EINVOICE_WORKER_ENABLED`) y `einvoice-web`; ninguna corre como root. Para usar API keys, un sistema externo necesita la API publicada detrás del proxy de entrada (solo `/api/v1/**`, sin `/api/v1/auth/**`), mientras la web la llama por la red interna. Las imágenes base van por etiqueta, no por digest. El despliegue actual es Vercel sin worker (sección «Vercel»); Google Cloud Run, con worker continuo, queda como alternativa.
 
-## Google Cloud Run
-Tres servicios de Cloud Run con dos imágenes: `einvoice-api` y `einvoice-worker` con la imagen de este repositorio (`EINVOICE_WORKER_ENABLED` `false` y `true`), y `einvoice-web` con la de la web. PostgreSQL (Supabase), RabbitMQ (CloudAMQP) y Redis (Redis Cloud) siguen fuera de Google y se alcanzan por sus URL.
+## Vercel (sin worker continuo)
+Es el despliegue actual: la API corre en Vercel (preset `nestjs`, `vercel.json`) y no hay worker ni RabbitMQ. Lo que antes hacía el worker lo hacen dos cosas dentro de la API:
+
+- **Trabajo en segundo plano** tras cada petición que escribe en el `outbox` (emisión, reintento, entrega, aviso de prueba): `waitUntil` de `@vercel/functions` intenta llevar ese comprobante hasta donde se pueda, durante como máximo `EINVOICE_INLINE_BUDGET_MS` (50 000). Es un adelanto, no una garantía.
+- **El tick**: `POST /api/v1/internal/tick`, que Supabase (`pg_cron` + `pg_net`) llama cada minuto. Encola lo vencido, despacha el `outbox` en proceso (con `SKIP LOCKED`, llamando a los mismos manejadores que consumía RabbitMQ) y ejecuta las tareas periódicas que les toquen (reclamadas en `scheduled_task_runs`, migración `V23`). Si Vercel corta una función a mitad de una llamada al SRI, el comprobante queda en `SENDING` y el tick siguiente, al vencer el plazo de envío, consulta la autorización antes de reenviar nada.
+
+Se usa `pg_cron` de Supabase porque el cron de Vercel en el plan Hobby corre como máximo una vez al día.
+
+**Modo tick.** Está activo cuando `EINVOICE_TICK_SECRET` tiene al menos 32 caracteres. Sin secreto, o con uno corto (se avisa en el registro con su longitud, nunca con el valor), el modo queda apagado, la ruta responde `404` y todo funciona como en el modo con worker.
+
+### Variables en Vercel
+Todas en el entorno *Production*. Las variables generales (`DATABASE_URL`, `REDIS_URL`, `S3_*`, `EINVOICE_MASTER_KEY`, `EINVOICE_JWT_SECRET`, `EINVOICE_WEB_URL`, `SRI_ENABLED_ENVIRONMENTS`, etc.) son las de la sección «Variables sensibles». Las propias de este modo:
+
+| Variable | Valor | Notas |
+|---|---|---|
+| `EINVOICE_WORKER_ENABLED` | `false` | La API no arranca consumidores. Con `false`, `RABBITMQ_URL` no hace falta y no se define. |
+| `EINVOICE_TICK_SECRET` | 32 caracteres o más | Solo en *Production*: en *Preview* abriría la ruta del tick en despliegues de prueba. Generarlo con `openssl rand -hex 32` (64 caracteres). |
+| `EINVOICE_TICK_BUDGET_MS` | `45000` (por defecto) | Duración de un tick. Con modo tick, `SRI_CONNECT_TIMEOUT` + `SRI_READ_TIMEOUT` debe ser menor: si no, la API no arranca. |
+| `EINVOICE_INLINE_BUDGET_MS` | `50000` (por defecto) | Duración del intento en segundo plano tras una petición. |
+| `SRI_CONNECT_TIMEOUT` | `5s` | Por defecto son 10 s. Con `SRI_READ_TIMEOUT=20s` suman 25 s, que caben en el presupuesto. |
+| `SRI_READ_TIMEOUT` | `20s` | Por defecto son 60 s, que no caben en un tick de 45 s. |
+| `DB_POOL_SIZE` | 1 (por defecto con `VERCEL=1`) | Cada función abre su propio pool: con muchas instancias a la vez, uno por función evita agotar el pooler. Solo subirlo si se mide. |
+| `EINVOICE_DB_SEARCH_PATH_FROM_ROLE` | `true` | Con el pooler en modo transacción `SET search_path` no sobrevive entre transacciones; el esquema lo fija el rol (ver abajo). |
+| `EINVOICE_TRUSTED_PROXY_HOPS` | 1 (por defecto) | Ver «IP del cliente en Vercel». |
+
+La función necesita al menos 60 s de duración máxima: el presupuesto del tick es de 45 s y el intento en segundo plano de 50 s, y `waitUntil` comparte ese límite, de modo que lo que no termina al vencer se cancela. `vercel.json` no declara `maxDuration`: con el preset `nestjs` una clave `functions` que no coincide con una función hace fallar el despliegue, y con Fluid compute (activado por defecto) el plazo por defecto son 300 s, en los planes Hobby y Pro. Se comprueba en el proyecto, en *Settings → Functions*, o con `vercel inspect <url-del-despliegue> --json` (campo `timeout`). Si fuera menor de 60 s, subirlo en el panel.
+
+### Base de datos: pooler y esquema
+- **La API y el tick** se conectan al pooler de Supabase en **modo transacción** (puerto `6543`, mismo host que el de sesión; usuario `<rol>.<ref-del-proyecto>`). Cada función serverless abre su propia conexión y el modo sesión (5432) se agota enseguida (`EMAXCONNSESSION`). En ese modo `SET` no sobrevive entre transacciones, los bloqueos de sesión no funcionan y las sentencias preparadas con nombre no se admiten: la aplicación en operación solo usa bloqueos consultivos de transacción, así que funciona; por eso el esquema va en el rol y `EINVOICE_DB_SEARCH_PATH_FROM_ROLE=true` evita el `SET` por conexión.
+- **Las migraciones siguen por el 5432** (modo sesión): el migrador toma un bloqueo de sesión y hace `SET search_path` (`src/database/migrator.ts`). El secret `DATABASE_URL` del entorno `production` de GitHub (workflow `migrate.yml`) conserva el puerto 5432; solo la variable `DATABASE_URL` de Vercel cambia al 6543.
+- `DATABASE_URL` de Vercel: `postgresql://<rol>.<ref-del-proyecto>:<contraseña>@<host-del-pooler>:6543/postgres?sslmode=require&currentSchema=einvoice`.
+- El rol con el que opera la API (el de la `DATABASE_URL`, sin el sufijo del proyecto) debe llevar el esquema en su `search_path`. Una vez, en el editor SQL de Supabase:
+
+```sql
+ALTER ROLE <rol> IN DATABASE postgres SET search_path = einvoice, public, extensions;
+```
+
+  Se aplica a las conexiones nuevas. Sin esto, y con `EINVOICE_DB_SEARCH_PATH_FROM_ROLE=true`, las consultas no encuentran las tablas.
+
+### IP del cliente en Vercel
+La ruta del tick limita por IP los intentos con secreto equivocado (10 por minuto y cliente), y la IP sale de `X-Forwarded-For` contando `EINVOICE_TRUSTED_PROXY_HOPS` entradas desde la derecha (`src/identity/client-address.ts`). Un valor mayor de lo que corresponde deja que quien llama elija su IP (y evada el límite, o agote el de otro); uno menor hace que todos los clientes compartan la IP de un proxy. El valor correcto depende de lo que Vercel haga con la cabecera, y eso no se deduce del repositorio. El valor por defecto (1) es correcto si Vercel reemplaza la cabecera por la IP de quien llama, que es lo que documenta para `X-Forwarded-For`. Para comprobarlo en el despliegue real: enviar diez llamadas con un secreto equivocado, cada una con un `X-Forwarded-For` inventado distinto (`curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "X-Forwarded-For: 203.0.113.$i" -H 'Authorization: Bearer incorrecto' https://<dominio-de-la-api>/api/v1/internal/tick`, con `i` de 1 a 10) y una undécima con otro valor. Si la undécima da `429`, el límite cuenta la IP real y la cabecera inventada no sirve para evadirlo; si da `401`, el valor de `EINVOICE_TRUSTED_PROXY_HOPS` es demasiado alto para Vercel. (Esa prueba bloquea tu IP del tick hasta que acabe el minuto; no la hagas desde la IP de Supabase.) Si hay un proxy propio delante de Vercel (por ejemplo Cloudflare), ese proxy cuenta como un salto más.
+
+### Secretos y programación en Supabase
+Activar las extensiones `pg_cron` y `pg_net` (*Database → Extensions*). El secreto y la dirección van en Vault, y la tarea los lee al ejecutarse: no quedan escritos en la definición de la tarea (`cron.job`).
+
+```sql
+-- Una vez. El valor es el mismo que EINVOICE_TICK_SECRET en Vercel.
+select vault.create_secret('<secreto-del-tick>', 'einvoice_tick_secret', 'Secreto del tick de la API');
+select vault.create_secret('https://<dominio-de-la-api>/api/v1/internal/tick', 'einvoice_tick_url', 'Dirección del tick de la API');
+
+-- Cada minuto. timeout_milliseconds = 55000: el valor por defecto de pg_net (2 s) cancelaría el tick.
+select cron.schedule(
+  'einvoice-tick',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'einvoice_tick_url'),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'einvoice_tick_secret')
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 55000
+  );
+  $$
+);
+```
+
+Hasta que `pg_net` la envía, la petición, con sus cabeceras y el secreto ya descifrado, espera en `net.http_request_queue`, que pueden leer los roles de la base con acceso a ella: no darles acceso a quien no deba conocer el secreto.
+
+### Ponerlo en marcha en producción (en orden)
+1. **Migración `V23`** (`scheduled_task_runs`): llega a `main` y la aplica el workflow `migrate.yml`. Comprobar que corrió antes de seguir (lanzar el workflow a mano con `info`, o mirar que exista la tabla `scheduled_task_runs`).
+2. **Rol**: ejecutar el `ALTER ROLE … SET search_path` de arriba.
+3. **Secreto**: `openssl rand -hex 32`; guardarlo en un gestor, no en el chat ni en el repositorio.
+4. **Variables en Vercel** (*Production*): las de la tabla, con `DATABASE_URL` por el puerto 6543 y `EINVOICE_WORKER_ENABLED=false`. Quitar `RABBITMQ_URL`.
+5. **Redeploy** del despliegue de producción: las variables nuevas no llegan a los ya desplegados.
+6. **Vault**: crear `einvoice_tick_secret` y `einvoice_tick_url` con el mismo valor del paso 3.
+7. **Programar**: `cron.schedule` de arriba.
+8. **Verificar** (tras uno o dos minutos):
+
+```sql
+-- Que la tarea corre (solo dice que la petición se encoló, no cómo respondió la API).
+select status, return_message, start_time from cron.job_run_details
+ where jobid = (select jobid from cron.job where jobname = 'einvoice-tick')
+ order by start_time desc limit 5;
+
+-- La respuesta HTTP: se guarda 6 horas. Esperado: status_code 200 y timed_out false.
+select id, status_code, timed_out, error_msg, left(content, 200) as respuesta, created
+  from net._http_response order by created desc limit 5;
+```
+
+   Un `200` trae `{"dispatched":…,"tasks":[…],"elapsedMs":…}`.
+9. **Probar de punta a punta**: emitir un comprobante en pruebas (`SRI_ENABLED_ENVIRONMENTS=1`) y comprobar que llega a `AUTHORIZED` sin intervención.
+
+**Detenerlo**: `select cron.unschedule('einvoice-tick');` Los comprobantes ya encolados siguen en el `outbox` y se retoman al volver a programarlo (el segundo plano tras cada petición sigue adelantando lo suyo).
+
+**Rotar el secreto**:
+1. Generar otro con `openssl rand -hex 32`.
+2. Cambiar `EINVOICE_TICK_SECRET` en Vercel y hacer redeploy.
+3. Actualizar Vault: `select vault.update_secret((select id from vault.secrets where name = 'einvoice_tick_secret'), '<secreto-nuevo>');`
+4. Entre el paso 2 y el 3 los ticks responden `401`: es un fallo por minuto, muy por debajo del límite, y el siguiente tick tras el paso 3 se recupera solo.
+
+### Cuándo responde qué
+| Respuesta | Causa |
+|---|---|
+| `404` | El modo tick está apagado: falta `EINVOICE_TICK_SECRET`, tiene menos de 32 caracteres o no se hizo redeploy tras definirla. |
+| `401` | El secreto de Vault no es el de Vercel (o la cabecera no es `Authorization: Bearer <secreto>`). |
+| `429` | Límite: 10 llamadas con secreto equivocado por minuto desde la misma IP (la de pg_net) bloquean el tick desde esa IP hasta que acaba el minuto, a propósito; el minuto siguiente se recupera. También 30 llamadas válidas por minuto en total. |
+| `timed_out = true` en `net._http_response` | El tick pasó de `timeout_milliseconds` (55 000) o la función se cortó: revisar los plazos del SRI y la duración máxima de la función. |
+| `EMAXCONNSESSION` en los registros de Vercel | La API usa el pooler de sesión (5432): cambiar `DATABASE_URL` al 6543 con `EINVOICE_DB_SEARCH_PATH_FROM_ROLE=true`. |
+
+### Worker y tick a la vez
+Pueden convivir sin riesgo de trabajo doble: el outbox se reclama con `SKIP LOCKED` y cada tarea periódica con un reclamo atómico. Las tareas periódicas pueden entonces correr dos veces, lo que es inocuo (son idempotentes), pero no tiene sentido: usar solo uno de los dos. Con el worker, `EINVOICE_WORKER_ENABLED=true` y `RABBITMQ_URL` (Cloud Run, abajo); sin él, el tick.
+
+### Lo que este modo no hace
+No hay RabbitMQ: nada se publica en una cola, así que no hay cola de mensajes muertos y los avisos y entregas vencidos los recoge el tick. El avance de un comprobante depende de que el tick corra cada minuto: si `pg_cron` se detiene, solo avanza lo que adelanta el segundo plano de cada petición.
+
+## Google Cloud Run (alternativa con worker continuo)
+Ya no es el despliegue actual: queda como alternativa cuando se quiera un worker continuo con RabbitMQ en vez del tick. Tres servicios de Cloud Run con dos imágenes: `einvoice-api` y `einvoice-worker` con la imagen de este repositorio (`EINVOICE_WORKER_ENABLED` `false` y `true`), y `einvoice-web` con la de la web. PostgreSQL (Supabase), RabbitMQ (CloudAMQP) y Redis (Redis Cloud) siguen fuera de Google y se alcanzan por sus URL.
 
 **Lo que las imágenes ya resuelven.** Las dos:
 - escuchan en el puerto que Cloud Run da en `PORT`;

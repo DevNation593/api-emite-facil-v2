@@ -38,7 +38,7 @@ Está implementado el primer tramo del diagrama: `POST /invoices` valida, calcul
 
 También está implementado el tramo siguiente, como servicio (`DocumentProcessor.generateAndSign`): genera el XML versión 1.1.0 desde los datos congelados, lo valida contra el XSD y las reglas adicionales, lo guarda (`XML_UNSIGNED`) y pasa a `GENERATED`; después lo firma en XAdES-BES con el certificado activo del emisor, verifica la firma, guarda el XML firmado (`XML_SIGNED`) y pasa a `SIGNED`. Si el XML no es válido el documento queda en `XSD_INVALID` con el motivo; si no hay certificado utilizable o la firma no verifica, en `SIGNATURE_FAILED`, desde donde se puede reintentar. Es reentrante y bloquea el documento, de modo que procesarlo dos veces o en paralelo produce un solo XML firmado.
 
-**El recorrido completo ya es automático.** Un relevo publica el `outbox` en RabbitMQ y un worker llama a `DocumentPipeline.advance`, que genera y firma, envía el XML firmado a la recepción del SRI y consulta la autorización hasta tener un resultado definitivo. Con la respuesta `AUTORIZADO` guarda el número y la fecha de autorización y conserva la respuesta íntegra como artefacto (`SRI_AUTHORIZATION`). Después se archiva y se entrega al receptor (ver "RIDE y entrega").
+**El recorrido completo ya es automático.** Con worker, un relevo publica el `outbox` en RabbitMQ y un worker llama a `DocumentPipeline.advance`, que genera y firma, envía el XML firmado a la recepción del SRI y consulta la autorización hasta tener un resultado definitivo. Sin worker continuo (Vercel), el mismo `advance` lo llama un despachador en proceso que reclama el `outbox` con `SKIP LOCKED`, tras la petición (`waitUntil`) y en el tick de cada minuto; si Vercel corta la función a mitad de una llamada al SRI, el comprobante queda en `SENDING` y el tick siguiente, vencido el plazo de envío, consulta la autorización antes de reenviar (ver doc 13). Con la respuesta `AUTORIZADO` guarda el número y la fecha de autorización y conserva la respuesta íntegra como artefacto (`SRI_AUTHORIZATION`). Después se archiva y se entrega al receptor (ver "RIDE y entrega").
 
 **Nada se ha transmitido todavía al SRI real.** Todas las pruebas usan un SRI simulado, y por defecto la aplicación no transmite: `SRI_ENABLED_ENVIRONMENTS` vacío deja los comprobantes en `SIGNED`. Hace falta una firma electrónica real y un RUC habilitado en el ambiente de certificación para comprobarlo (doc 12).
 
@@ -50,7 +50,7 @@ También está implementado el tramo siguiente, como servicio (`DocumentProcesso
 - Nunca se genera otra clave de acceso ni otro secuencial.
 
 ### Qué pasa si el worker no llega a procesar un comprobante
-- Al emitir, la factura queda programada para retomarse a los 5 minutos. Si su evento se pierde, o el worker falla y el mensaje acaba en la cola de mensajes muertos, el planificador la devuelve a la cola.
+- Al emitir, la factura queda programada para retomarse a los 5 minutos. Si su evento se pierde, o el worker falla y el mensaje acaba en la cola de mensajes muertos, el planificador la devuelve a la cola (sin worker, lo hace el tick).
 - Un comprobante que queda en `XSD_INVALID` o `SIGNATURE_FAILED` **no** se reintenta solo: espera a que se corrija la causa (por ejemplo, cargar el certificado) y a un `POST /documents/{id}/retry`.
 
 ### Lo que no hace todavía

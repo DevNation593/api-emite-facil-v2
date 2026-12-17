@@ -1,7 +1,7 @@
 # 03 — Arquitectura de software
 
 ## Decisión arquitectónica
-**Monolito modular NestJS** (API y worker en el mismo proceso o por separado), **no** microservicios prematuros. API REST modular, PostgreSQL como fuente de verdad, un bucket compatible con S3 para los archivos (XML, RIDE, respuestas del SRI y `.p12` cifrados; la base guarda su huella y la API los sirve, ver doc 13), RabbitMQ para comandos asíncronos, Redis como caché/limitador, Next.js como UI.
+**Monolito modular NestJS** (API y worker en el mismo proceso o por separado; en Vercel no hay worker continuo y lo reemplaza el tick, ver doc 13), **no** microservicios prematuros. API REST modular, PostgreSQL como fuente de verdad, un bucket compatible con S3 para los archivos (XML, RIDE, respuestas del SRI y `.p12` cifrados; la base guarda su huella y la API los sirve, ver doc 13), RabbitMQ para comandos asíncronos (solo con worker; sin él, un despachador en proceso reclama el `outbox` con `SKIP LOCKED`), Redis como caché/limitador, Next.js como UI.
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
 2. `access_key` es globalmente única; `issuance_number` es único por ámbito fiscal.
 3. Nunca regenerar silenciosamente una clave de acceso después de enviar; consultar primero si hay incertidumbre.
 4. Una emisión no depende de que SOAP responda durante la petición REST.
-5. Persistir factura y evento `outbox` en la misma transacción. Worker consume con deduplicación.
+5. Persistir factura y evento `outbox` en la misma transacción. Worker consume con deduplicación; sin worker (Vercel), el trabajo en segundo plano de la petición y el tick de cada minuto reclaman el evento del `outbox` y llaman a los mismos manejadores.
 6. `Redis` no almacena el estado fiscal autoritativo; el sistema se recupera de PostgreSQL.
 7. XML firmado/recibido/autorizado inmutables por versión; artefactos en el bucket, con clave derivada de su huella SHA-256, y la huella en la base.
 
