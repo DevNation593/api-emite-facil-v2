@@ -50,6 +50,8 @@ Crear SaaS multiempresa de facturación electrónica Ecuador, priorizando **fact
 docker compose --env-file .env -f infra/docker-compose.yml up -d
 # Migraciones (lee el .env de la raíz; sin Docker).
 npm run migrate
+# Crear la cuenta que entra al panel de administración (pide la contraseña).
+npm run admin:create -- correo@ejemplo.com
 # Comprobar y probar: desde la raíz de este repositorio. Las de integración levantan sus propios contenedores (requiere Docker).
 npm ci
 npm run lint && npm run typecheck

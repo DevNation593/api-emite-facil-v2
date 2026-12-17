@@ -49,7 +49,7 @@ function plusDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Una cuenta con platform_admin, puesta por SQL como se hace en producción. */
+/** Una cuenta con platform_admin, puesta por SQL; la de producción la crea admin:create (admin-cli.int.spec.ts). */
 async function adminToken(): Promise<string> {
   const admin = await registerAndLogin(http());
   await db.query('UPDATE users SET platform_admin = true WHERE id = $1', [admin.userId]);
