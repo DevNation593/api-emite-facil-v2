@@ -51,7 +51,7 @@ function quoteIdentifier(name: string): string {
  * pg.Pool es perezoso: no abre conexiones hasta la primera consulta, así que crear la aplicación
  * no necesita la base. pg no mantiene un mínimo de conexiones: poolMinIdle se ignora.
  */
-export function createDatabase(config: AppConfig['database']): Kysely<DB> {
+export function createPool(config: AppConfig['database']): pg.Pool {
   const pool = new pg.Pool({
     host: config.host,
     port: config.port,
@@ -66,7 +66,8 @@ export function createDatabase(config: AppConfig['database']): Kysely<DB> {
     ssl: sslOption(config.params['sslmode']),
     types: dateAsText,
   });
-  if (config.schema !== null) {
+  // Con el search_path en el rol (pooler en modo transacción) no se envía SET por conexión.
+  if (config.schema !== null && !config.searchPathFromRole) {
     const setSearchPath = `SET search_path TO ${quoteIdentifier(config.schema)}`;
     // La consulta queda en la cola del cliente, antes que cualquiera del llamador.
     pool.on('connect', (client) => {
@@ -81,7 +82,11 @@ export function createDatabase(config: AppConfig['database']): Kysely<DB> {
     const code = typeof error.code === 'string' ? error.code : error.name;
     poolLogger.warn(`Se perdió una conexión ociosa con la base: ${code}`);
   });
-  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+  return pool;
+}
+
+export function createDatabase(config: AppConfig['database']): Kysely<DB> {
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool: createPool(config) }) });
 }
 
 @Module({

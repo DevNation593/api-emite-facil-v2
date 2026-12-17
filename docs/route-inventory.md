@@ -7,6 +7,7 @@ Rutas de los controladores de la API (`@Controller` más `@Get`, `@Post`, `@Put`
 | GET | `/api/v1/api-keys` | sí | `apikey` (`ApiKeyController`) | E1 |
 | POST | `/api/v1/api-keys` | sí | `apikey` (`ApiKeyController`) | E1 |
 | DELETE | `/api/v1/api-keys/{id}` | sí | `apikey` (`ApiKeyController`) | E1 |
+| POST | `/api/v1/internal/tick` | sí (`x-internal`) | `orchestration` (`TickController`) | Vercel sin worker |
 | POST | `/api/v1/auth/email-verification` | sí | `identity` (`AuthController`) | E1 |
 | POST | `/api/v1/auth/email-verification/resend` | sí | `identity` (`AuthController`) | E1 |
 | POST | `/api/v1/auth/login` | sí | `identity` (`AuthController`) | E1 |

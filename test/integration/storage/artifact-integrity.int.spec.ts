@@ -197,6 +197,23 @@ it('eachPassStartsWithWhatWasVerifiedLongestAgo', async () => {
   expect(recent.rows[0].ok).toBe(true);
 });
 
+it('vencido el plazo, la pasada para entre tandas y guarda lo ya verificado', async () => {
+  await verifier().verifyNext(EVERYTHING);
+  const fresh: string[] = [];
+  while (fresh.length < 9) fresh.push(...(await archivedDocumentArtifacts()));
+  const verified = async () => (await Promise.all(fresh.map(verdict))).filter((ok) => ok === true).length;
+
+  // Plazo ya vencido: hace una tanda (8 lecturas) y no empieza otra.
+  expect(await verifier().verifyNext(fresh.length, Date.now() - 1)).toEqual({ checked: 8, corrupt: 0 });
+
+  expect(await verified()).toBe(8);
+  expect(await gauge('einvoice_artifacts_unverified')).toBe(fresh.length - 8);
+
+  // La siguiente pasada sigue por lo que quedó sin verificar.
+  await verifier().verifyNext(fresh.length - 8);
+  expect(await verified()).toBe(fresh.length);
+}, 120_000);
+
 it('aLongPassCannotHoldUpTheRestOfTheScheduledWork', async () => {
   // Una pasada detenida en la base (alguien retiene la tabla de veredictos) no frena el latido del worker.
   const ticks = vi.spyOn(WorkerSchedule.prototype, 'tick');

@@ -1,6 +1,7 @@
-import type { Kysely } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import type { DocumentKinds } from '../billing/document-kind.js';
 import type { FiscalDocumentRepository } from '../billing/fiscal-document.repository.js';
+import type { RideEnvelope } from '../billing/ride-envelope.js';
 import { ApiException } from '../common/api-exception.js';
 import type { DB } from '../database/schema.js';
 import { sriEnvironmentOf } from '../sri/sri-environment.js';
@@ -8,6 +9,9 @@ import type { ArtifactStore } from '../storage/artifact-store.js';
 import { buildAuthorizedXml } from './authorized-xml.js';
 
 const AUTHORIZED = 'AUTHORIZED';
+
+/** Lo que hay que dejar escrito junto con el archivado, con el comprobante bloqueado. */
+export type ArchivedHook = (trx: Transaction<DB>, ride: RideEnvelope) => Promise<void>;
 
 /**
  * Archiva un comprobante autorizado: guarda como artefactos el XML autorizado
@@ -22,8 +26,12 @@ export class DocumentArchiver {
     private readonly kinds: DocumentKinds,
   ) {}
 
-  /** Devuelve false, sin hacer nada, si el comprobante no está autorizado. */
-  archive(tenantId: string, documentId: string): Promise<boolean> {
+  /**
+   * Devuelve false, sin hacer nada, si el comprobante no está autorizado. `onArchived` corre en la misma transacción,
+   * también si ya estaba archivado: al confirmarla el comprobante deja de estar programado y nadie lo retoma, así que
+   * lo que deba seguir al archivado (la entrega automática) tiene que confirmarse con él.
+   */
+  archive(tenantId: string, documentId: string, onArchived?: ArchivedHook): Promise<boolean> {
     return this.db.transaction().execute(async (trx) => {
       // El bloqueo ordena dos archivados simultáneos: el segundo encuentra los artefactos ya creados. Todo va por
       // la misma conexión: pedir otra con el comprobante bloqueado podría agotar el pool.
@@ -49,6 +57,7 @@ export class DocumentArchiver {
         const content = await kind.loadContent(trx, tenantId, documentId);
         await this.artifacts.save(trx, tenantId, documentId, 'RIDE_PDF', await kind.buildRide(trx, ride, content));
       }
+      await onArchived?.(trx, ride);
       // Archivado: ya no hace falta la red de seguridad que lo mantenía programado.
       await this.documents.schedule(trx, tenantId, documentId, null, 0);
       return true;

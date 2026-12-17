@@ -27,6 +27,7 @@ import { AuditLog } from '../../../src/compliance/audit-log.js';
 import { APP_CONFIG, type AppConfig } from '../../../src/config/app-config.js';
 import { DATABASE } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
+import { BackgroundWork } from '../../../src/orchestration/background-work.js';
 import { createPinoLogger } from '../../../src/observability/logging.js';
 import { XsdValidator } from '../../../src/xml/xsd-validator.js';
 import { SequenceService } from '../../../src/sequence/sequence.service.js';
@@ -336,7 +337,7 @@ function controllerAt(now: Date): InvoiceController {
     app.get(CatalogRepository),
     app.get(FinalConsumerLimit),
   );
-  return new InvoiceController(service, kysely);
+  return new InvoiceController(service, kysely, new BackgroundWork(null));
 }
 
 async function dto(body: unknown): Promise<IssueInvoiceDto> {
@@ -379,7 +380,7 @@ it('el log de la emisión lleva el documentId', async () => {
     { ...testApp.app.get<AppConfig>(APP_CONFIG), logFormat: 'json' },
     { write: (line: string) => void lines.push(line) },
   );
-  const controller = new InvoiceController(testApp.app.get(InvoiceService), kysely);
+  const controller = new InvoiceController(testApp.app.get(InvoiceService), kysely, new BackgroundWork(null));
   const access = await ownerAccess();
   const body = await dto(invoiceJson(s, '1', '11.50'));
 

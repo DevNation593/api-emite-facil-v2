@@ -7,23 +7,24 @@ import { DeliveryModule } from '../delivery/delivery.module.js';
 import { DeliveryService } from '../delivery/delivery.service.js';
 import { DeliveryWorker } from '../delivery/delivery-worker.js';
 import { DueDeliveryScheduler } from '../delivery/due-delivery-scheduler.js';
-import { AUTH_PURGE_INTERVAL_MS, AuthPurge } from '../identity/auth-purge.js';
+import { AuthPurge } from '../identity/auth-purge.js';
 import { RabbitConnection, RabbitModule } from '../infrastructure/rabbit.module.js';
-import { ARTIFACT_INTEGRITY, ArtifactIntegrityVerifier } from '../storage/artifact-integrity-verifier.js';
-import { FILE_RELOCATION, FileRelocation } from '../storage/file-relocation.js';
-import { ORPHAN_OBJECTS, OrphanObjects } from '../storage/orphan-objects.js';
+import { ArtifactIntegrityVerifier } from '../storage/artifact-integrity-verifier.js';
+import { FileRelocation } from '../storage/file-relocation.js';
+import { OrphanObjects } from '../storage/orphan-objects.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { DueWebhookScheduler } from '../webhook/due-webhook-scheduler.js';
 import { WebhookDeliveryService } from '../webhook/webhook-delivery.service.js';
-import { WEBHOOK_PURGE, WebhookHistoryPurge } from '../webhook/webhook-history-purge.js';
+import { WebhookHistoryPurge } from '../webhook/webhook-history-purge.js';
 import { WebhookModule } from '../webhook/webhook.module.js';
 import { WebhookWorker } from '../webhook/webhook-worker.js';
 import { DocumentPipeline } from './document-pipeline.js';
 import { DocumentWorker } from './document-worker.js';
 import { DueDocumentScheduler } from './due-document-scheduler.js';
-import { FixedDelayScheduler } from './fixed-delay-scheduler.js';
+import { FixedDelayScheduler, type ScheduledTask } from './fixed-delay-scheduler.js';
 import { OrchestrationModule } from './orchestration.module.js';
 import { OutboxRelay } from './outbox-relay.js';
+import { periodicTasks, type WorkerPeriodicTask } from './periodic-tasks.js';
 import { WORKER_TICK, WorkerSchedule } from './worker-schedule.js';
 
 /**
@@ -79,50 +80,27 @@ export class WorkerModule {
             relocation: FileRelocation,
             orphans: OrphanObjects,
             config: AppConfig,
-          ) =>
-            new FixedDelayScheduler([
-              {
-                name: 'auth-purge',
-                intervalMs: AUTH_PURGE_INTERVAL_MS,
-                run: () => authPurge.purge(),
+          ) => {
+            const toScheduled = (task: WorkerPeriodicTask): ScheduledTask => ({
+              name: task.name,
+              intervalMs: task.intervalMs,
+              ...(task.initialDelayMs === undefined ? {} : { initialDelayMs: task.initialDelayMs }),
+              run: async () => {
+                await task.run(Infinity, null);
               },
-              {
-                // Encola los vencidos y publica el outbox; un fallo se registra y espera al siguiente latido.
-                name: WORKER_TICK,
-                intervalMs: config.worker.pollIntervalMs,
-                run: () => schedule.tick(),
-              },
-              {
-                // El historial de avisos, cada hora: la primera pasada tras un intervalo.
-                name: WEBHOOK_PURGE,
-                initialDelayMs: config.webhooks.purgeIntervalMs,
-                intervalMs: config.webhooks.purgeIntervalMs,
-                run: () => webhookPurge.scheduled(),
-              },
-              {
-                // La huella de los artefactos, por lotes. Una pasada larga solo retrasa
-                // su propia siguiente: cada tarea lleva su propio temporizador.
-                name: ARTIFACT_INTEGRITY,
-                initialDelayMs: config.integrity.initialDelayMs,
-                intervalMs: config.integrity.intervalMs,
-                run: () => integrity.scheduled(config.integrity.batchSize),
-              },
-              {
-                // Los archivos que aún se guardan en la base, al bucket por lotes. Termina sin trabajo cuando no queda
-                // ninguno, y entonces una migración borra las columnas.
-                name: FILE_RELOCATION,
-                initialDelayMs: config.relocation.initialDelayMs,
-                intervalMs: config.relocation.intervalMs,
-                run: () => relocation.scheduled(config.relocation.batchSize),
-              },
-              {
-                // Los objetos del bucket que ninguna fila referencia (de transacciones que se deshicieron), una vez al día.
-                name: ORPHAN_OBJECTS,
-                initialDelayMs: config.orphans.initialDelayMs,
-                intervalMs: config.orphans.intervalMs,
-                run: () => orphans.scheduled(),
-              },
-            ]),
+            });
+            const [authPurgeTask, ...others] = periodicTasks(
+              { authPurge, webhookPurge, integrity, relocation, orphans },
+              config,
+            ).map(toScheduled);
+            // La purga de la cuenta, el latido (encola los vencidos y publica el outbox; un fallo se registra y
+            // espera al siguiente latido) y el resto de tareas periódicas.
+            return new FixedDelayScheduler([
+              authPurgeTask!,
+              { name: WORKER_TICK, intervalMs: config.worker.pollIntervalMs, run: () => schedule.tick() },
+              ...others,
+            ]);
+          },
           inject: [
             AuthPurge,
             WorkerSchedule,

@@ -1,9 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { ArtifactStore } from '../../../src/storage/artifact-store.js';
-import { artifactKey, certificateKey, sriResponseKey } from '../../../src/storage/object-keys.js';
+import {
+  artifactKey,
+  certificateKey,
+  sriResponseKey,
+} from '../../../src/storage/object-keys.js';
 import { OrphanObjects } from '../../../src/storage/orphan-objects.js';
 import { sha256Hex } from '../../../src/storage/stored-file.js';
-import { insertDocument, newScenario, type Scenario } from '../../support/billing-data.js';
+import {
+  insertDocument,
+  newScenario,
+  type Scenario,
+} from '../../support/billing-data.js';
 import { startDb, type DbHandle } from '../../support/db-handle.js';
 import { InMemoryObjectStore } from '../../support/in-memory-object-store.js';
 
@@ -39,7 +47,9 @@ const put = (key: string, at: Date) => objects.put(key, Buffer.from('x'), at);
 const keys = () => [...objects.objects.keys()].sort();
 
 it('borra los objetos sin fila y más viejos que el plazo, página a página', async () => {
-  const lost = [1, 2, 3].map((n) => artifactKey(s.tenant, document, 'RIDE_PDF', sha(`perdido-${n}`)));
+  const lost = [1, 2, 3].map((n) =>
+    artifactKey(s.tenant, document, 'RIDE_PDF', sha(`perdido-${n}`)),
+  );
   for (const key of lost) await put(key, old);
 
   expect(await orphans.sweep(now)).toBe(3);
@@ -58,7 +68,15 @@ it('no borra lo que referencia un artefacto, un certificado o un intento del SRI
     `INSERT INTO certificates (id, tenant_id, taxpayer_id, subject, issuer, serial_number, fingerprint_sha256,
       valid_from, valid_to, status, encrypted_p12_sha256, encrypted_password, created_by)
      VALUES ($1, $2, $3, 'CN=x', 'CN=x', '1', $4, now(), now() + interval '1 year', 'ACTIVE', $5, $6, $7)`,
-    [certificate, s.tenant, s.taxpayer, 'c'.repeat(64), certificateSha, Buffer.from('x'), s.user],
+    [
+      certificate,
+      s.tenant,
+      s.taxpayer,
+      'c'.repeat(64),
+      certificateSha,
+      Buffer.from('x'),
+      s.user,
+    ],
   );
   const responseSha = sha('respuesta');
   const attempt = (
@@ -127,7 +145,13 @@ it('no borra un huérfano viejo que una escritura en curso vuelve a subir y refe
   const sweeping = orphans.sweep(now);
   await hasListed;
   await handle.db.transaction().execute(async (trx) => {
-    await new ArtifactStore(objects).save(trx, s.tenant, document, 'RIDE_PDF', content);
+    await new ArtifactStore(objects).save(
+      trx,
+      s.tenant,
+      document,
+      'RIDE_PDF',
+      content,
+    );
     saved();
     // La limpieza llega a comprobar la clave antes de que la fila se confirme.
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -144,4 +168,19 @@ it('con el bucket caído la limpieza falla sin borrar, y scheduled no lanza', as
   expect(keys()).toHaveLength(1);
   objects.failNext();
   await expect(orphans.scheduled()).resolves.toBeUndefined();
+});
+
+it('con el plazo vencido para tras la primera página y devuelve el cursor; con ese cursor sigue y termina', async () => {
+  const lost = [1, 2, 3]
+    .map((n) => artifactKey(s.tenant, document, 'RIDE_PDF', sha(`pagina-${n}`)))
+    .sort();
+  for (const key of lost) await put(key, old);
+
+  const first = await orphans.sweepUntil(now, 0, null);
+  expect(first).toEqual({ deleted: 2, next: lost[1] });
+  expect(keys()).toEqual([lost[2]]);
+
+  const second = await orphans.sweepUntil(now, 0, first.next);
+  expect(second).toEqual({ deleted: 1, next: null });
+  expect(keys()).toEqual([]);
 });

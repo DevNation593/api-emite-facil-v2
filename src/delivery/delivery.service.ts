@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { Kysely } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import type { DocumentKinds } from '../billing/document-kind.js';
 import type { FiscalDocumentRepository } from '../billing/fiscal-document.repository.js';
 import type { RideEnvelope } from '../billing/ride-envelope.js';
@@ -60,11 +60,15 @@ export class DeliveryService {
 
   /** Archiva el comprobante e intenta sus entregas pendientes. Devuelve cuántos correos envió. */
   async process(tenantId: string, documentId: string): Promise<number> {
-    if (!(await this.archiver.archive(tenantId, documentId)) || !this.config.email.enabled) return 0;
+    const { enabled } = this.config.email;
+    const archived = await this.archiver.archive(
+      tenantId,
+      documentId,
+      enabled ? (trx, ride) => this.ensureAutomatic(trx, tenantId, documentId, ride.envelope.recipient.email) : undefined,
+    );
+    if (!archived || !enabled) return 0;
     const ride = await this.documents.rideEnvelope(this.db, tenantId, documentId);
     if (ride === null) return 0;
-    const customerEmail = ride.envelope.recipient.email;
-    if (hasAutomaticDelivery(customerEmail)) await this.ensureAutomatic(tenantId, documentId, customerEmail);
     let sent = 0;
     for (const deliveryId of await this.deliveries.pending(this.db, tenantId, documentId, this.config.sendLeaseMs)) {
       const claim = await this.deliveries.claim(this.db, deliveryId, this.config.sendLeaseMs);
@@ -74,15 +78,19 @@ export class DeliveryService {
   }
 
   /**
-   * Crea la entrega automática si falta y cabe. El bloqueo del comprobante la ordena con las peticiones de reenvío,
-   * que le reservan su sitio en el tope; solo no cabe si ya había tantos reenvíos como el tope (datos anteriores al tope).
+   * Crea la entrega automática si falta y cabe, en la transacción que archiva: si el proceso muere después, la entrega
+   * ya está programada. El bloqueo del comprobante la ordena con las peticiones de reenvío, que le reservan su sitio en
+   * el tope; solo no cabe si ya había tantos reenvíos como el tope (datos anteriores al tope).
    */
-  private ensureAutomatic(tenantId: string, documentId: string, recipient: string): Promise<void> {
-    return this.db.transaction().execute(async (trx) => {
-      await this.documents.lockForProcessing(trx, tenantId, documentId);
-      if ((await this.deliveries.count(trx, documentId)) >= this.config.maxPerDocument) return;
-      await this.deliveries.ensureAutomatic(trx, tenantId, documentId, recipient);
-    });
+  private async ensureAutomatic(
+    trx: Transaction<DB>,
+    tenantId: string,
+    documentId: string,
+    recipient: string | null,
+  ): Promise<void> {
+    if (!hasAutomaticDelivery(recipient)) return;
+    if ((await this.deliveries.count(trx, documentId)) >= this.config.maxPerDocument) return;
+    await this.deliveries.ensureAutomatic(trx, tenantId, documentId, recipient);
   }
 
   private async send(

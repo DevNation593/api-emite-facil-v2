@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ApiKeyService } from '../apikey/api-key.service.js';
 import { ApiException } from '../common/api-exception.js';
@@ -27,10 +27,15 @@ const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // token de ese alfabeto; algo que empieza por "bearer" y no encaja es un token mal formado.
 const BEARER = /^Bearer (?<token>[a-zA-Z0-9\-._~+/]+=*)$/i;
 
+/** La ruta del tick: no lleva identidad de usuario, la autentica su propio guard con el secreto. */
+export const TICK_ROUTE = '/api/v1/internal/tick';
+
 export interface AuthenticationDeps {
   accessTokens: Pick<AccessTokens, 'verify'>;
   apiKeys: Pick<ApiKeyService, 'authenticate' | 'touch'>;
   limiter: Pick<RateLimiter, 'check'>;
+  /** Modo tick: solo entonces la ruta del tick pasa sin identidad; si no, no existe (404). */
+  tickMode?: boolean;
 }
 
 /** Sin identidad solo pasan estas rutas; EndpointRequest.to("health") no distingue el método. */
@@ -45,8 +50,9 @@ function errorName(error: unknown): string {
 }
 
 /**
- * Autenticación por token o API key y límite de peticiones. Va antes de leer el cuerpo: una petición sin credenciales no cuesta ni
- * parseo ni base de datos. Todo fallo sale por next(error) para que responda el filtro de errores.
+ * Autenticación por token o API key y límite de peticiones. Va antes de leer el cuerpo: una petición sin credenciales a
+ * una ruta que las exige no cuesta ni parseo ni base de datos. Todo fallo sale por next(error) para que responda el
+ * filtro de errores.
  */
 export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandler {
   const logger = new Logger('Authentication');
@@ -123,6 +129,13 @@ export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandl
   }
 
   return (req: Request, _res: Response, next: NextFunction): void => {
+    if (req.method === 'POST' && req.path === TICK_ROUTE) {
+      // Sin modo tick la ruta no existe y responde 404, también sin credenciales, como fija el contrato: así quien
+      // programa el tick distingue el modo apagado de un secreto equivocado (401). Es una excepción: en las demás
+      // rutas inexistentes la autenticación va antes que el 404 y sin credenciales responden 401.
+      next(deps.tickMode === true ? undefined : new NotFoundException());
+      return;
+    }
     void handle(req).then(
       () => next(),
       (error: unknown) => next(error),
