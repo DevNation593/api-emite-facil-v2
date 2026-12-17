@@ -21,8 +21,8 @@ export class WebhookHistoryPurge {
     private readonly retentionMs: number,
   ) {}
 
-  /** Borra por lotes hasta que no quede nada vencido y devuelve cuántos avisos borró. */
-  async purge(): Promise<number> {
+  /** Borra por lotes hasta que no quede nada vencido, o hasta pasar `deadline` (epoch ms), y devuelve cuántos borró. */
+  async purge(deadline = Infinity): Promise<number> {
     let total = 0;
     let deleted: number;
     do {
@@ -38,7 +38,7 @@ export class WebhookHistoryPurge {
           FOR UPDATE SKIP LOCKED)`.execute(this.db);
       deleted = Number(result.numAffectedRows ?? 0);
       total += deleted;
-    } while (deleted === BATCH);
+    } while (deleted === BATCH && Date.now() < deadline);
     return total;
   }
 
@@ -46,10 +46,15 @@ export class WebhookHistoryPurge {
   async scheduled(): Promise<void> {
     try {
       const deleted = await this.purge();
-      if (deleted > 0) this.logger.log(`Historial de avisos: ${deleted} avisos antiguos borrados`);
+      if (deleted > 0)
+        this.logger.log(
+          `Historial de avisos: ${deleted} avisos antiguos borrados`,
+        );
     } catch (error) {
       // Base no disponible: la siguiente pasada lo vuelve a intentar.
-      this.logger.warn(`La purga del historial de avisos falló: ${describeError(error)}`);
+      this.logger.warn(
+        `La purga del historial de avisos falló: ${describeError(error)}`,
+      );
     }
   }
 }

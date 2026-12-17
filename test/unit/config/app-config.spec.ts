@@ -1,4 +1,4 @@
-import { authLink, loadConfig } from '../../../src/config/app-config.js';
+import { authLink, loadConfig, tickMode } from '../../../src/config/app-config.js';
 
 const MASTER_KEY = Buffer.alloc(32, 7).toString('base64');
 const JWT_SECRET = 'x'.repeat(32);
@@ -494,5 +494,56 @@ describe('almacenamiento de objetos', () => {
     expect(message).toContain('S3_ENDPOINT');
     expect(message).not.toContain('muy-secreta');
     expect(messageOf({ ...base(), S3_FORCE_PATH_STYLE: 'quizas' })).toContain('S3_FORCE_PATH_STYLE');
+  });
+});
+
+describe('modo tick, RabbitMQ opcional y conexiones', () => {
+  it('sin RABBITMQ_URL y sin worker, rabbit es nulo', () => {
+    const env = { ...without('RABBITMQ_URL'), EINVOICE_WORKER_ENABLED: 'false' };
+    expect(loadConfig(env).rabbit).toBeNull();
+  });
+
+  it('sin RABBITMQ_URL y con worker activo no arranca', () => {
+    expect(() => loadConfig(without('RABBITMQ_URL'))).toThrow(/RABBITMQ_URL/);
+    expect(() => loadConfig({ ...without('RABBITMQ_URL'), EINVOICE_WORKER_ENABLED: 'true' })).toThrow(
+      /RABBITMQ_URL/,
+    );
+  });
+
+  it('el secreto del tick necesita 32 caracteres', () => {
+    expect(loadConfig({ ...base(), EINVOICE_TICK_SECRET: 's'.repeat(31) }).tick.secret).toBeNull();
+    const fast = { SRI_CONNECT_TIMEOUT: '5s', SRI_READ_TIMEOUT: '20s' };
+    expect(loadConfig({ ...base(), ...fast, EINVOICE_TICK_SECRET: 's'.repeat(32) }).tick.secret).toBe('s'.repeat(32));
+    expect(loadConfig(base()).tick.secret).toBeNull();
+  });
+
+  it('presupuestos por defecto del tick', () => {
+    const { tick } = loadConfig(base());
+    expect(tick.budgetMs).toBe(45_000);
+    expect(tick.inlineBudgetMs).toBe(50_000);
+  });
+
+  it('tickMode depende solo del secreto', () => {
+    expect(tickMode(loadConfig(base()))).toBe(false);
+    expect(tickMode(loadConfig({ ...base(), EINVOICE_TICK_SECRET: 's'.repeat(32), SRI_CONNECT_TIMEOUT: '5s', SRI_READ_TIMEOUT: '20s' }))).toBe(true);
+  });
+
+  it('el tamaño del pool es 1 en Vercel salvo que se fije', () => {
+    expect(loadConfig({ ...base(), VERCEL: '1' }).database.poolSize).toBe(1);
+    expect(loadConfig({ ...base(), VERCEL: '1', DB_POOL_SIZE: '4' }).database.poolSize).toBe(4);
+    expect(loadConfig(base()).database.poolSize).toBe(5);
+  });
+
+  it('en modo tick los plazos del SRI deben caber en el presupuesto', () => {
+    const env = { ...base(), EINVOICE_TICK_SECRET: 's'.repeat(32) };
+    expect(() => loadConfig({ ...env, SRI_CONNECT_TIMEOUT: '10s', SRI_READ_TIMEOUT: '60s' })).toThrow(
+      /EINVOICE_TICK_BUDGET_MS/,
+    );
+    expect(() => loadConfig({ ...env, SRI_CONNECT_TIMEOUT: '5s', SRI_READ_TIMEOUT: '20s' })).not.toThrow();
+  });
+
+  it('EINVOICE_DB_SEARCH_PATH_FROM_ROLE se lee, falso por defecto', () => {
+    expect(loadConfig(base()).database.searchPathFromRole).toBe(false);
+    expect(loadConfig({ ...base(), EINVOICE_DB_SEARCH_PATH_FROM_ROLE: 'true' }).database.searchPathFromRole).toBe(true);
   });
 });

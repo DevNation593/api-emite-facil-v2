@@ -17,11 +17,21 @@ export const ORPHAN_OBJECTS = 'orphan-objects';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const HASH = '[0-9a-f]{64}';
-const ATTEMPT = new RegExp(`^tenants/(${UUID})/documents/(${UUID})/sri-attempts/(${UUID})/(${HASH})$`);
-const ARTIFACT = new RegExp(`^tenants/(${UUID})/documents/(${UUID})/([A-Z_]+)/(${HASH})$`);
-const CERTIFICATE = new RegExp(`^tenants/(${UUID})/taxpayers/(${UUID})/certificates/(${UUID})/(${HASH})$`);
+const ATTEMPT = new RegExp(
+  `^tenants/(${UUID})/documents/(${UUID})/sri-attempts/(${UUID})/(${HASH})$`,
+);
+const ARTIFACT = new RegExp(
+  `^tenants/(${UUID})/documents/(${UUID})/([A-Z_]+)/(${HASH})$`,
+);
+const CERTIFICATE = new RegExp(
+  `^tenants/(${UUID})/taxpayers/(${UUID})/certificates/(${UUID})/(${HASH})$`,
+);
 
-type Parsed = { key: string; table: 'artifact' | 'certificate' | 'attempt'; parts: [string, string, string, string] };
+type Parsed = {
+  key: string;
+  table: 'artifact' | 'certificate' | 'attempt';
+  parts: [string, string, string, string];
+};
 
 function parse(key: string): Parsed | null {
   // El intento va primero: su clave también encaja en la forma general de documento.
@@ -31,7 +41,12 @@ function parse(key: string): Parsed | null {
     ['certificate', CERTIFICATE],
   ] as const) {
     const match = pattern.exec(key);
-    if (match !== null) return { key, table, parts: [match[1]!, match[2]!, match[3]!, match[4]!] };
+    if (match !== null)
+      return {
+        key,
+        table,
+        parts: [match[1]!, match[2]!, match[3]!, match[4]!],
+      };
   }
   return null;
 }
@@ -48,11 +63,27 @@ export class OrphanObjects {
 
   /** Recorre el bucket por páginas y borra los huérfanos más viejos que el plazo. Devuelve cuántos borró. */
   async sweep(now: Date): Promise<number> {
+    return (await this.sweepUntil(now, Infinity, null)).deleted;
+  }
+
+  /**
+   * Como `sweep`, pero desde la clave `after` y parando entre páginas al pasar `deadline` (epoch ms). `next` es la
+   * clave desde la que seguir, o null si el recorrido terminó.
+   */
+  async sweepUntil(
+    now: Date,
+    deadline: number,
+    after: string | null,
+  ): Promise<{ deleted: number; next: string | null }> {
     const cutoff = now.getTime() - this.minAgeMs;
     let deleted = 0;
-    let after: string | undefined;
+    let cursor = after ?? undefined;
     do {
-      const page = await this.objects.list(TENANTS_PREFIX, after, this.pageSize);
+      const page = await this.objects.list(
+        TENANTS_PREFIX,
+        cursor,
+        this.pageSize,
+      );
       const candidates = page.keys
         .filter((object) => object.lastModified.getTime() < cutoff)
         .map((object) => parse(object.key))
@@ -64,16 +95,21 @@ export class OrphanObjects {
         if (referenced.has(candidate.key)) continue;
         if (await this.deleteIfOrphan(candidate)) deleted++;
       }
-      after = page.next ?? undefined;
-    } while (after !== undefined);
-    return deleted;
+      cursor = page.next ?? undefined;
+      if (cursor !== undefined && Date.now() >= deadline)
+        return { deleted, next: cursor };
+    } while (cursor !== undefined);
+    return { deleted, next: null };
   }
 
   /** La pasada programada del worker: un fallo se registra y espera a la siguiente. */
   async scheduled(): Promise<void> {
     try {
       const deleted = await this.sweep(new Date());
-      if (deleted > 0) this.logger.log(`Limpieza del bucket: ${deleted} objetos huérfanos borrados`);
+      if (deleted > 0)
+        this.logger.log(
+          `Limpieza del bucket: ${deleted} objetos huérfanos borrados`,
+        );
     } catch (error) {
       this.logger.warn(`La limpieza del bucket falló: ${describeError(error)}`);
     }
@@ -90,10 +126,15 @@ export class OrphanObjects {
   }
 
   /** De esas claves, las que alguna fila referencia (por sus columnas y su huella, con el índice de cada tabla). */
-  private async referenced(db: Kysely<DB> | Transaction<DB>, candidates: Parsed[]): Promise<Set<string>> {
+  private async referenced(
+    db: Kysely<DB> | Transaction<DB>,
+    candidates: Parsed[],
+  ): Promise<Set<string>> {
     const found = new Set<string>();
-    const of = (table: Parsed['table']) => candidates.filter((candidate) => candidate.table === table);
-    const column = (rows: Parsed[], index: number) => rows.map((row) => row.parts[index]!);
+    const of = (table: Parsed['table']) =>
+      candidates.filter((candidate) => candidate.table === table);
+    const column = (rows: Parsed[], index: number) =>
+      rows.map((row) => row.parts[index]!);
     const artifacts = of('artifact');
     if (artifacts.length > 0) {
       const rows = await sql<{ i: number }>`
@@ -102,7 +143,9 @@ export class OrphanObjects {
                         WITH ORDINALITY AS k(tenant_id, document_id, kind, sha256, i)
          WHERE EXISTS (SELECT 1 FROM document_artifacts a
                         WHERE a.document_id = k.document_id AND a.kind = k.kind
-                          AND a.tenant_id = k.tenant_id AND a.sha256 = k.sha256)`.execute(db);
+                          AND a.tenant_id = k.tenant_id AND a.sha256 = k.sha256)`.execute(
+        db,
+      );
       for (const row of rows.rows) found.add(artifacts[Number(row.i) - 1]!.key);
     }
     const certificates = of('certificate');
@@ -114,7 +157,8 @@ export class OrphanObjects {
          WHERE EXISTS (SELECT 1 FROM certificates c
                         WHERE c.id = k.id AND c.tenant_id = k.tenant_id AND c.taxpayer_id = k.taxpayer_id
                           AND c.encrypted_p12_sha256 = k.sha256)`.execute(db);
-      for (const row of rows.rows) found.add(certificates[Number(row.i) - 1]!.key);
+      for (const row of rows.rows)
+        found.add(certificates[Number(row.i) - 1]!.key);
     }
     const attempts = of('attempt');
     if (attempts.length > 0) {

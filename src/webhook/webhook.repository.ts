@@ -63,6 +63,19 @@ export class WebhookRepository {
   }
 
   /**
+   * Deja vencidos los avisos que no se llegaron a empezar: al encolarlos, el planificador los había aplazado a su red
+   * de seguridad (minutos). No toca los que otro proceso haya reservado o reprogramado mientras tanto.
+   */
+  async makeDue(db: Kysely<DB>, deliveryIds: readonly string[], leaseMs: number): Promise<void> {
+    await sql`
+      UPDATE webhook_deliveries SET next_attempt_at = now()
+      WHERE id = ANY(CAST(${deliveryIds} AS uuid[]))
+       AND ((status = 'PENDING' AND (retry_after IS NULL OR retry_after <= now()))
+        OR (status = 'SENDING'
+         AND sending_since < now() - make_interval(secs => CAST(${seconds(leaseMs)} AS double precision))))`.execute(db);
+  }
+
+  /**
    * Reserva el aviso para enviarlo. null si otro proceso se adelantó, si aún no ha pasado la espera de su reintento o
    * si su empresa ya tiene `maxPerTenant` envíos en curso: entonces el aviso se reprograma a `busyDelayMs`, sin gastar
    * un intento, y quien lo iba a enviar queda libre para otra empresa. Queda programado al vencer el plazo de envío: si

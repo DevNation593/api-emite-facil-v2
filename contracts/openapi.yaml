@@ -40,6 +40,8 @@ tags:
       Panel de la plataforma: suscripción de cada empresa (plan, estado, vigencia) y los submódulos
       de comprobantes que tiene habilitados. Solo para cuentas con platformAdmin (se concede en la
       base, no por la API); a cualquier otra persona o a una API key responde 403.
+  - name: internal
+    description: Rutas de operación de la plataforma, no para integradores.
 paths:
   /auth/register:
     post:
@@ -1719,6 +1721,28 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /internal/tick:
+    post:
+      tags: [internal]
+      operationId: runTick
+      x-internal: true
+      summary: >
+        Un tick del procesamiento sin worker continuo: encola lo vencido, despacha el outbox y ejecuta las
+        tareas periódicas que toquen. Solo existe con EINVOICE_TICK_SECRET (si no, 404). Lo llama pg_cron
+        cada minuto con Authorization: Bearer <secreto>; no usa token de usuario ni API key. Cada cliente
+        tiene 10 fallos por minuto (después, 429 también con el secreto correcto) y las llamadas válidas
+        tienen un tope de 30 por minuto.
+      security: []
+      responses:
+        '200':
+          description: Resumen del tick.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TickSummary' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -1770,6 +1794,13 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    TickSummary:
+      type: object
+      required: [dispatched, tasks, elapsedMs]
+      properties:
+        dispatched: { type: integer, description: 'Eventos del outbox procesados con éxito: no cuenta los que fallaron ni los que no dio tiempo a empezar, y varios del mismo agregado cuentan como uno.' }
+        tasks: { type: array, items: { type: string }, description: Tareas periódicas que se ejecutaron. }
+        elapsedMs: { type: integer, description: Duración del tick en milisegundos. }
     Credentials:
       type: object
       required: [email, password]

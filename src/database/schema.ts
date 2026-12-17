@@ -321,6 +321,13 @@ export interface Products {
   version: Generated<Int8>;
 }
 
+export interface ScheduledTaskRuns {
+  claimed_until: Timestamp | null;
+  cursor: string | null;
+  last_completed_at: Timestamp | null;
+  name: string;
+}
+
 export interface SchemaRegistry {
   document_type: string;
   resource_path: string;
@@ -486,6 +493,7 @@ export interface DB {
   outbox_events: OutboxEvents;
   payment_methods: PaymentMethods;
   products: Products;
+  scheduled_task_runs: ScheduledTaskRuns;
   schema_registry: SchemaRegistry;
   sri_attempts: SriAttempts;
   sri_messages: SriMessages;

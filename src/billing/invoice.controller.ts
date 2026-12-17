@@ -3,6 +3,7 @@ import type { Kysely, Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
+import { BackgroundWork } from '../orchestration/background-work.js';
 import { Tenant, type TenantAccess } from '../tenancy/tenant-access.js';
 import { TenantAccessGuard } from '../tenancy/tenant-access.guard.js';
 import { FiscalDocumentRepository } from './fiscal-document.repository.js';
@@ -37,6 +38,7 @@ export class InvoiceController {
   constructor(
     private readonly service: InvoiceService,
     @Inject(DATABASE) private readonly db: Kysely<DB>,
+    private readonly background: BackgroundWork,
   ) {}
 
   /**
@@ -57,6 +59,9 @@ export class InvoiceController {
       requestHash(invoiceRequestView(request)),
       invoiceCommand(request),
     );
-    return issuedResponse(this.db, access, id);
+    const response = await issuedResponse(this.db, access, id);
+    // Ya confirmado y con la respuesta lista: el intento en segundo plano no la altera.
+    this.background.after(access.tenantId, id);
+    return response;
   }
 }

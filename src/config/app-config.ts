@@ -14,10 +14,21 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 
 export interface AppConfig {
   port: number;
-  database: DatabaseConnection & { poolSize: number; poolMinIdle: number };
-  rabbit: RabbitConnection;
+  database: DatabaseConnection & {
+    poolSize: number;
+    poolMinIdle: number;
+    /** El search_path lo fija el rol de la base (EINVOICE_DB_SEARCH_PATH_FROM_ROLE): no se envía SET por conexión. */
+    searchPathFromRole: boolean;
+  };
+  /** Nulo sin worker y sin RABBITMQ_URL: la API publica por el outbox y el tick lo despacha. */
+  rabbit: RabbitConnection | null;
   redis: { url: string; timeoutMs: number };
   workerEnabled: boolean;
+  /**
+   * Procesamiento sin worker continuo (EINVOICE_TICK_*): con secreto válido hay modo tick.
+   * budgetMs es lo que dura un tick; inlineBudgetMs, el intento en segundo plano tras una petición.
+   */
+  tick: { secret: string | null; budgetMs: number; inlineBudgetMs: number };
   /** Latido del worker y consumidores de la cola de comprobantes (EINVOICE_WORKER_*). */
   worker: { pollIntervalMs: number; consumers: number; maxConsumers: number };
   logFormat: 'text' | 'json';
@@ -63,6 +74,7 @@ export interface AppConfig {
 const MASTER_KEY_BYTES = 32;
 const MIN_JWT_SECRET_BYTES = 32;
 const MIN_METRICS_TOKEN_LENGTH = 24;
+const MIN_TICK_SECRET_LENGTH = 32;
 
 /** Emisor y audiencia de los tokens de acceso: los emite y los valida esta misma API. */
 export const TOKEN_ISSUER = 'einvoice-api';
@@ -286,6 +298,28 @@ function loadWorker(env: NodeJS.ProcessEnv): AppConfig['worker'] {
   return worker;
 }
 
+/** Modo tick: hay un secreto válido para EINVOICE_TICK_SECRET. Puede convivir con el worker. */
+export function tickMode(config: AppConfig): boolean {
+  return config.tick.secret !== null;
+}
+
+function loadTick(env: NodeJS.ProcessEnv, sri: SriConfig): AppConfig['tick'] {
+  const raw = read(env, 'EINVOICE_TICK_SECRET');
+  // Un secreto corto no lanza: lo avisa el módulo del tick y el modo queda apagado.
+  const secret = raw !== undefined && raw.length >= MIN_TICK_SECRET_LENGTH ? raw : null;
+  const tick = {
+    secret,
+    budgetMs: integer(env, 'EINVOICE_TICK_BUDGET_MS', 45_000, 1),
+    inlineBudgetMs: integer(env, 'EINVOICE_INLINE_BUDGET_MS', 50_000, 1),
+  };
+  if (secret !== null && sri.connectTimeoutMs + sri.readTimeoutMs >= tick.budgetMs) {
+    throw new Error(
+      `SRI_CONNECT_TIMEOUT + SRI_READ_TIMEOUT (${sri.connectTimeoutMs + sri.readTimeoutMs} ms) debe ser menor que EINVOICE_TICK_BUDGET_MS (${tick.budgetMs} ms): una llamada al SRI debe caber en un tick`,
+    );
+  }
+  return tick;
+}
+
 /**
  * Valida el entorno y lo convierte en configuración tipada. No abre ninguna conexión:
  * la aplicación debe poder arrancar sin infraestructura (pg, Redis y RabbitMQ conectan
@@ -295,9 +329,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const database = parseDatabaseUrl(
     required(env, 'DATABASE_URL', 'postgresql://usuario:contraseña@host:puerto/base'),
   );
-  const rabbit = parseRabbitUrl(
-    required(env, 'RABBITMQ_URL', 'amqp://usuario:contraseña@host:puerto'),
-  );
+  const workerEnabled = read(env, 'EINVOICE_WORKER_ENABLED') !== 'false';
+  const rabbitUrl = workerEnabled
+    ? required(env, 'RABBITMQ_URL', 'amqp://usuario:contraseña@host:puerto (obligatoria con EINVOICE_WORKER_ENABLED=true)')
+    : read(env, 'RABBITMQ_URL');
+  const rabbit = rabbitUrl === undefined ? null : parseRabbitUrl(rabbitUrl);
 
   const enabledEnvironments = loadSriEnvironments(env);
   const providerRuc = read(env, 'EINVOICE_PROVIDER_RUC') ?? null;
@@ -310,20 +346,23 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     );
   }
 
+  const sri = loadSriConfig(env, enabledEnvironments);
   const defaultPort = integer(env, 'PORT', 8080, 1, 65_535);
   return {
     port: integer(env, 'SERVER_PORT', defaultPort, 1, 65_535),
     database: {
       ...database,
-      poolSize: integer(env, 'DB_POOL_SIZE', 5, 1),
+      poolSize: integer(env, 'DB_POOL_SIZE', read(env, 'VERCEL') === '1' ? 1 : 5, 1),
       poolMinIdle: integer(env, 'DB_POOL_MIN_IDLE', 1, 0),
+      searchPathFromRole: read(env, 'EINVOICE_DB_SEARCH_PATH_FROM_ROLE') === 'true',
     },
     rabbit,
     redis: {
       url: read(env, 'REDIS_URL') ?? 'redis://localhost:6379',
       timeoutMs: loadRedisTimeout(env),
     },
-    workerEnabled: read(env, 'EINVOICE_WORKER_ENABLED') !== 'false',
+    workerEnabled,
+    tick: loadTick(env, sri),
     worker: loadWorker(env),
     logFormat: read(env, 'LOGGING_STRUCTURED_FORMAT_CONSOLE') ? 'json' : 'text',
     masterKey: loadMasterKey(env),
@@ -353,7 +392,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       requestsPerMinute: integer(env, 'EINVOICE_RATE_LIMIT_REQUESTS', 1200, 1),
       writesPerMinute: integer(env, 'EINVOICE_RATE_LIMIT_WRITES', 300, 1),
     },
-    sri: loadSriConfig(env, enabledEnvironments),
+    sri,
     providerRuc,
     finalConsumerLimit: loadFinalConsumerLimit(env),
   };

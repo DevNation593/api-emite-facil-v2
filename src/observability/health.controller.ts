@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Module, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { sql, type Kysely } from 'kysely';
 import type { Redis } from 'ioredis';
-import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { APP_CONFIG, type AppConfig, tickMode } from '../config/app-config.js';
 import { DATABASE, DatabaseModule } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
 import {
@@ -22,6 +22,14 @@ const CHECK_TIMEOUT_MS = 2_000;
 const GROUPS = ['liveness', 'readiness'];
 // Tipo de contenido de las respuestas de salud (formato Actuator v3).
 const ACTUATOR_TYPE = 'application/vnd.spring-boot.actuator.v3+json';
+
+/**
+ * Si la salud de la instancia depende de RabbitMQ. Sin RABBITMQ_URL no; y en modo tick sin worker tampoco, aunque la
+ * variable siga definida: nada lo usa y sondearlo abriría la única conexión.
+ */
+function usesRabbit(config: AppConfig): boolean {
+  return config.rabbit !== null && (config.workerEnabled || !tickMode(config));
+}
 
 function send(res: Response, status: number, body: unknown): void {
   res.status(status);
@@ -51,11 +59,15 @@ export class HealthController {
           await sql`SELECT 1`.execute(db);
         },
       },
-      {
-        name: 'rabbit',
-        timeoutMs: CHECK_TIMEOUT_MS,
-        run: () => rabbit.ensureOpen(),
-      },
+      ...(usesRabbit(config)
+        ? [
+            {
+              name: 'rabbit',
+              timeoutMs: CHECK_TIMEOUT_MS,
+              run: () => rabbit.ensureOpen(),
+            },
+          ]
+        : []),
       {
         name: 'redis',
         timeoutMs: config.redis.timeoutMs,
