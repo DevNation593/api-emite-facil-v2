@@ -19,6 +19,7 @@
     "test:golden": "vitest run --project golden",
     "test:integration": "vitest run --project integration",
     "migrate": "nest build && node --env-file-if-exists=.env dist/database/migrate-cli.js",
+    "admin:create": "nest build && node --env-file-if-exists=.env dist/identity/admin-cli.js",
     "db:codegen": "kysely-codegen --dialect postgres --out-file src/database/schema.ts --exclude-pattern \"{flyway_schema_history,schema_migrations}\" --date-parser string"
   },
   "dependencies": {
