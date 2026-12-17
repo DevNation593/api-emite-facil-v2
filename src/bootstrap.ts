@@ -15,7 +15,7 @@ import { correlationIdMiddleware } from './common/correlation-id.middleware.js';
 import { jsonBodyMiddleware } from './common/json-body.js';
 import { allowedMethods } from './common/route-methods.js';
 import { securityHeadersMiddleware } from './common/security-headers.middleware.js';
-import { loadConfig } from './config/app-config.js';
+import { loadConfig, tickMode } from './config/app-config.js';
 import { AccessTokens } from './identity/access-tokens.js';
 import { authenticationMiddleware } from './identity/authentication.middleware.js';
 import { inFlightMiddleware } from './observability/lifecycle.js';
@@ -79,6 +79,7 @@ export async function createApp(
       accessTokens: app.get(AccessTokens),
       apiKeys: app.get(ApiKeyService),
       limiter: app.get(RateLimiter),
+      tickMode: tickMode(config),
     }),
   );
   app.use(jsonBodyMiddleware);

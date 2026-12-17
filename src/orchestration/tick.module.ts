@@ -1,11 +1,13 @@
-import { type DynamicModule, Module } from '@nestjs/common';
+import { type DynamicModule, Logger, Module } from '@nestjs/common';
+import type { Redis } from 'ioredis';
 import type { Kysely } from 'kysely';
-import { APP_CONFIG, type AppConfig, tickMode } from '../config/app-config.js';
+import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, DatabaseModule } from '../database/database.module.js';
 import type { DB } from '../database/schema.js';
 import { DeliveryModule } from '../delivery/delivery.module.js';
 import { DeliveryService } from '../delivery/delivery.service.js';
 import { DueDeliveryScheduler } from '../delivery/due-delivery-scheduler.js';
+import { REDIS, RedisModule } from '../infrastructure/redis.module.js';
 import { AuthPurge } from '../identity/auth-purge.js';
 import { ArtifactIntegrityVerifier } from '../storage/artifact-integrity-verifier.js';
 import { FileRelocation } from '../storage/file-relocation.js';
@@ -22,6 +24,8 @@ import { DELIVER_ROUTING_KEY, ISSUE_ROUTING_KEY, WEBHOOK_ROUTING_KEY } from './m
 import { OrchestrationModule } from './orchestration.module.js';
 import { periodicTasks } from './periodic-tasks.js';
 import { ScheduledTaskRuns } from './scheduled-task-runs.js';
+import { TickController } from './tick.controller.js';
+import { TickGuard } from './tick-guard.js';
 import { TickService } from './tick.service.js';
 
 /**
@@ -32,11 +36,23 @@ import { TickService } from './tick.service.js';
 @Module({})
 export class TickModule {
   static register(config: AppConfig): DynamicModule {
-    if (!tickMode(config)) return { module: TickModule };
+    const secret = config.tick.secret;
+    if (secret === null) {
+      // Un secreto corto apaga el modo tick: se avisa sin el valor, solo con su longitud.
+      const raw = process.env['EINVOICE_TICK_SECRET']?.trim() ?? '';
+      if (raw !== '') {
+        new Logger(TickModule.name).warn(
+          `EINVOICE_TICK_SECRET tiene ${raw.length} caracteres y se necesitan al menos 32: el modo tick queda apagado`,
+        );
+      }
+      return { module: TickModule };
+    }
     return {
       module: TickModule,
-      imports: [DatabaseModule, OrchestrationModule, DeliveryModule, WebhookModule, StorageModule],
+      imports: [DatabaseModule, RedisModule, OrchestrationModule, DeliveryModule, WebhookModule, StorageModule],
+      controllers: [TickController],
       providers: [
+        { provide: TickGuard, useFactory: (redis: Redis) => new TickGuard(redis, secret), inject: [REDIS] },
         { provide: AuthPurge, useFactory: (db: Kysely<DB>) => new AuthPurge(db), inject: [DATABASE] },
         { provide: ScheduledTaskRuns, useFactory: (db: Kysely<DB>) => new ScheduledTaskRuns(db), inject: [DATABASE] },
         {

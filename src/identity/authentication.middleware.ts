@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ApiKeyService } from '../apikey/api-key.service.js';
 import { ApiException } from '../common/api-exception.js';
@@ -27,10 +27,15 @@ const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // token de ese alfabeto; algo que empieza por "bearer" y no encaja es un token mal formado.
 const BEARER = /^Bearer (?<token>[a-zA-Z0-9\-._~+/]+=*)$/i;
 
+/** La ruta del tick: no lleva identidad de usuario, la autentica su propio guard con el secreto. */
+export const TICK_ROUTE = '/api/v1/internal/tick';
+
 export interface AuthenticationDeps {
   accessTokens: Pick<AccessTokens, 'verify'>;
   apiKeys: Pick<ApiKeyService, 'authenticate' | 'touch'>;
   limiter: Pick<RateLimiter, 'check'>;
+  /** Modo tick: solo entonces la ruta del tick pasa sin identidad; si no, no existe (404). */
+  tickMode?: boolean;
 }
 
 /** Sin identidad solo pasan estas rutas; EndpointRequest.to("health") no distingue el método. */
@@ -123,6 +128,11 @@ export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandl
   }
 
   return (req: Request, _res: Response, next: NextFunction): void => {
+    if (req.method === 'POST' && req.path === TICK_ROUTE) {
+      // Sin modo tick no hay ruta: 404 y no 401, que delataría una ruta que existe pero se protege.
+      next(deps.tickMode === true ? undefined : new NotFoundException());
+      return;
+    }
     void handle(req).then(
       () => next(),
       (error: unknown) => next(error),
