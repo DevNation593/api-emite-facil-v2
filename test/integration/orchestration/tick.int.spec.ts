@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { DocumentArchiver } from '../../../src/delivery/document-archiver.js';
 import { TickService } from '../../../src/orchestration/tick.service.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
 import { deliveryTestEnv } from '../../support/delivery-scenario.js';
@@ -177,6 +178,46 @@ it('una entrega por correo pendiente se envía con un tick', async () => {
   expect(
     (await db.query('SELECT status FROM deliveries WHERE document_id = $1', [document])).rows,
   ).toEqual([{ status: 'SENT' }]);
+}, 90_000);
+
+it('si la función se corta justo después de archivar, el siguiente tick entrega el correo', async () => {
+  const s = await invoiceWithCertificate();
+  const email = `c-${randomUUID()}@cliente.test`;
+  await db.query('UPDATE customers SET email = $1 WHERE id = $2', [email, s.customer]);
+  const document = await issueInvoice(testApp.http, s.owner, invoiceJson(s, '2', '23.00'));
+  // El archivado se confirma y, antes de que nadie haga nada más con el comprobante, la función muere.
+  const archiver = testApp.app.get(DocumentArchiver, { strict: false });
+  const original = archiver.archive.bind(archiver);
+  let cut = 0;
+  const archive = vi.spyOn(archiver, 'archive').mockImplementation(async (...args) => {
+    const done = await original(...args);
+    if (args[1] !== document) return done;
+    cut++;
+    throw new Error('la función se cortó');
+  });
+  try {
+    await tickUntil(async () => cut === 1);
+  } finally {
+    archive.mockRestore();
+  }
+  expect(
+    (
+      await db.query(
+        `SELECT d.next_attempt_at, EXISTS (SELECT 1 FROM document_artifacts a
+                  WHERE a.document_id = d.id AND a.kind = 'RIDE_PDF') AS archived
+           FROM fiscal_documents d WHERE d.id = $1`,
+        [document],
+      )
+    ).rows,
+  ).toEqual([{ next_attempt_at: null, archived: true }]);
+  expect(smtp.raw(email)).toHaveLength(0);
+
+  await tickService.tick(BUDGET_MS);
+
+  expect(smtp.raw(email)).toHaveLength(1);
+  expect((await db.query('SELECT status FROM deliveries WHERE document_id = $1', [document])).rows).toEqual([
+    { status: 'SENT' },
+  ]);
 }, 90_000);
 
 it('dos ticks concurrentes ejecutan cada tarea periódica una sola vez', async () => {
