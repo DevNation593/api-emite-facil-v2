@@ -1,0 +1,110 @@
+import { type DynamicModule, Module } from '@nestjs/common';
+import type { Kysely } from 'kysely';
+import { APP_CONFIG, type AppConfig, tickMode } from '../config/app-config.js';
+import { DATABASE, DatabaseModule } from '../database/database.module.js';
+import type { DB } from '../database/schema.js';
+import { DeliveryModule } from '../delivery/delivery.module.js';
+import { DeliveryService } from '../delivery/delivery.service.js';
+import { DueDeliveryScheduler } from '../delivery/due-delivery-scheduler.js';
+import { AuthPurge } from '../identity/auth-purge.js';
+import { ArtifactIntegrityVerifier } from '../storage/artifact-integrity-verifier.js';
+import { FileRelocation } from '../storage/file-relocation.js';
+import { OrphanObjects } from '../storage/orphan-objects.js';
+import { StorageModule } from '../storage/storage.module.js';
+import { DueWebhookScheduler, WEBHOOK_TEST } from '../webhook/due-webhook-scheduler.js';
+import { WebhookDeliveryService } from '../webhook/webhook-delivery.service.js';
+import { WebhookHistoryPurge } from '../webhook/webhook-history-purge.js';
+import { WebhookModule } from '../webhook/webhook.module.js';
+import { DocumentPipeline } from './document-pipeline.js';
+import { DueDocumentScheduler } from './due-document-scheduler.js';
+import { InProcessDispatcher } from './in-process-dispatcher.js';
+import { DELIVER_ROUTING_KEY, ISSUE_ROUTING_KEY, WEBHOOK_ROUTING_KEY } from './messaging.js';
+import { OrchestrationModule } from './orchestration.module.js';
+import { periodicTasks } from './periodic-tasks.js';
+import { ScheduledTaskRuns } from './scheduled-task-runs.js';
+import { TickService } from './tick.service.js';
+
+/**
+ * El procesamiento sin worker continuo: el despachador del outbox en proceso y el servicio del tick. Solo existe con
+ * modo tick (EINVOICE_TICK_SECRET válido). Va aparte de OrchestrationModule porque DeliveryModule lo importa y el
+ * despachador necesita DeliveryModule.
+ */
+@Module({})
+export class TickModule {
+  static register(config: AppConfig): DynamicModule {
+    if (!tickMode(config)) return { module: TickModule };
+    return {
+      module: TickModule,
+      imports: [DatabaseModule, OrchestrationModule, DeliveryModule, WebhookModule, StorageModule],
+      providers: [
+        { provide: AuthPurge, useFactory: (db: Kysely<DB>) => new AuthPurge(db), inject: [DATABASE] },
+        { provide: ScheduledTaskRuns, useFactory: (db: Kysely<DB>) => new ScheduledTaskRuns(db), inject: [DATABASE] },
+        {
+          provide: InProcessDispatcher,
+          useFactory: (
+            db: Kysely<DB>,
+            pipeline: DocumentPipeline,
+            deliveries: DeliveryService,
+            webhooks: WebhookDeliveryService,
+            appConfig: AppConfig,
+          ) =>
+            new InProcessDispatcher(
+              db,
+              {
+                [ISSUE_ROUTING_KEY]: async (event) => {
+                  await pipeline.advance(event.tenantId, event.aggregateId);
+                },
+                [DELIVER_ROUTING_KEY]: async (event) => {
+                  await deliveries.process(event.tenantId, event.aggregateId);
+                },
+                [WEBHOOK_ROUTING_KEY]: async (event) => {
+                  if (event.eventType === WEBHOOK_TEST) await webhooks.processTests(event.tenantId, event.aggregateId);
+                  else await webhooks.process(event.tenantId, event.aggregateId);
+                },
+              },
+              appConfig.sri.connectTimeoutMs + appConfig.sri.readTimeoutMs,
+            ),
+          inject: [DATABASE, DocumentPipeline, DeliveryService, WebhookDeliveryService, APP_CONFIG],
+        },
+        {
+          provide: TickService,
+          useFactory: (
+            due: DueDocumentScheduler,
+            dueDeliveries: DueDeliveryScheduler,
+            dueWebhooks: DueWebhookScheduler,
+            dispatcher: InProcessDispatcher,
+            runs: ScheduledTaskRuns,
+            authPurge: AuthPurge,
+            webhookPurge: WebhookHistoryPurge,
+            integrity: ArtifactIntegrityVerifier,
+            relocation: FileRelocation,
+            orphans: OrphanObjects,
+            appConfig: AppConfig,
+          ) =>
+            new TickService(
+              due,
+              dueDeliveries,
+              dueWebhooks,
+              dispatcher,
+              runs,
+              periodicTasks({ authPurge, webhookPurge, integrity, relocation, orphans }, appConfig),
+            ),
+          inject: [
+            DueDocumentScheduler,
+            DueDeliveryScheduler,
+            DueWebhookScheduler,
+            InProcessDispatcher,
+            ScheduledTaskRuns,
+            AuthPurge,
+            WebhookHistoryPurge,
+            ArtifactIntegrityVerifier,
+            FileRelocation,
+            OrphanObjects,
+            APP_CONFIG,
+          ],
+        },
+      ],
+      exports: [InProcessDispatcher, TickService],
+    };
+  }
+}

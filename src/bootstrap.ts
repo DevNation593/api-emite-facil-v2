@@ -20,6 +20,7 @@ import { AccessTokens } from './identity/access-tokens.js';
 import { authenticationMiddleware } from './identity/authentication.middleware.js';
 import { inFlightMiddleware } from './observability/lifecycle.js';
 import { createPinoLogger } from './observability/logging.js';
+import { TickModule } from './orchestration/tick.module.js';
 import { WorkerModule } from './orchestration/worker.module.js';
 
 export interface CreateAppOptions {
@@ -50,6 +51,7 @@ export async function createApp(
       AppModule,
       // Aquí y no en AppModule, que es estático: la decisión necesita la configuración.
       WorkerModule.register(config.workerEnabled),
+      TickModule.register(config),
       ...(options.imports ?? []),
     ],
   })
