@@ -128,6 +128,15 @@ it('las pasadas avanzan por lotes y dejan medido cuánto falta', async () => {
   expect(await pending()).toBe(0);
 });
 
+it('vencido el plazo, la pasada para entre archivos y conserva lo trasladado', async () => {
+  await legacyRows();
+
+  expect(await relocation.relocateNext(EVERYTHING, Date.now() - 1)).toEqual({ moved: 1, remaining: 2 });
+
+  expect(await pending()).toBe(2);
+  expect(await relocation.relocateNext(EVERYTHING)).toEqual({ moved: 2, remaining: 0 });
+});
+
 it('si el objeto releído no coincide, nada se anota ni se vacía, y el aviso no copia el archivo', async () => {
   const legacy = await legacyRows();
   vi.spyOn(objects, 'get').mockResolvedValue(Buffer.from('otra cosa'));

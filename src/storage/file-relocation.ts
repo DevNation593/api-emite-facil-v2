@@ -58,12 +58,14 @@ export class FileRelocation {
   /**
    * Traslada hasta `limit` archivos. Se eligen sin leer su contenido y se leen de uno en uno. Un archivo que no se
    * puede comprobar se registra (con identificadores) y queda pendiente; un fallo del bucket hace fallar la pasada.
+   * Al pasar `deadline` (epoch ms) no empieza otro archivo; siempre intenta al menos uno.
    */
-  async relocateNext(limit: number): Promise<RelocationResult> {
+  async relocateNext(limit: number, deadline = Infinity): Promise<RelocationResult> {
     let moved = 0;
     let budget = limit;
+    const expired = () => budget < limit && Date.now() >= deadline;
     for (const kind of KINDS) {
-      if (budget === 0) break;
+      if (budget === 0 || expired()) break;
       const ids = await this.pending(kind, budget);
       if (ids.length === 0) {
         // Terminó la vuelta de este tipo: la siguiente pasada empieza otra, con lo que haya quedado pendiente.
@@ -71,6 +73,7 @@ export class FileRelocation {
         continue;
       }
       for (const id of ids) {
+        if (expired()) break;
         const done =
           kind === 'artifact'
             ? await this.artifact(id)
@@ -86,10 +89,10 @@ export class FileRelocation {
     return { moved, remaining: this.remaining };
   }
 
-  /** La pasada programada del worker: un fallo se registra y espera a la siguiente. */
-  async scheduled(batchSize: number): Promise<void> {
+  /** La pasada programada (worker o tick): un fallo se registra y espera a la siguiente. */
+  async scheduled(batchSize: number, deadline = Infinity): Promise<void> {
     try {
-      const result = await this.relocateNext(batchSize);
+      const result = await this.relocateNext(batchSize, deadline);
       if (result.moved > 0) {
         this.logger.log(`Traslado al bucket: ${result.moved} archivos trasladados, ${result.remaining} pendientes`);
       }

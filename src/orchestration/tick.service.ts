@@ -10,6 +10,9 @@ import type { ScheduledTaskRuns } from './scheduled-task-runs.js';
 /** Margen sobre el tiempo restante del tick para el lease de una tarea periódica. */
 const LEASE_MARGIN_MS = 5_000;
 
+/** Tiempo que debe quedarle al tick para empezar una tarea periódica: con menos apenas haría nada antes de parar. */
+const MIN_TASK_MS = 5_000;
+
 export interface TickSummary {
   dispatched: number;
   tasks: string[];
@@ -43,8 +46,8 @@ export class TickService {
     const tasks: string[] = [];
     for (const task of this.tasks) {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) break;
-      // `finish` no lleva dueño: el lease cubre toda la pasada, así no vence mientras la tarea sigue.
+      if (remaining < MIN_TASK_MS) break;
+      // El lease cubre toda la pasada, así no vence mientras la tarea sigue.
       const claim = await this.runs.claim(task.name, task.intervalMs, remaining + LEASE_MARGIN_MS);
       if (claim === null) continue;
       tasks.push(task.name);
@@ -54,7 +57,9 @@ export class TickService {
       } catch (error) {
         this.logger.warn(`La tarea ${task.name} falló: ${describeError(error)}`);
       }
-      await this.runs.finish(task.name, cursor);
+      if (!(await this.runs.finish(task.name, claim.claimedUntil, cursor))) {
+        this.logger.warn(`La tarea ${task.name} tardó más que su reclamo y otra instancia la retomó`);
+      }
     }
     return { dispatched, tasks, elapsedMs: Date.now() - started };
   }

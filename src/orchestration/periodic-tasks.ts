@@ -36,8 +36,8 @@ export function periodicTasks(deps: PeriodicTaskDeps, config: AppConfig): Worker
       name: AUTH_PURGE,
       intervalMs: AUTH_PURGE_INTERVAL_MS,
       // purge() registra sus propios fallos.
-      run: async () => {
-        await deps.authPurge.purge();
+      run: async (deadline) => {
+        await deps.authPurge.purge(deadline);
         return null;
       },
     },
@@ -62,8 +62,8 @@ export function periodicTasks(deps: PeriodicTaskDeps, config: AppConfig): Worker
       name: ARTIFACT_INTEGRITY,
       initialDelayMs: config.integrity.initialDelayMs,
       intervalMs: config.integrity.intervalMs,
-      run: async () => {
-        await deps.integrity.scheduled(config.integrity.batchSize);
+      run: async (deadline) => {
+        await deps.integrity.scheduled(config.integrity.batchSize, deadline);
         return null;
       },
     },
@@ -72,8 +72,8 @@ export function periodicTasks(deps: PeriodicTaskDeps, config: AppConfig): Worker
       name: FILE_RELOCATION,
       initialDelayMs: config.relocation.initialDelayMs,
       intervalMs: config.relocation.intervalMs,
-      run: async () => {
-        await deps.relocation.scheduled(config.relocation.batchSize);
+      run: async (deadline) => {
+        await deps.relocation.scheduled(config.relocation.batchSize, deadline);
         return null;
       },
     },

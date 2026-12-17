@@ -59,9 +59,10 @@ export class ArtifactIntegrityVerifier {
    * Verifica hasta `limit` artefactos. Se eligen en la base sin leer su contenido; de los que están en el bucket se
    * lee el objeto y se calcula su huella aquí; de los de antes del bucket, que aún guardan el contenido en la base, la
    * huella se calcula en la base. Un objeto que falta cuenta como alterado; un bucket caído hace fallar la pasada
-   * entera sin anotar veredictos.
+   * entera sin anotar veredictos. Al pasar `deadline` (epoch ms) para entre tandas de lecturas y guarda lo ya
+   * verificado; siempre hace al menos una tanda. Lo que quede va primero en la siguiente pasada.
    */
-  async verifyNext(limit: number): Promise<IntegrityResult> {
+  async verifyNext(limit: number, deadline = Infinity): Promise<IntegrityResult> {
     const batch = (
       await sql<{
         id: string;
@@ -90,6 +91,7 @@ export class ArtifactIntegrityVerifier {
     ).rows;
     const verdicts: { artifact: (typeof batch)[number]; ok: boolean; missing: boolean }[] = [];
     for (let start = 0; start < batch.length; start += PARALLEL_READS) {
+      if (start > 0 && Date.now() >= deadline) break;
       const chunk = batch.slice(start, start + PARALLEL_READS);
       verdicts.push(
         ...(await Promise.all(
@@ -139,10 +141,10 @@ export class ArtifactIntegrityVerifier {
     });
   }
 
-  /** La pasada programada del worker: un fallo se registra y espera a la siguiente. */
-  async scheduled(batchSize: number): Promise<void> {
+  /** La pasada programada (worker o tick): un fallo se registra y espera a la siguiente. */
+  async scheduled(batchSize: number, deadline = Infinity): Promise<void> {
     try {
-      const result = await this.verifyNext(batchSize);
+      const result = await this.verifyNext(batchSize, deadline);
       if (result.corrupt > 0) {
         this.logger.error(
           `Verificación de integridad: ${result.corrupt} artefactos alterados de ${result.checked} revisados`,

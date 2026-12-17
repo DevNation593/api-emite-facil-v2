@@ -101,6 +101,30 @@ it('sin nada que borrar no registra nada', async () => {
   }
 });
 
+it('vencido el plazo para entre lotes, conserva lo borrado y la siguiente pasada termina', async () => {
+  const user = (
+    await db.query<{ id: string }>(`INSERT INTO users (email) VALUES ($1) RETURNING id`, [
+      `purga-lotes-${Date.now()}@example.test`,
+    ])
+  ).rows[0]!.id;
+  await db.query(
+    `INSERT INTO auth_sessions (user_id, expires_at)
+     SELECT $1, now() - interval '30 days' FROM generate_series(1, 1500)`,
+    [user],
+  );
+  const sessions = async () =>
+    (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM auth_sessions WHERE user_id = $1', [user])).rows[0]!.n;
+  const { purge, close } = purgeAgainst(postgres.databaseUrl);
+  try {
+    await purge.purge(Date.now() - 1);
+    expect(await sessions()).toBe(500);
+    await purge.purge();
+    expect(await sessions()).toBe(0);
+  } finally {
+    await close();
+  }
+});
+
 it('con la base caída no lanza: solo avisa', async () => {
   const { purge, close } = purgeAgainst('postgresql://app:secreto-de-prueba@127.0.0.1:1/einvoice');
   const lines: string[] = [];
