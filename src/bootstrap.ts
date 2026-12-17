@@ -72,8 +72,10 @@ export async function createApp(
   app.use(inFlightMiddleware);
   app.use(securityHeadersMiddleware);
   app.use(correlationIdMiddleware);
-  // La autenticación va antes del cuerpo: sin credenciales no se lee ni se parsea nada. Se
-  // construye con los providers ya creados porque corre fuera del ciclo de rutas de Nest.
+  // La autenticación va antes del cuerpo: si la ruta exige identidad, sin credenciales no se lee ni se parsea nada.
+  // Pasan sin identidad, y su cuerpo sí se lee, las rutas públicas y, en modo tick, la del tick: su secreto lo
+  // comprueba después el controlador (TickGuard). Se construye con los providers ya creados porque corre fuera del
+  // ciclo de rutas de Nest.
   app.use(
     authenticationMiddleware({
       accessTokens: app.get(AccessTokens),
@@ -93,9 +95,8 @@ export async function createApp(
       path.startsWith('/actuator/');
     next(known ? undefined : new NotFoundException());
   });
-  // OPTIONS sobre una ruta existente: 200 con Allow y sin cuerpo. Llega ya autenticado: la API no
-  // tiene CORS y lo protege igual. Sobre
-  // una ruta inexistente sigue al 404.
+  // OPTIONS sobre una ruta existente: 200 con Allow y sin cuerpo. Llega ya autenticado: la API no tiene CORS y lo
+  // protege igual. Sobre una ruta inexistente sigue al 404 (sin credenciales, la autenticación ya respondió 401).
   const express = app.getHttpAdapter().getInstance() as Application;
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'OPTIONS') return next();

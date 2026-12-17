@@ -112,7 +112,8 @@ Seguridad, como en `hcx-care-api`:
 - Secreto ausente o incorrecto: 401, y los intentos fallidos se limitan por cliente (10 por minuto) con el limitador
   existente sobre Redis. Las llamadas válidas tienen su propio tope (30 por minuto).
 - Presupuesto del tick: 45 s por defecto (`EINVOICE_TICK_BUDGET_MS`). La función necesita `maxDuration` de 60 s en
-  Vercel. Dos ticks a la vez son seguros (`SKIP LOCKED` en todo lo que se reclama).
+  Vercel (nota del 2026-12-17: al menos 90 s; un envío incierto puede encadenar dos llamadas al SRI, ver doc 13).
+  Dos ticks a la vez son seguros (`SKIP LOCKED` en todo lo que se reclama).
 
 La llama Supabase cada minuto con `pg_cron` + `pg_net`. El SQL (`cron.schedule` con `net.http_post`, `timeout_milliseconds`
 55000) y cómo revisar `cron.job_run_details` y `net._http_response` se documentan en `docs/13-deployment.md`, como en
@@ -131,7 +132,7 @@ prueba) siguen respondiendo exactamente igual. Después de confirmar su transacc
   tick ya los tomó, no hace nada);
 - para un comprobante, si queda en `RECEIVED` con la consulta programada para dentro de pocos segundos, espera hasta
   esa hora y vuelve a llamar a `advance`, mientras quepa en su presupuesto (50 s por defecto,
-  `EINVOICE_INLINE_BUDGET_MS`, dentro del `maxDuration` de 60 s). Con los plazos del SRI de la sección 6 (5 s + 20 s)
+  `EINVOICE_INLINE_BUDGET_MS`, dentro del `maxDuration` de la función). Con los plazos del SRI de la sección 6 (5 s + 20 s)
   caben el envío, la espera de autorización y la consulta. La regla de no empezar una llamada sin tiempo para
   `connect + read` se aplica igual que en el tick.
 
@@ -176,7 +177,8 @@ abre hasta `DB_POOL_SIZE` (5) conexiones y fija `search_path` por conexión (`sr
 que exige modo sesión. Es la causa más probable del 500 observado en `POST /documents/{id}/deliveries` (pendiente de
 confirmar con el log de Vercel).
 
-- En Vercel (`VERCEL=1`), `DB_POOL_SIZE` vale 1 si no se define.
+- En Vercel (`VERCEL=1`), `DB_POOL_SIZE` vale 1 si no se define (nota del 2026-12-17: con el pooler 6543 se recomienda
+  definir 3, ver doc 13).
 - Para usar el pooler en modo transacción (puerto 6543) con `currentSchema`, el esquema no puede fijarse por
   conexión: se fija como valor por defecto del rol de la aplicación (`ALTER ROLE … IN DATABASE … SET search_path =
   einvoice, public, extensions`; `public` y `extensions` siguen al final para no esconder lo de Supabase). La base de

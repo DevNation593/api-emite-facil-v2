@@ -50,8 +50,9 @@ function errorName(error: unknown): string {
 }
 
 /**
- * Autenticación por token o API key y límite de peticiones. Va antes de leer el cuerpo: una petición sin credenciales no cuesta ni
- * parseo ni base de datos. Todo fallo sale por next(error) para que responda el filtro de errores.
+ * Autenticación por token o API key y límite de peticiones. Va antes de leer el cuerpo: una petición sin credenciales a
+ * una ruta que las exige no cuesta ni parseo ni base de datos. Todo fallo sale por next(error) para que responda el
+ * filtro de errores.
  */
 export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandler {
   const logger = new Logger('Authentication');
@@ -129,7 +130,9 @@ export function authenticationMiddleware(deps: AuthenticationDeps): RequestHandl
 
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (req.method === 'POST' && req.path === TICK_ROUTE) {
-      // Sin modo tick no hay ruta: 404 y no 401, que delataría una ruta que existe pero se protege.
+      // Sin modo tick la ruta no existe y responde 404, también sin credenciales, como fija el contrato: así quien
+      // programa el tick distingue el modo apagado de un secreto equivocado (401). Es una excepción: en las demás
+      // rutas inexistentes la autenticación va antes que el 404 y sin credenciales responden 401.
       next(deps.tickMode === true ? undefined : new NotFoundException());
       return;
     }

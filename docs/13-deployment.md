@@ -30,7 +30,7 @@ El `Dockerfile` de este repositorio y el de [la web](https://github.com/DevNatio
 Es el despliegue actual: la API corre en Vercel (preset `nestjs`, `vercel.json`) y no hay worker ni RabbitMQ. Lo que antes hacía el worker lo hacen dos cosas dentro de la API:
 
 - **Trabajo en segundo plano** tras cada petición que escribe en el `outbox` (emisión, reintento, entrega, aviso de prueba): `waitUntil` de `@vercel/functions` intenta llevar ese comprobante hasta donde se pueda, durante como máximo `EINVOICE_INLINE_BUDGET_MS` (50 000). Es un adelanto, no una garantía.
-- **El tick**: `POST /api/v1/internal/tick`, que Supabase (`pg_cron` + `pg_net`) llama cada minuto. Encola lo vencido, despacha el `outbox` en proceso (con `SKIP LOCKED`, llamando a los mismos manejadores que consumía RabbitMQ) y ejecuta las tareas periódicas que les toquen (reclamadas en `scheduled_task_runs`, migración `V23`). Si Vercel corta una función a mitad de una llamada al SRI, el comprobante queda en `SENDING` y el tick siguiente, al vencer el plazo de envío, consulta la autorización antes de reenviar nada.
+- **El tick**: `POST /api/v1/internal/tick`, que Supabase (`pg_cron` + `pg_net`) llama cada minuto. Encola lo vencido, despacha el `outbox` en proceso (con `SKIP LOCKED`, llamando a los mismos manejadores que consumía RabbitMQ; los avisos a sistemas externos, al final, para que un receptor lento no frene al SRI ni al correo) y ejecuta las tareas periódicas que les toquen (reclamadas en `scheduled_task_runs`, migración `V23`). Si Vercel corta una función a mitad de una llamada al SRI, el comprobante queda en `SENDING` y el tick siguiente, al vencer el plazo de envío, consulta la autorización antes de reenviar nada.
 
 Se usa `pg_cron` de Supabase porque el cron de Vercel en el plan Hobby corre como máximo una vez al día.
 
@@ -42,16 +42,16 @@ Todas en el entorno *Production*. Las variables generales (`DATABASE_URL`, `REDI
 | Variable | Valor | Notas |
 |---|---|---|
 | `EINVOICE_WORKER_ENABLED` | `false` | La API no arranca consumidores. Con `false`, `RABBITMQ_URL` no hace falta y no se define. |
-| `EINVOICE_TICK_SECRET` | 32 caracteres o más | Solo en *Production*: en *Preview* abriría la ruta del tick en despliegues de prueba. Generarlo con `openssl rand -hex 32` (64 caracteres). |
+| `EINVOICE_TICK_SECRET` | 32 caracteres o más | Solo en *Production*: en *Preview* abriría la ruta del tick en despliegues de prueba. Recomendado: 64 caracteres, `openssl rand -hex 32`. |
 | `EINVOICE_TICK_BUDGET_MS` | `45000` (por defecto) | Duración de un tick. Con modo tick, `SRI_CONNECT_TIMEOUT` + `SRI_READ_TIMEOUT` debe ser menor: si no, la API no arranca. |
-| `EINVOICE_INLINE_BUDGET_MS` | `50000` (por defecto) | Duración del intento en segundo plano tras una petición. |
+| `EINVOICE_INLINE_BUDGET_MS` | `50000` (por defecto) | Duración del intento en segundo plano tras una petición. Debe ser mayor que `SRI_CONNECT_TIMEOUT` + `SRI_READ_TIMEOUT`: si no, el segundo plano no hace nada (se avisa al arrancar) y todo espera al tick. |
 | `SRI_CONNECT_TIMEOUT` | `5s` | Por defecto son 10 s. Con `SRI_READ_TIMEOUT=20s` suman 25 s, que caben en el presupuesto. |
 | `SRI_READ_TIMEOUT` | `20s` | Por defecto son 60 s, que no caben en un tick de 45 s. |
-| `DB_POOL_SIZE` | 1 (por defecto con `VERCEL=1`) | Cada función abre su propio pool: con muchas instancias a la vez, uno por función evita agotar el pooler. Solo subirlo si se mide. |
+| `DB_POOL_SIZE` | `3` (recomendado con el pooler 6543) | Si no se define vale 1 con `VERCEL=1`, y con 1 un bucket lento deja sin base a toda la instancia: firmar y archivar suben al bucket con la transacción abierta (hasta 105 s por archivo), y con Fluid compute el trabajo en segundo plano y el tick comparten instancia y pool con las peticiones, que esperarían por esa única conexión. El pooler en modo transacción admite varias por instancia; con el de sesión (5432) dejarlo en 1. |
 | `EINVOICE_DB_SEARCH_PATH_FROM_ROLE` | `true` | Con el pooler en modo transacción `SET search_path` no sobrevive entre transacciones; el esquema lo fija el rol (ver abajo). |
 | `EINVOICE_TRUSTED_PROXY_HOPS` | 1 (por defecto) | Ver «IP del cliente en Vercel». |
 
-La función necesita al menos 60 s de duración máxima: el presupuesto del tick es de 45 s y el intento en segundo plano de 50 s, y `waitUntil` comparte ese límite, de modo que lo que no termina al vencer se cancela. `vercel.json` no declara `maxDuration`: con el preset `nestjs` una clave `functions` que no coincide con una función hace fallar el despliegue, y con Fluid compute (activado por defecto) el plazo por defecto son 300 s, en los planes Hobby y Pro. Se comprueba en el proyecto, en *Settings → Functions*, o con `vercel inspect <url-del-despliegue> --json` (campo `timeout`). Si fuera menor de 60 s, subirlo en el panel.
+La función necesita al menos 90 s de duración máxima, y `waitUntil` comparte ese límite: lo que no termina al vencer se cancela. El presupuesto del tick (45 s) y el del intento en segundo plano (50 s) deciden cuándo se empieza lo último, no cuándo termina: solo se comprueba que quepa una llamada al SRI (25 s con los plazos de la tabla), y un envío incierto puede encadenar dos (consultar la autorización y, si el SRI no lo conoce, reenviar: hasta 50 s). Empezado en el último momento posible, acaba unos 75 s después de la petición. `vercel.json` no declara `maxDuration`: con el preset `nestjs` una clave `functions` que no coincide con una función hace fallar el despliegue, y con Fluid compute (activado por defecto) el plazo por defecto son 300 s, en los planes Hobby y Pro. Se comprueba en el proyecto, en *Settings → Functions*, o con `vercel inspect <url-del-despliegue> --json` (campo `timeout`). Si fuera menor de 90 s, subirlo en el panel.
 
 ### Base de datos: pooler y esquema
 - **La API y el tick** se conectan al pooler de Supabase en **modo transacción** (puerto `6543`, mismo host que el de sesión; usuario `<rol>.<ref-del-proyecto>`). Cada función serverless abre su propia conexión y el modo sesión (5432) se agota enseguida (`EMAXCONNSESSION`). En ese modo `SET` no sobrevive entre transacciones, los bloqueos de sesión no funcionan y las sentencias preparadas con nombre no se admiten: la aplicación en operación solo usa bloqueos consultivos de transacción, así que funciona; por eso el esquema va en el rol y `EINVOICE_DB_SEARCH_PATH_FROM_ROLE=true` evita el `SET` por conexión.
@@ -75,7 +75,7 @@ for i in $(seq 1 11); do
 done
 ```
 
-Lo esperable son diez `401` y un `429` al final: el límite cuenta la IP real y la cabecera inventada no sirve para evadirlo. Si con el valor 1 (el mínimo; `EINVOICE_TRUSTED_PROXY_HOPS` no admite menos) la undécima da `401` y Redis funciona, Vercel deja pasar la cabecera de quien llama y la API toma la entrada inventada: el límite por IP no es fiable en ese despliegue, y la defensa sigue siendo el secreto aleatorio de 64 caracteres. La prueba bloquea esa IP del tick hasta que acabe el minuto; no hacerla desde la IP de Supabase. Si hay un proxy propio delante de Vercel (por ejemplo Cloudflare), ese proxy cuenta como un salto más.
+Lo esperable son diez `401` y un `429` al final: el límite cuenta la IP real y la cabecera inventada no sirve para evadirlo. Si con el valor 1 (el mínimo; `EINVOICE_TRUSTED_PROXY_HOPS` no admite menos) la undécima da `401` y Redis funciona, Vercel deja pasar la cabecera de quien llama y la API toma la entrada inventada: el límite por IP no es fiable en ese despliegue, y la defensa sigue siendo el secreto aleatorio (32 caracteres como mínimo; 64 recomendados). La prueba bloquea esa IP del tick hasta que acabe el minuto; no hacerla desde la IP de Supabase. Si hay un proxy propio delante de Vercel (por ejemplo Cloudflare), ese proxy cuenta como un salto más.
 
 ### Secretos y programación en Supabase
 Activar las extensiones `pg_cron` y `pg_net` (*Database → Extensions*). El secreto y la dirección van en Vault, y la tarea los lee al ejecutarse: no quedan escritos en la definición de la tarea (`cron.job`).
@@ -108,8 +108,8 @@ Hasta que `pg_net` la envía, la petición, con sus cabeceras y el secreto ya de
 ### Ponerlo en marcha en producción (en orden)
 1. **Migración `V23`** (`scheduled_task_runs`): llega a `main` y la aplica el workflow `migrate.yml`. Comprobar que corrió antes de seguir (lanzar el workflow a mano con `info`, o mirar que exista la tabla `einvoice.scheduled_task_runs`).
 2. **Rol**: ejecutar el `ALTER ROLE … SET search_path` de arriba.
-3. **Secreto**: `openssl rand -hex 32`; guardarlo en un gestor, no en el chat ni en el repositorio.
-4. **Variables en Vercel** (*Production*): las de la tabla, con `DATABASE_URL` por el puerto 6543 y `EINVOICE_WORKER_ENABLED=false`. Quitar `RABBITMQ_URL`.
+3. **Secreto**: `openssl rand -hex 32` (64 caracteres, lo recomendado; el mínimo es 32); guardarlo en un gestor, no en el chat ni en el repositorio.
+4. **Variables en Vercel** (*Production*): las de la tabla, con `DATABASE_URL` por el puerto 6543, `DB_POOL_SIZE=3` y `EINVOICE_WORKER_ENABLED=false`. Comprobar que `REDIS_URL` está definida: si falta, la API arranca igual, pero apunta a `localhost` y se queda sin límites de peticiones (tampoco el del tick). Quitar `RABBITMQ_URL`.
 5. **Redeploy** del despliegue de producción: las variables nuevas no llegan a los ya desplegados.
 6. **Vault**: crear `einvoice_tick_secret` y `einvoice_tick_url` con el mismo valor del paso 3.
 7. **Programar**: `cron.schedule` de arriba.
@@ -143,7 +143,7 @@ select id, status_code, timed_out, error_msg, left(content, 200) as respuesta, c
 | `404` | El modo tick está apagado: falta `EINVOICE_TICK_SECRET`, tiene menos de 32 caracteres o no se hizo redeploy tras definirla. |
 | `401` | El secreto de Vault no es el de Vercel (o la cabecera no es `Authorization: Bearer <secreto>`). |
 | `429` | Límite: 10 llamadas con secreto equivocado por minuto desde la misma IP (la de pg_net) bloquean el tick desde esa IP hasta que acaba el minuto, a propósito; el minuto siguiente se recupera. También 30 llamadas válidas por minuto en total. |
-| `timed_out = true` en `net._http_response` | El tick pasó de `timeout_milliseconds` (55 000) o la función se cortó: revisar los plazos del SRI y la duración máxima de la función. |
+| `timed_out = true` en `net._http_response` | El tick pasó de `timeout_milliseconds` (55 000) o la función se cortó. Un caso aislado puede ser un comprobante que encadenó dos llamadas lentas al SRI; si se repite, revisar los plazos del SRI y la duración máxima de la función. |
 | `EMAXCONNSESSION` en los registros de Vercel | La API usa el pooler de sesión (5432): cambiar `DATABASE_URL` al 6543 con `EINVOICE_DB_SEARCH_PATH_FROM_ROLE=true`. |
 
 ### Worker y tick a la vez

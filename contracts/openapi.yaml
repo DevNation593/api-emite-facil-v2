@@ -1798,7 +1798,7 @@ components:
       type: object
       required: [dispatched, tasks, elapsedMs]
       properties:
-        dispatched: { type: integer, description: Eventos del outbox despachados. }
+        dispatched: { type: integer, description: 'Eventos del outbox procesados con éxito: no cuenta los que fallaron ni los que no dio tiempo a empezar, y varios del mismo agregado cuentan como uno.' }
         tasks: { type: array, items: { type: string }, description: Tareas periódicas que se ejecutaron. }
         elapsedMs: { type: integer, description: Duración del tick en milisegundos. }
     Credentials:

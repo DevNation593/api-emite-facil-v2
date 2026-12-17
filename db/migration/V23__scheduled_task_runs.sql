@@ -1,5 +1,6 @@
--- Reclamo de las tareas periódicas (caducidad de certificados, limpiezas, avisos) cuando no hay un worker
--- continuo: cada instancia que recibe el tick intenta reclamar la tarea y solo una la ejecuta por intervalo.
+-- Reclamo de las tareas periódicas (purga de sesiones y enlaces vencidos, purga del historial de avisos, integridad de
+-- los artefactos, traslado al bucket y limpieza de objetos huérfanos) cuando no hay un worker continuo: cada
+-- instancia que recibe el tick intenta reclamar la tarea y solo una la ejecuta por intervalo.
 
 CREATE TABLE scheduled_task_runs (
  name varchar(60) PRIMARY KEY,
