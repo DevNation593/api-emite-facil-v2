@@ -1,9 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { type Kysely, sql } from 'kysely';
 import { loadConfig } from '../../../src/config/app-config.js';
 import { createDatabase } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
-import { InProcessDispatcher } from '../../../src/orchestration/in-process-dispatcher.js';
+import { type ClaimedEvent, InProcessDispatcher } from '../../../src/orchestration/in-process-dispatcher.js';
 import { migratedDatabase } from '../../support/containers.js';
+import { EVENT_RESERVED } from '../../../src/billing/document-issuer.js';
+import { DELIVERY_REQUESTED } from '../../../src/delivery/delivery.controller.js';
+import { DELIVERY_DUE } from '../../../src/delivery/due-delivery-scheduler.js';
+import { DOCUMENT_AUTHORIZED } from '../../../src/orchestration/document-pipeline.js';
+import { RETRY_REQUESTED } from '../../../src/orchestration/document-retry.controller.js';
+import { DOCUMENT_DUE } from '../../../src/orchestration/due-document-scheduler.js';
+import { WEBHOOK_DUE, WEBHOOK_TEST } from '../../../src/webhook/due-webhook-scheduler.js';
 import { testEnv } from '../../support/test-env.js';
 
 // Reclamo del outbox en proceso: concurrente sin repetir eventos y acotado a un agregado.
@@ -60,14 +68,17 @@ it('dos reclamos concurrentes devuelven conjuntos disjuntos cuya unión son los 
   expect(rows[0]!.n).toBe('0');
 });
 
-it('claim con un agregado solo devuelve los de ese agregado', async () => {
-  const claimed = await dispatcher.claim(10, A);
+it('claim con ámbito solo devuelve los de esa empresa y ese agregado', async () => {
+  const foreign = '99999999-9999-4999-8999-999999999999';
+  expect(await dispatcher.claim(10, { tenantId: foreign, aggregateId: A })).toEqual([]);
+
+  const claimed = await dispatcher.claim(10, { tenantId: tenant, aggregateId: A });
 
   expect(claimed).toHaveLength(2);
   expect(
     claimed.every((e) => e.aggregateId === A && e.tenantId === tenant),
   ).toBe(true);
-  expect(await dispatcher.claim(10, A)).toEqual([]);
+  expect(await dispatcher.claim(10, { tenantId: tenant, aggregateId: A })).toEqual([]);
   expect(await dispatcher.claim(10)).toHaveLength(1);
 });
 
@@ -103,4 +114,63 @@ it('los eventos que no llegaron a empezar por falta de tiempo vuelven al outbox'
   expect(clock).toBe(1);
   expect(done).toBe(1);
   expect(await tight.claim(10)).toHaveLength(1);
+});
+
+describe('los avisos van al final', () => {
+  const seen: string[] = [];
+  const insert = (aggregate: string, type: string, secondsAgo: number) =>
+    sql`INSERT INTO outbox_events (tenant_id, aggregate_id, event_type, payload, created_at)
+      VALUES (${tenant}, ${aggregate}, ${type}, '{}'::jsonb, now() - make_interval(secs => ${secondsAgo}))`.execute(db);
+
+  beforeEach(async () => {
+    seen.length = 0;
+    await sql`DELETE FROM outbox_events`.execute(db);
+  });
+
+  it('aunque sean los más antiguos, ningún aviso se ejecuta antes que el resto de eventos', async () => {
+    const webhooks = [WEBHOOK_DUE, WEBHOOK_TEST];
+    const others = [
+      EVENT_RESERVED,
+      DOCUMENT_DUE,
+      RETRY_REQUESTED,
+      DOCUMENT_AUTHORIZED,
+      DELIVERY_DUE,
+      DELIVERY_REQUESTED,
+    ];
+    for (const type of webhooks) await insert(randomUUID(), type, 3_600);
+    for (const type of others) await insert(randomUUID(), type, 10);
+    const record = async (event: ClaimedEvent) => void seen.push(event.eventType);
+    const all = new InProcessDispatcher(
+      db,
+      { 'document.issue': record, 'document.deliver': record, 'webhook.deliver': record },
+      1_000,
+    );
+
+    await all.dispatchPending(Date.now() + 30_000);
+
+    expect(seen).toHaveLength(webhooks.length + others.length);
+    expect(seen.slice(0, others.length).sort()).toEqual([...others].sort());
+    expect(seen.slice(others.length).sort()).toEqual([...webhooks].sort());
+  });
+
+  it('lo que un comprobante encola al avanzar también sale antes que los avisos', async () => {
+    await insert(B, WEBHOOK_DUE, 3_600);
+    await insert(A, EVENT_RESERVED, 10);
+    const chained = new InProcessDispatcher(
+      db,
+      {
+        'document.issue': async (event) => {
+          seen.push(event.eventType);
+          await insert(A, DOCUMENT_AUTHORIZED, 0);
+        },
+        'document.deliver': async (event) => void seen.push(event.eventType),
+        'webhook.deliver': async (event) => void seen.push(event.eventType),
+      },
+      1_000,
+    );
+
+    await chained.dispatchPending(Date.now() + 30_000);
+
+    expect(seen).toEqual([EVENT_RESERVED, DOCUMENT_AUTHORIZED, WEBHOOK_DUE]);
+  });
 });

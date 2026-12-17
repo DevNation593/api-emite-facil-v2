@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { waitUntil } from '@vercel/functions';
 import { describeError } from './fixed-delay-scheduler.js';
 import { RECEIVED } from './document-pipeline.js';
+import type { DispatchScope } from './in-process-dispatcher.js';
 
 /*
  * Trabajo en segundo plano tras una petición que escribió en el outbox (modo tick, sin worker continuo): intenta
@@ -11,7 +12,7 @@ import { RECEIVED } from './document-pipeline.js';
 
 /** Lo que BackgroundWork necesita del despachador del outbox. */
 export interface PendingDispatcher {
-  dispatchPending(deadline: number, aggregateId?: string): Promise<number>;
+  dispatchPending(deadline: number, scope?: DispatchScope): Promise<number>;
 }
 
 /** Estado de un comprobante tal como lo ve el avance en segundo plano. */
@@ -22,12 +23,12 @@ export interface DocumentProbe {
 
 export interface BackgroundDeps {
   dispatcher: PendingDispatcher;
-  /** Lee estado y próximo intento del comprobante de esa empresa y próximo intento del comprobante; nulo si el agregado no es un comprobante. */
+  /** Estado y próximo intento del comprobante; nulo si el agregado no es un comprobante de esa empresa. */
   probe(tenantId: string, aggregateId: string): Promise<DocumentProbe | null>;
   /** `DocumentPipeline.advance`. */
   advance(tenantId: string, documentId: string): Promise<string>;
   /** Vuelve a la cola los avisos vencidos de esa empresa y ese agregado (no pasan por el outbox). Opcional. */
-  enqueueWebhooks?: (scope: { tenantId: string; aggregateId: string }) => Promise<unknown>;
+  enqueueWebhooks?: (scope: DispatchScope) => Promise<unknown>;
   /** Duración del intento en segundo plano (`EINVOICE_INLINE_BUDGET_MS`). */
   inlineBudgetMs: number;
   /** Margen mínimo para empezar una llamada al SRI (conexión + lectura). */
@@ -69,8 +70,8 @@ export class BackgroundWork {
   }
 
   /**
-   * Despacha los eventos del agregado y, si el comprobante queda en RECEIVED con la consulta de autorización
-   * programada dentro del presupuesto, espera esa hora y lo avanza de nuevo. Repite mientras quepa.
+   * Despacha los eventos de ese agregado de esa empresa y, si el comprobante queda en RECEIVED con la consulta de
+   * autorización programada dentro del presupuesto, espera esa hora y lo avanza de nuevo. Repite mientras quepa.
    */
   async advanceNow(tenantId: string, aggregateId: string, budgetMs?: number): Promise<void> {
     const deps = this.deps;
@@ -103,6 +104,6 @@ export class BackgroundWork {
         this.logger.warn(`No se pudieron encolar los avisos vencidos: ${describeError(error)}`);
       }
     }
-    await deps.dispatcher.dispatchPending(deadline, aggregateId);
+    await deps.dispatcher.dispatchPending(deadline, { tenantId, aggregateId });
   }
 }

@@ -122,6 +122,18 @@ it('con menos de minStartMs de margen no ejecuta ninguno', async () => {
   expect(done).toBe(0);
 });
 
+it('el manejador recibe el plazo, para no empezar lo que no cabe', async () => {
+  const deadlines: number[] = [];
+  const { dispatcher } = build({
+    [WEBHOOK_ROUTING_KEY]: async (_event, deadline) => void deadlines.push(deadline),
+  });
+  const deadline = far();
+
+  await dispatcher.run([event('WEBHOOK_DUE')], deadline);
+
+  expect(deadlines).toEqual([deadline]);
+});
+
 it('el registro de un fallo no incluye el contenido del evento', async () => {
   const warn = vi
     .spyOn(Logger.prototype, 'warn')

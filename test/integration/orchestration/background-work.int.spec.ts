@@ -198,3 +198,44 @@ it('el trabajo en segundo plano no reclama avisos vencidos de otra empresa ni de
   expect(receiver.received(nameOther)).toHaveLength(1);
   expect(receiver.received(nameSibling)).toHaveLength(0);
 }, 90_000);
+
+it('el trabajo en segundo plano de una empresa no avanza ni encola nada de un agregado de otra', async () => {
+  const background = testApp.app.get(BackgroundWork, { strict: false });
+  const mine = await invoiceScenario();
+  const other = await invoiceScenario();
+  const name = `r-${randomUUID()}`;
+  const subscription = await subscribe(other, name);
+  await requestTestQuietly(other, subscription);
+  const after = vi.spyOn(BackgroundWork.prototype, 'after').mockImplementation(() => undefined);
+  const response = await invoiceRequest(testApp.http, other.owner, invoiceJson(other, '2', '23.00'), randomUUID());
+  after.mockRestore();
+  const document = (response.body as { id: string }).id;
+  const key = await accessKeyOf(db, document);
+  const snapshot = async () => ({
+    document: (await db.query('SELECT state, next_attempt_at FROM fiscal_documents WHERE id = $1', [document])).rows,
+    webhooks: (
+      await db.query('SELECT status, attempt_count, next_attempt_at FROM webhook_deliveries WHERE subscription_id = $1', [
+        subscription,
+      ])
+    ).rows,
+    outbox: (
+      await db.query(
+        'SELECT aggregate_id, event_type, dispatched_at FROM outbox_events WHERE aggregate_id = ANY($1::uuid[]) ORDER BY id',
+        [[document, subscription]],
+      )
+    ).rows,
+  });
+  const before = await snapshot();
+  expect(before.outbox).toEqual([{ aggregate_id: document, event_type: 'DOCUMENT_RESERVED', dispatched_at: null }]);
+
+  await background.advanceNow(mine.tenant, document);
+  await background.advanceNow(mine.tenant, subscription);
+
+  expect(await snapshot()).toEqual(before);
+  expect(sri.receptionCalls(key) + sri.authorizationCalls(key)).toBe(0);
+  expect(receiver.received(name)).toHaveLength(0);
+
+  // Con su propia empresa sí avanza: el agregado estaba pendiente de verdad.
+  await background.advanceNow(other.tenant, document);
+  expect(sri.receptionCalls(key)).toBe(1);
+}, 90_000);

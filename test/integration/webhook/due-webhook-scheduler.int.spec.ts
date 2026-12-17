@@ -1,3 +1,4 @@
+import { APP_CONFIG, type AppConfig } from '../../../src/config/app-config.js';
 import { DueWebhookScheduler } from '../../../src/webhook/due-webhook-scheduler.js';
 import { bearer, type BillingScenario } from '../../support/scenario.js';
 import { reply } from '../../support/webhook-receiver-stub.js';
@@ -130,3 +131,48 @@ it('aDueTestGoesBackToTheQueueAsATestEvent', async () => {
     { event_type: 'WEBHOOK_TEST', aggregate_id: subscribed.id, payload: { subscriptionId: subscribed.id } },
   ]);
 });
+
+it('con plazo, deja de empezar avisos cuando no cabe uno: lo que queda sigue vencido y sale en la siguiente vuelta', async () => {
+  const total = h.testApp.app.get<symbol, AppConfig>(APP_CONFIG).webhooks.totalTimeoutMs;
+  const subscribed = await Promise.all([1, 2, 3].map(() => h.subscribe(s, 'document.authorized')));
+  for (const { name } of subscribed) h.receiver.on(name, reply.delayed(1_500, 200));
+  const document = await h.invoiceIn(s, 'AUTHORIZED');
+  await scheduler().enqueueDue();
+
+  // Cabe un envío; tras él (1,5 s) ya no queda el tiempo máximo de otro.
+  expect(await h.webhooks.process(s.tenant, document, Date.now() + total + 1_000)).toBe(1);
+
+  const left = await h.db.query(
+    `SELECT status, attempt_count, next_attempt_at <= now() AS due FROM webhook_deliveries
+      WHERE document_id = $1 AND status <> 'SENT'`,
+    [document],
+  );
+  expect(left.rows).toEqual([
+    { status: 'PENDING', attempt_count: 0, due: true },
+    { status: 'PENDING', attempt_count: 0, due: true },
+  ]);
+
+  // Siguen vencidos: el planificador los vuelve a encolar y, sin plazo (como en el worker), salen todos.
+  await h.db.query('DELETE FROM outbox_events WHERE aggregate_id = $1', [document]);
+  await scheduler().enqueueDue();
+  expect(await dueEvents(document)).toBe(1);
+  expect(await h.webhooks.process(s.tenant, document)).toBe(2);
+}, 60_000);
+
+it('con plazo, los avisos de prueba que no caben tampoco se empiezan y siguen vencidos', async () => {
+  const subscribed = await h.subscribe(s, 'document.authorized');
+  await h.http
+    .post(`/api/v1/webhooks/subscriptions/${subscribed.id}/test`)
+    .set('Authorization', bearer(s.owner))
+    .expect(202);
+  await scheduler().enqueueDue();
+
+  expect(await h.webhooks.processTests(s.tenant, subscribed.id, Date.now() + 1_000)).toBe(0);
+
+  expect(h.receiver.received(subscribed.name)).toHaveLength(0);
+  const row = await h.db.query(
+    'SELECT status, attempt_count, next_attempt_at <= now() AS due FROM webhook_deliveries WHERE subscription_id = $1',
+    [subscribed.id],
+  );
+  expect(row.rows).toEqual([{ status: 'PENDING', attempt_count: 0, due: true }]);
+}, 60_000);

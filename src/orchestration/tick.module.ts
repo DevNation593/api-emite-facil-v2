@@ -30,13 +30,14 @@ import { TickGuard } from './tick-guard.js';
 import { TickService } from './tick.service.js';
 
 /**
- * El procesamiento sin worker continuo: el despachador del outbox en proceso y el servicio del tick. Solo existe con
- * modo tick (EINVOICE_TICK_SECRET válido). Va aparte de OrchestrationModule porque DeliveryModule lo importa y el
- * despachador necesita DeliveryModule.
+ * El procesamiento sin worker continuo. El módulo se registra siempre y es global porque ofrece BackgroundWork a los
+ * controladores (facturas, notas, reintento, entregas y avisos), que viven en módulos que se cargan siempre. Lo que
+ * contiene depende del modo:
+ * - con modo tick (EINVOICE_TICK_SECRET válido): la ruta y el servicio del tick, el despachador del outbox en proceso y
+ *   el BackgroundWork que avanza el agregado en segundo plano;
+ * - sin él: solo un BackgroundWork inerte (`after` no hace nada).
  *
- * Es global y existe en todos los modos para poder ofrecer BackgroundWork a los controladores (facturas, notas,
- * reintento, entregas y avisos), que viven en módulos que se cargan siempre: sin modo tick se entrega un
- * BackgroundWork inerte (`after` no hace nada); con modo tick, el que avanza el agregado en segundo plano.
+ * Va aparte de OrchestrationModule porque DeliveryModule lo importa y el despachador necesita DeliveryModule.
  */
 @Module({})
 export class TickModule {
@@ -84,9 +85,12 @@ export class TickModule {
                 [DELIVER_ROUTING_KEY]: async (event) => {
                   await deliveries.process(event.tenantId, event.aggregateId);
                 },
-                [WEBHOOK_ROUTING_KEY]: async (event) => {
-                  if (event.eventType === WEBHOOK_TEST) await webhooks.processTests(event.tenantId, event.aggregateId);
-                  else await webhooks.process(event.tenantId, event.aggregateId);
+                [WEBHOOK_ROUTING_KEY]: async (event, deadline) => {
+                  if (event.eventType === WEBHOOK_TEST) {
+                    await webhooks.processTests(event.tenantId, event.aggregateId, deadline);
+                  } else {
+                    await webhooks.process(event.tenantId, event.aggregateId, deadline);
+                  }
                 },
               },
               appConfig.sri.connectTimeoutMs + appConfig.sri.readTimeoutMs,

@@ -23,12 +23,15 @@ export const WEBHOOK_QUEUE = 'webhook.deliver';
 export const WEBHOOK_ROUTING_KEY = 'webhook.deliver';
 export const WEBHOOK_DEAD_LETTER_QUEUE = 'webhook.deliver.dlq';
 
+/** Con esto empieza todo tipo de evento de avisos, y ningún otro: `routingKey` y el orden del despachador salen de aquí. */
+export const WEBHOOK_EVENT_PREFIX = 'WEBHOOK_';
+
 /**
  * Cola a la que va cada tipo de evento del outbox: la autorización y todo lo relativo a la entrega, a la de
  * entrega; los avisos, a la suya; el resto hace avanzar el comprobante ante el SRI.
  */
 export function routingKey(eventType: string): string {
-  if (eventType.startsWith('WEBHOOK_')) return WEBHOOK_ROUTING_KEY;
+  if (eventType.startsWith(WEBHOOK_EVENT_PREFIX)) return WEBHOOK_ROUTING_KEY;
   return eventType === 'DOCUMENT_AUTHORIZED' || eventType.startsWith('DELIVERY_') ? DELIVER_ROUTING_KEY : ISSUE_ROUTING_KEY;
 }
 

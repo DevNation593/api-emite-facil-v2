@@ -3,7 +3,7 @@ import { type Kysely, sql } from 'kysely';
 import { runWithContext } from '../common/request-context.js';
 import type { DB } from '../database/schema.js';
 import { describeError } from './fixed-delay-scheduler.js';
-import { routingKey } from './messaging.js';
+import { routingKey, WEBHOOK_EVENT_PREFIX } from './messaging.js';
 
 /*
  * Despachador del outbox en proceso: reclama los eventos pendientes y llama directamente a los manejadores que en
@@ -12,6 +12,9 @@ import { routingKey } from './messaging.js';
  * Un evento reclamado queda marcado como despachado. Si su manejador falla, no se reintenta aquí: los
  * planificadores de vencidos vuelven a encolar lo que siga pendiente. Un evento que no llegó a empezar por falta de
  * tiempo se devuelve al outbox para que lo reclame el siguiente tick.
+ *
+ * En modo worker los avisos tienen su propia cola para que un receptor lento no frene lo demás. Aquí todo va en serie:
+ * los avisos solo se reclaman cuando no queda ningún otro evento.
  */
 
 const BATCH = 50;
@@ -26,8 +29,15 @@ export interface ClaimedEvent {
 /** Manejador por routing key (`ISSUE_ROUTING_KEY`, `DELIVER_ROUTING_KEY`, `WEBHOOK_ROUTING_KEY`). */
 export type EventHandlers = Record<
   string,
-  (event: ClaimedEvent) => Promise<void>
+  /** `deadline` (epoch ms): el manejador que hace varias llamadas externas no debe empezar una que no quepa. */
+  (event: ClaimedEvent, deadline: number) => Promise<void>
 >;
+
+/** Acota el reclamo a una empresa y un agregado suyo. */
+export interface DispatchScope {
+  tenantId: string;
+  aggregateId: string;
+}
 
 interface ClaimedRow {
   id: string;
@@ -51,18 +61,31 @@ export class InProcessDispatcher {
     private readonly minStartMs: number,
   ) {}
 
-  /** Reclama (marca dispatched_at) hasta `limit` eventos pendientes, solo de ese agregado si se indica. */
-  async claim(limit: number, aggregateId?: string): Promise<ClaimedEvent[]> {
+  /**
+   * Reclama (marca dispatched_at) hasta `limit` eventos pendientes, solo de esa empresa y ese agregado si se indica.
+   * Un lote nunca mezcla: trae avisos solo si no hay nada más pendiente.
+   */
+  async claim(limit: number, scope?: DispatchScope): Promise<ClaimedEvent[]> {
+    const others = await this.claimBatch(limit, false, scope);
+    return others.length > 0 ? others : this.claimBatch(limit, true, scope);
+  }
+
+  private async claimBatch(
+    limit: number,
+    webhooks: boolean,
+    scope?: DispatchScope,
+  ): Promise<ClaimedEvent[]> {
     // Una sola sentencia; SKIP LOCKED: reclamos concurrentes obtienen conjuntos disjuntos.
-    const scope =
-      aggregateId === undefined
+    const only =
+      scope === undefined
         ? sql``
-        : sql`AND aggregate_id = ${aggregateId}`;
+        : sql`AND tenant_id = ${scope.tenantId} AND aggregate_id = ${scope.aggregateId}`;
     const { rows } = await sql<ClaimedRow>`
       UPDATE outbox_events SET dispatched_at = now()
       WHERE id IN (
         SELECT id FROM outbox_events
-        WHERE dispatched_at IS NULL ${scope}
+        WHERE dispatched_at IS NULL
+          AND starts_with(event_type, ${WEBHOOK_EVENT_PREFIX}) = ${webhooks} ${only}
         ORDER BY created_at LIMIT ${limit} FOR UPDATE SKIP LOCKED)
       RETURNING id, tenant_id, aggregate_id, event_type`.execute(this.db);
     return rows.map((row) => ({
@@ -81,11 +104,11 @@ export class InProcessDispatcher {
   /** claim + run por lotes de 50 hasta no quedar eventos o tiempo. Devuelve cuántos manejadores ejecutó. */
   async dispatchPending(
     deadline: number,
-    aggregateId?: string,
+    scope?: DispatchScope,
   ): Promise<number> {
     let total = 0;
     while (deadline - Date.now() >= this.minStartMs) {
-      const events = await this.claim(BATCH, aggregateId);
+      const events = await this.claim(BATCH, scope);
       if (events.length === 0) break;
       const { done, notStarted } = await this.execute(events, deadline);
       total += done;
@@ -116,13 +139,16 @@ export class InProcessDispatcher {
         notStarted.push(...group);
         continue;
       }
-      if (await this.handle(group[0]!)) done++;
+      if (await this.handle(group[0]!, deadline)) done++;
     }
     return { done, notStarted };
   }
 
   /** Corre el manejador del evento; devuelve si terminó bien. Un fallo se registra sin el cuerpo del evento. */
-  private async handle(event: ClaimedEvent): Promise<boolean> {
+  private async handle(
+    event: ClaimedEvent,
+    deadline: number,
+  ): Promise<boolean> {
     const handler = this.handlers[routingKey(event.eventType)];
     if (handler === undefined) {
       this.logger.error(
@@ -133,7 +159,7 @@ export class InProcessDispatcher {
     try {
       await runWithContext(
         { correlationId: event.id, documentId: event.aggregateId },
-        () => handler(event),
+        () => handler(event, deadline),
       );
       return true;
     } catch (error) {

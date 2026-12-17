@@ -45,28 +45,41 @@ export class WebhookDeliveryService {
     private readonly random: () => number = Math.random,
   ) {}
 
-  /** Intenta los avisos pendientes del comprobante y devuelve cuántos se entregaron. */
-  async process(tenantId: string, documentId: string): Promise<number> {
+  /**
+   * Intenta los avisos pendientes del comprobante y devuelve cuántos se entregaron. Con `deadline` (epoch ms) deja de
+   * empezar envíos cuando ya no cabe uno; los que no empieza quedan vencidos para la siguiente vuelta.
+   */
+  async process(tenantId: string, documentId: string, deadline = Infinity): Promise<number> {
     if (!this.config.enabled) return 0;
-    let sent = 0;
-    for (const deliveryId of await this.repository.pending(this.db, tenantId, documentId, this.config.sendLeaseMs)) {
-      const claim = await this.claim(deliveryId);
-      if (claim !== null && (await this.attempt(tenantId, documentId, deliveryId, claim))) sent++;
-    }
-    return sent;
+    const pending = await this.repository.pending(this.db, tenantId, documentId, this.config.sendLeaseMs);
+    return this.each(pending, deadline, (deliveryId, claim) => this.attempt(tenantId, documentId, deliveryId, claim));
   }
 
   /**
    * Intenta los avisos de prueba pendientes de la suscripción y devuelve cuántos se entregaron. Cada uno se intenta una
-   * vez y su resultado no cuenta para la suscripción: es para probar ahora, no para insistir.
+   * vez y su resultado no cuenta para la suscripción: es para probar ahora, no para insistir. `deadline`, como en
+   * `process`.
    */
-  async processTests(tenantId: string, subscriptionId: string): Promise<number> {
+  async processTests(tenantId: string, subscriptionId: string, deadline = Infinity): Promise<number> {
     if (!this.config.enabled) return 0;
-    let sent = 0;
     const pending = await this.repository.pendingTests(this.db, tenantId, subscriptionId, this.config.sendLeaseMs);
-    for (const deliveryId of pending) {
+    return this.each(pending, deadline, (deliveryId, claim) => this.attemptTest(tenantId, deliveryId, claim));
+  }
+
+  /** Reserva e intenta cada aviso, uno a uno, mientras quepa un envío completo antes del plazo. */
+  private async each(
+    pending: readonly string[],
+    deadline: number,
+    attempt: (deliveryId: string, claim: Claim) => Promise<boolean>,
+  ): Promise<number> {
+    let sent = 0;
+    for (const [index, deliveryId] of pending.entries()) {
+      if (deadline - Date.now() < this.config.totalTimeoutMs) {
+        await this.repository.makeDue(this.db, pending.slice(index), this.config.sendLeaseMs);
+        break;
+      }
       const claim = await this.claim(deliveryId);
-      if (claim !== null && (await this.attemptTest(tenantId, deliveryId, claim))) sent++;
+      if (claim !== null && (await attempt(deliveryId, claim))) sent++;
     }
     return sent;
   }

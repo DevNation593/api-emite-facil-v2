@@ -1,21 +1,27 @@
 import { Logger } from '@nestjs/common';
+import { waitUntil } from '@vercel/functions';
 import {
   BackgroundWork,
   type BackgroundDeps,
   type DocumentProbe,
 } from '../../../src/orchestration/background-work.js';
 
+vi.mock('@vercel/functions', () => ({ waitUntil: vi.fn() }));
+
 // El avance en segundo plano con un despachador y un pipeline falsos (lo real se prueba en integración).
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const DOC = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const SCOPE = { tenantId: TENANT, aggregateId: DOC };
+
+beforeEach(() => vi.mocked(waitUntil).mockClear());
 
 function build(probes: Array<DocumentProbe | null>, overrides: Partial<BackgroundDeps> = {}) {
-  const calls = { dispatch: [] as Array<string | undefined>, advance: 0, sleeps: [] as number[] };
+  const calls = { dispatch: [] as unknown[], advance: 0, sleeps: [] as number[] };
   const queue = [...probes];
   const deps: BackgroundDeps = {
     dispatcher: {
-      dispatchPending: async (_deadline, aggregateId) => {
-        calls.dispatch.push(aggregateId);
+      dispatchPending: async (_deadline, scope) => {
+        calls.dispatch.push(scope);
         return 0;
       },
     },
@@ -40,11 +46,18 @@ const received = (inMs: number | null): DocumentProbe => ({
 
 describe('BackgroundWork.after', () => {
   it('fuera del modo tick no hace nada', async () => {
-    const kept: Promise<unknown>[] = [];
     const work = new BackgroundWork(null);
     work.after(TENANT, DOC);
     await work.advanceNow(TENANT, DOC);
-    expect(kept).toHaveLength(0);
+    expect(waitUntil).not.toHaveBeenCalled();
+  });
+
+  it('en modo tick prolonga la función con waitUntil de Vercel', async () => {
+    const { work, calls } = build([null], { keepAlive: undefined });
+    work.after(TENANT, DOC);
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await vi.mocked(waitUntil).mock.calls[0]![0];
+    expect(calls.dispatch).toEqual([SCOPE]);
   });
 
   it('en modo tick un error de advanceNow se registra y no se propaga', async () => {
@@ -65,10 +78,10 @@ describe('BackgroundWork.after', () => {
     warn.mockRestore();
   });
 
-  it('despacha solo el agregado indicado', async () => {
+  it('despacha solo ese agregado de esa empresa', async () => {
     const { work, calls } = build([null]);
     await work.advanceNow(TENANT, DOC);
-    expect(calls.dispatch).toEqual([DOC]);
+    expect(calls.dispatch).toEqual([SCOPE]);
     expect(calls.advance).toBe(0);
   });
 });
@@ -81,14 +94,14 @@ describe('BackgroundWork.advanceNow', () => {
     expect(calls.sleeps).toHaveLength(1);
     expect(calls.sleeps[0]).toBeGreaterThan(0);
     // Despacha antes y después del avance (la autorización deja eventos de archivo y entrega).
-    expect(calls.dispatch).toEqual([DOC, DOC]);
+    expect(calls.dispatch).toEqual([SCOPE, SCOPE]);
   });
 
   it('RECEIVED con la consulta fuera del presupuesto: no avanza', async () => {
     const { work, calls } = build([received(60_000)]);
     await work.advanceNow(TENANT, DOC);
     expect(calls.advance).toBe(0);
-    expect(calls.dispatch).toEqual([DOC]);
+    expect(calls.dispatch).toEqual([SCOPE]);
   });
 
   it('no deja la consulta para un momento en que ya no cabe una llamada al SRI', async () => {
@@ -99,7 +112,8 @@ describe('BackgroundWork.advanceNow', () => {
   });
 
   it('con la consulta ya vencida y el presupuesto casi agotado, no empieza una llamada que no cabe', async () => {
-    // Presupuesto 8 s con 7 s de margen: tras un despacho lento solo queda 1 s, y la consulta venció hace 10 s.
+    // Presupuesto 8 s con 7 s de margen: tras un despacho de 1,5 s quedan 6,5 s, menos que el margen, y la consulta
+    // venció hace 10 s.
     const { work, calls } = build([received(-10_000)], {
       dispatcher: {
         dispatchPending: async () => {
