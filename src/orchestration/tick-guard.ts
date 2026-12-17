@@ -49,16 +49,18 @@ export class TickGuard {
     const now = Math.floor(this.clock() / 1000);
     const window = Math.floor(now / WINDOW_SECONDS);
     const retryAfter = WINDOW_SECONDS - (now % WINDOW_SECONDS);
-    const failKey = `einvoice:tick:fail:${digest(ip)}:${window}`;
-    // Con la IP ya agotada se rechaza antes de mirar el secreto: un 429 no confirma si acertó.
-    const failures = await this.guarded(async () => Number((await this.redis.get(failKey)) ?? 0), 0);
-    if (failures >= MAX_FAILURES_PER_MINUTE) throw rateLimited(retryAfter);
-    if (!matchesTickSecret(header, this.secret)) {
+    const attemptsKey = `einvoice:tick:fail:${digest(ip)}:${window}`;
+    // El intento se reserva con un INCR atómico antes de mirar el secreto: en ráfaga solo los 10 primeros llegan a
+    // compararse; el resto recibe 429 sin que se evalúe su secreto.
+    const attempts = await this.guarded(() => this.count(attemptsKey), 0);
+    if (attempts > MAX_FAILURES_PER_MINUTE) throw rateLimited(retryAfter);
+    if (!matchesTickSecret(header, this.secret)) throw unauthenticated();
+    // Un secreto correcto no gasta el cupo de fallos.
+    if (attempts > 0) {
       await this.guarded(async () => {
-        await this.count(failKey);
+        await this.redis.decr(attemptsKey);
         return 0;
       }, 0);
-      throw unauthenticated();
     }
     const valid = await this.guarded(() => this.count(`einvoice:tick:valid:${window}`), 0);
     if (valid > MAX_VALID_PER_MINUTE) throw rateLimited(retryAfter);
