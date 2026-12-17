@@ -14,7 +14,7 @@ it('un handshake colgado falla en plazo y el siguiente intento vuelve a conectar
   const { port } = server.address() as AddressInfo;
   const rabbit = new RabbitConnection({
     ...testConfig,
-    rabbit: { ...testConfig.rabbit, host: '127.0.0.1', port },
+    rabbit: { user: 'u', password: 'p', vhost: '/', tls: false, ...testConfig.rabbit, host: '127.0.0.1', port },
   });
   try {
     for (const attempt of [1, 2]) {

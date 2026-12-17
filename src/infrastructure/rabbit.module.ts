@@ -39,6 +39,7 @@ export class RabbitConnection implements OnApplicationShutdown {
 
   /** Abre la conexión si hace falta. El llamador acota el tiempo con su propio plazo. */
   async ensureOpen(): Promise<void> {
+    this.requireConfigured();
     await this.open();
   }
 
@@ -48,6 +49,7 @@ export class RabbitConnection implements OnApplicationShutdown {
    * el proceso. Un canal cerrado no se reutiliza; el siguiente uso abre otro.
    */
   async channel(): Promise<ConfirmChannel> {
+    this.requireConfigured();
     const connection = await this.open();
     const channel = await connection.createConfirmChannel();
     channel.on('error', (error: Error & { code?: number | string }) => {
@@ -55,6 +57,10 @@ export class RabbitConnection implements OnApplicationShutdown {
     });
     channel.on('close', () => undefined);
     return channel;
+  }
+
+  private requireConfigured(): void {
+    if (this.config.rabbit === null) throw new Error('RabbitMQ no está configurado (RABBITMQ_URL)');
   }
 
   private open(): Promise<ChannelModel> {
@@ -68,7 +74,9 @@ export class RabbitConnection implements OnApplicationShutdown {
   }
 
   private async connectOnce(): Promise<ChannelModel> {
-    const { host, port, user, password, vhost, tls } = this.config.rabbit;
+    const rabbit = this.config.rabbit;
+    if (rabbit === null) throw new Error('RabbitMQ no está configurado (RABBITMQ_URL)');
+    const { host, port, user, password, vhost, tls } = rabbit;
     const connection = await connect(
       {
         protocol: tls ? 'amqps' : 'amqp',

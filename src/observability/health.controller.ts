@@ -51,11 +51,15 @@ export class HealthController {
           await sql`SELECT 1`.execute(db);
         },
       },
-      {
-        name: 'rabbit',
-        timeoutMs: CHECK_TIMEOUT_MS,
-        run: () => rabbit.ensureOpen(),
-      },
+      ...(config.rabbit === null
+        ? []
+        : [
+            {
+              name: 'rabbit',
+              timeoutMs: CHECK_TIMEOUT_MS,
+              run: () => rabbit.ensureOpen(),
+            },
+          ]),
       {
         name: 'redis',
         timeoutMs: config.redis.timeoutMs,
