@@ -37,8 +37,11 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(202)
-  async register(@Body() request: CredentialsDto): Promise<void> {
-    await this.service.register(request.email, request.password);
+  async register(
+    @Body() request: CredentialsDto,
+    @Req() http: Request,
+  ): Promise<void> {
+    await this.service.register(request.email, request.password, this.clientIp(http));
   }
 
   @Post('login')
@@ -79,8 +82,11 @@ export class AuthController {
 
   @Post('password-reset')
   @HttpCode(204)
-  async resetPassword(@Body() request: ResetRequestDto): Promise<void> {
-    await this.service.resetPassword(request.token, request.newPassword);
+  async resetPassword(
+    @Body() request: ResetRequestDto,
+    @Req() http: Request,
+  ): Promise<void> {
+    await this.service.resetPassword(request.token, request.newPassword, this.clientIp(http));
   }
 
   @Post('email-verification/resend')

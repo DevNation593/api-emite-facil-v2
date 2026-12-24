@@ -109,6 +109,7 @@ export async function registerAndLogin(
 ): Promise<{ accessToken: string; refreshToken: string; userId: string; email: string }> {
   await http
     .post('/api/v1/auth/register')
+    .set('X-Forwarded-For', freshIp())
     .send({ email, password: PASSWORD })
     .expect(202);
   const res = await http
