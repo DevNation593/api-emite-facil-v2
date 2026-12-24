@@ -46,5 +46,19 @@ it('una dirección que insiste espera y las demás no lo notan', async () => {
     .send({ email: 'alguien@example.test' })
     .expect(429);
 
+  // El mismo cupo cubre poner la contraseña nueva y el registro, que también pagan un Argon2.
+  const reset = await testApp.http
+    .post('/api/v1/auth/password-reset')
+    .set('X-Forwarded-For', `${ip}, 10.0.0.2`)
+    .send({ token: 'inventado', newPassword: PASSWORD })
+    .expect(429);
+  expect(reset.headers['retry-after']).toBeDefined();
+  expect(reset.body.errorCode).toBe('RATE_LIMITED');
+  await testApp.http
+    .post('/api/v1/auth/register')
+    .set('X-Forwarded-For', `${ip}, 10.0.0.2`)
+    .send({ email: 'alguien@example.test', password: PASSWORD })
+    .expect(429);
+
   await loginFrom('198.51.100.7').expect(401);
 });

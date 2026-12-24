@@ -1,9 +1,15 @@
+import { waitUntil } from '@vercel/functions';
+import { createTransport } from 'nodemailer';
 import {
   alreadyRegisteredMail,
+  AuthMailer,
   describeDuration,
   passwordResetMail,
   verificationMail,
 } from '../../../src/identity/auth-mailer.js';
+
+vi.mock('@vercel/functions', () => ({ waitUntil: vi.fn() }));
+vi.mock('nodemailer', () => ({ createTransport: vi.fn() }));
 
 const HOUR = 3_600_000;
 const LINK = 'http://localhost:3000/verify#token=abc';
@@ -60,5 +66,27 @@ describe('textos de los correos', () => {
         `${LINK}\n\n` +
         'Si no fuiste tú, ignora este mensaje.\n',
     });
+  });
+});
+
+describe('AuthMailer.send', () => {
+  // En Vercel la función se congela al responder: sin waitUntil el correo se queda a medias y no llega.
+  it('prolonga la función de Vercel hasta que el correo termina de salir', async () => {
+    let accept!: () => void;
+    const sendMail = vi.fn(() => new Promise<void>((resolve) => (accept = resolve)));
+    vi.mocked(createTransport).mockReturnValue({ sendMail } as never);
+    const log = vi.fn();
+    const mailer = new AuthMailer(
+      { host: 'smtp.example.test', port: 587, user: null, password: null, startTls: true, from: 'a@b.ec' },
+      { log, warn: vi.fn() },
+    );
+
+    mailer.send(passwordResetMail('c@d.ec', LINK, HOUR));
+
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    expect(log).not.toHaveBeenCalled();
+    accept();
+    await vi.mocked(waitUntil).mock.calls[0]![0];
+    expect(log).toHaveBeenCalledWith('Correo de cuenta enviado: RESET_PASSWORD');
   });
 });

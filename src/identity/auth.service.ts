@@ -72,8 +72,9 @@ function randomToken(): string {
  * Cuentas y sesiones. Un ingreso abre una sesión que dura como mucho session-ttl; cada renovación
  * entrega un token de acceso nuevo y cambia el de renovación. Los enlaces de los correos y los
  * tokens de renovación solo se guardan como SHA-256. Las respuestas no revelan si un correo tiene
- * cuenta. Ninguna transacción envía correo ni espera a Argon2 (salvo `changePassword`, que debe
- * comprobar la contraseña actual bajo el bloqueo de la fila): los correos salen tras confirmar.
+ * cuenta. Ninguna transacción envía correo ni espera a Argon2 (salvo `changePassword` y
+ * `resetPassword`, que deben comparar con la contraseña actual bajo el bloqueo de la fila): los
+ * correos salen tras confirmar.
  */
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -105,7 +106,12 @@ export class AuthService {
    * cambia nada: le llega un aviso con un enlace para cambiar la contraseña, y quien llama ve la
    * misma respuesta.
    */
-  async register(rawEmail: string, password: string): Promise<void> {
+  async register(
+    rawEmail: string,
+    password: string,
+    clientIp: string | null,
+  ): Promise<void> {
+    await this.requireIpAllowed(clientIp);
     const email = normalize(rawEmail);
     this.passwords.requireAcceptable('password', password, email);
     // Con o sin cuenta previa se paga el mismo Argon2, y fuera de la transacción.
@@ -331,7 +337,12 @@ export class AuthService {
    * correo es suyo, así que también queda confirmado. Una contraseña rechazada deshace el consumo
    * del enlace: se puede volver a intentar con el mismo.
    */
-  async resetPassword(token: string, newPassword: string): Promise<void> {
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    clientIp: string | null,
+  ): Promise<void> {
+    await this.requireIpAllowed(clientIp);
     // Argon2 fuera de la transacción. Si la longitud ya no sirve, se deja que la regla rechace
     // dentro, después de consumir el enlace.
     const hash = isPlausibleLength(newPassword)
@@ -343,10 +354,16 @@ export class AuthService {
         const id = await this.consume(trx, token, RESET_PASSWORD);
         const user = await trx
           .selectFrom('users')
-          .select('email')
+          .select(['email', 'password_hash'])
           .where('id', '=', id)
+          .forUpdate()
           .executeTakeFirstOrThrow();
         this.passwords.requireAcceptable('newPassword', newPassword, user.email);
+        if (await this.passwords.matches(newPassword, user.password_hash)) {
+          throw new ApiException(422, 'WEAK_PASSWORD', 'La contraseña no es válida', [
+            { field: 'newPassword', message: 'La contraseña nueva no puede ser la actual' },
+          ]);
+        }
         await trx
           .updateTable('users')
           .set({
