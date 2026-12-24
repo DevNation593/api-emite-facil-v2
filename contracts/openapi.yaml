@@ -66,6 +66,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /auth/login:
     post:
       tags: [auth]
@@ -218,10 +219,13 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
-          description: errorCode WEAK_PASSWORD. El enlace sigue valiendo.
+          description: >
+            errorCode WEAK_PASSWORD (entre 12 y 128 caracteres, ni el propio correo ni la contraseña
+            actual). El enlace sigue valiendo.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /auth/password:
     post:
       tags: [auth]

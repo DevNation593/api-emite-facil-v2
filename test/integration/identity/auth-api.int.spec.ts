@@ -213,6 +213,24 @@ it('una contraseña olvidada se cambia con el enlace del correo y cierran todas 
   expect(row!.verified).toBe(true);
 });
 
+it('restablecer con la contraseña que ya se tenía se rechaza y no gasta el enlace ni cierra sesiones', async () => {
+  const email = newEmail();
+  await register(email).expect(202);
+  const open = await login(email).expect(200);
+  await send('/password-reset/request', { email }).expect(202);
+  const link = await mailLink(testApp.smtp, email, 2);
+
+  const same = await send('/password-reset', { token: link.token, newPassword: PASSWORD }).expect(422);
+  expect(same.body.errorCode).toBe('WEAK_PASSWORD');
+  expect(same.body.errors).toEqual([
+    { field: 'newPassword', message: 'La contraseña nueva no puede ser la actual' },
+  ]);
+  await refresh(open.body.refreshToken).expect(200);
+
+  await send('/password-reset', { token: link.token, newPassword: 'la contraseña nueva' }).expect(204);
+  await login(email, 'la contraseña nueva').expect(200);
+});
+
 it('pedir cambiar la contraseña de un correo desconocido se ve igual y no envía nada', async () => {
   const email = newEmail();
   await send('/password-reset/request', { email }).expect(202);
