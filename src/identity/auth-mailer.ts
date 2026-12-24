@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
+import { keepAlive } from '../common/keep-alive.js';
 import { smtpOptions } from '../common/smtp-options.js';
 import type { AppConfig } from '../config/app-config.js';
 
@@ -145,6 +146,8 @@ export class AuthMailer {
         this.pending.delete(task);
       });
     this.pending.add(task);
+    // La petición ya respondió: en Vercel, sin esto, el envío se congela a medias y el correo no llega.
+    keepAlive(task);
   }
 
   /** Espera a los envíos en curso; solo para pruebas. */

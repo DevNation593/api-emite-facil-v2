@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { waitUntil } from '@vercel/functions';
+import { keepAlive } from '../common/keep-alive.js';
 import { describeError } from './fixed-delay-scheduler.js';
 import { RECEIVED } from './document-pipeline.js';
 import type { DispatchScope } from './in-process-dispatcher.js';
@@ -41,15 +41,6 @@ export interface BackgroundDeps {
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** `waitUntil` no lanza fuera de Vercel (no hace nada), pero se protege: un fallo aquí nunca debe tumbar la petición. */
-function vercelKeepAlive(promise: Promise<unknown>): void {
-  try {
-    waitUntil(promise);
-  } catch {
-    // La promesa ya está en marcha: sin Vercel simplemente no se espera.
-  }
-}
-
 export class BackgroundWork {
   private readonly logger = new Logger(BackgroundWork.name);
 
@@ -66,7 +57,7 @@ export class BackgroundWork {
     const work = this.advanceNow(tenantId, aggregateId).catch((error: unknown) => {
       this.logger.warn(`El avance en segundo plano de ${aggregateId} falló: ${describeError(error)}`);
     });
-    (deps.keepAlive ?? vercelKeepAlive)(work);
+    (deps.keepAlive ?? keepAlive)(work);
   }
 
   /**
