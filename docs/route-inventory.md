@@ -29,6 +29,9 @@ Rutas de los controladores de la API (`@Controller` más `@Get`, `@Post`, `@Put`
 | GET | `/api/v1/admin/subscriptions` | sí | `subscription` (`AdminSubscriptionController`) | F6 |
 | GET | `/api/v1/admin/subscriptions/{tenantId}` | sí | `subscription` (`AdminSubscriptionController`) | F6 |
 | PUT | `/api/v1/admin/subscriptions/{tenantId}` | sí | `subscription` (`AdminSubscriptionController`) | F6 |
+| GET | `/api/v1/admin/subscriptions/{tenantId}/payments` | sí | `subscription` (`AdminPaymentController`) | F6 |
+| POST | `/api/v1/admin/subscriptions/{tenantId}/payments` | sí | `subscription` (`AdminPaymentController`) | F6 |
+| POST | `/api/v1/admin/subscriptions/{tenantId}/payments/{paymentId}/void` | sí | `subscription` (`AdminPaymentController`) | F6 |
 | GET | `/api/v1/catalogs/identification-types` | sí | `catalog` (`CatalogController`) | E2 |
 | GET | `/api/v1/catalogs/payment-methods` | sí | `catalog` (`CatalogController`) | E2 |
 | GET | `/api/v1/catalogs/tax-rates` | sí | `catalog` (`CatalogController`) | E2 |
@@ -74,7 +77,7 @@ Rutas de los controladores de la API (`@Controller` más `@Get`, `@Post`, `@Put`
 | POST | `/api/v1/webhooks/subscriptions/{id}/secret` | sí | `webhook` (`WebhookController`) | E6 |
 | POST | `/api/v1/webhooks/subscriptions/{id}/test` | sí | `webhook` (`WebhookController`) | E6 |
 
-Total: 64 rutas, todas implementadas; 64 operaciones en el contrato. `POST /webhooks/deliveries/{id}/retry` y `GET /webhooks/subscriptions/{id}/deliveries` son de E6: son las entregas de los webhooks, no las de los comprobantes.
+Total: 72 rutas, todas implementadas; 72 operaciones en el contrato. `POST /webhooks/deliveries/{id}/retry` y `GET /webhooks/subscriptions/{id}/deliveries` son de E6: son las entregas de los webhooks, no las de los comprobantes.
 
 ## Diferencias entre la API y el contrato
 

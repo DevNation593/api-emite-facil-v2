@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Facturación electrónica Ecuador — API
-  version: 0.16.0
+  version: 0.17.0
   description: >
     Contrato de la API REST. Un test (OpenApiContractIT) falla si las rutas de este archivo y las
     de los controladores dejan de coincidir. El tenant activo nunca se envía en el cuerpo: se
@@ -1741,12 +1741,13 @@ paths:
       summary: >
         Suscripciones de todas las empresas que tienen cuenta, por nombre de la empresa, paginadas; q
         busca por nombre de la empresa, comienzo del RUC o correo de la cuenta; status filtra por el
-        estado de la cuenta. Solo platformAdmin.
+        estado de la cuenta y payment por cómo va su pago. Solo platformAdmin.
       parameters:
         - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
         - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/SubscriptionStatus' } }
+        - { name: payment, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
       responses:
         '200':
           description: Página de suscripciones.
@@ -1805,6 +1806,97 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /admin/subscriptions/{tenantId}/payments:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [admin]
+      operationId: listSubscriptionPayments
+      summary: >
+        Pagos de la cuenta que paga la empresa, del último al primero, paginados, también los anulados; 404
+        si la empresa no existe o no tiene cuenta. Solo platformAdmin.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Página de pagos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/SubscriptionPayment' } }
+                  page: { type: integer }
+                  size: { type: integer }
+                  total: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin]
+      operationId: registerSubscriptionPayment
+      summary: >
+        Registra un pago recibido, con su evento de auditoría, y deja la cuenta ACTIVE con el plan pagado y
+        vigente hasta el último día que cubre, aunque estuviera suspendida o cancelada. Cubre un mes o un año
+        desde el día siguiente a la vigencia, si la cuenta estaba vigente el día del pago; si no, desde ese
+        día. Un plan sin precio para ese periodo responde 422 PLAN_PERIOD_NOT_AVAILABLE; uno que no existe o
+        que ya no se ofrece y la cuenta no tiene, 422 PLAN_NOT_AVAILABLE. Solo platformAdmin.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: >
+            Identifica el registro del pago (hasta 100 caracteres: letras, dígitos y . _ : -). Repetirlo con
+            el mismo cuerpo devuelve el mismo pago; con otro cuerpo responde 409 IDEMPOTENCY_KEY_REUSED.
+          schema: { type: string, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterPaymentRequest' }
+      responses:
+        '201':
+          description: Pago registrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionPayment' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/subscriptions/{tenantId}/payments/{paymentId}/void:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: voidSubscriptionPayment
+      summary: >
+        Anula el último pago en pie de la cuenta y la devuelve al plan, el estado y la vigencia que tenía
+        antes, con su evento de auditoría. Si alguien cambió la suscripción después del pago, no la toca
+        (subscriptionRestored false). Uno anterior responde 409 PAYMENT_NOT_LAST; uno ya anulado, 409
+        PAYMENT_ALREADY_VOIDED. El pago anulado sigue en la lista. Solo platformAdmin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoidPaymentRequest' }
+      responses:
+        '200':
+          description: Pago anulado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoidedPayment' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /internal/tick:
     post:
       tags: [internal]
@@ -1994,9 +2086,64 @@ components:
         Estado de la cuenta. TRIAL y ACTIVE emiten hasta su validUntil; SUSPENDED y CANCELLED no. Una
         cuenta nueva queda ACTIVE, sin vencimiento.
       enum: [TRIAL, ACTIVE, SUSPENDED, CANCELLED]
+    PaymentStatus:
+      type: string
+      enum: [FREE, NO_DATE, CURRENT, DUE_SOON, OVERDUE]
+      description: >
+        Cómo va el pago de la cuenta: FREE, el plan no cuesta; NO_DATE, plan de pago sin vencimiento; CURRENT,
+        vence en más de 7 días; DUE_SOON, vence en 7 días o menos; OVERDUE, ya venció.
+    PaymentPeriod:
+      type: string
+      enum: [MONTHLY, YEARLY]
+    SubscriptionPaymentMethod:
+      type: string
+      enum: [TRANSFER, DEPOSIT, CASH, CARD, OTHER]
+    SubscriptionPayment:
+      type: object
+      required: [id, plan, planName, period, amount, paidOn, method, reference, note, coversFrom, coversTo, registeredAt, registeredBy, voidedAt, voidedBy, voidReason, voidable]
+      properties:
+        id: { type: string, format: uuid }
+        plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        planName: { type: string, description: Nombre actual del plan. }
+        period: { $ref: '#/components/schemas/PaymentPeriod' }
+        amount: { type: string, description: 'Lo recibido, en dólares con 2 decimales.' }
+        paidOn: { type: string, format: date }
+        method: { $ref: '#/components/schemas/SubscriptionPaymentMethod' }
+        reference: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        coversFrom: { type: string, format: date }
+        coversTo: { type: string, format: date, description: Último día que cubre. }
+        registeredAt: { type: string, format: date-time }
+        registeredBy: { type: string, description: Correo de quien lo registró. }
+        voidedAt: { type: [string, 'null'], format: date-time, description: Null si sigue en pie. }
+        voidedBy: { type: [string, 'null'], description: Correo de quien lo anuló. }
+        voidReason: { type: [string, 'null'] }
+        voidable: { type: boolean, description: Si se puede anular; solo el último que sigue en pie. }
+    RegisterPaymentRequest:
+      type: object
+      required: [plan, period, amount, paidOn, method]
+      properties:
+        plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        period: { $ref: '#/components/schemas/PaymentPeriod' }
+        amount: { type: string, pattern: '^[0-9]{1,8}(\.[0-9]{1,2})?$', description: 'Lo recibido, mayor que cero.' }
+        paidOn: { type: string, format: date, description: Día del pago (Ecuador); no puede ser futuro. }
+        method: { $ref: '#/components/schemas/SubscriptionPaymentMethod' }
+        reference: { type: [string, 'null'], maxLength: 100 }
+        note: { type: [string, 'null'], maxLength: 500 }
+    VoidPaymentRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 300 }
+    VoidedPayment:
+      type: object
+      required: [payment, subscriptionRestored]
+      properties:
+        payment: { $ref: '#/components/schemas/SubscriptionPayment' }
+        subscriptionRestored: { type: boolean, description: Si la cuenta volvió a como estaba antes del pago; false si alguien cambió su suscripción después. }
     Subscription:
       type: object
-      required: [tenantId, tenantName, ruc, accountEmail, plan, planName, status, validUntil, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit, updatedAt]
+      required: [tenantId, tenantName, ruc, accountEmail, plan, planName, status, validUntil, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit, paymentStatus, lastPayment, updatedAt]
       properties:
         tenantId: { type: string, format: uuid }
         tenantName: { type: string }
@@ -2015,6 +2162,14 @@ components:
         testDocuments: { type: integer, minimum: 0, description: Autorizados en el ambiente de pruebas en el mismo periodo. Informativo; no cuentan para el cupo. }
         companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. Puede pasar del límite si las creó cuando el plan admitía varias. }
         companiesLimit: { type: integer, minimum: 1, description: Empresas que puede crear la cuenta; una, con cualquier plan. }
+        paymentStatus: { $ref: '#/components/schemas/PaymentStatus' }
+        lastPayment:
+          type: [object, 'null']
+          description: El último pago sin anular de la cuenta.
+          required: [paidOn, amount]
+          properties:
+            paidOn: { type: string, format: date }
+            amount: { type: string }
         updatedAt: { type: string, format: date-time }
     TenantSubscription:
       type: object
@@ -2075,6 +2230,9 @@ components:
             - PLAN_NAME_TAKEN
             - PLAN_NOT_AVAILABLE
             - FREE_PLAN_FIXED
+            - PLAN_PERIOD_NOT_AVAILABLE
+            - PAYMENT_NOT_LAST
+            - PAYMENT_ALREADY_VOIDED
             - NOT_FOUND
             - VALIDATION_FAILED
             - MALFORMED_REQUEST

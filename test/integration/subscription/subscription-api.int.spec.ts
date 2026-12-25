@@ -164,6 +164,8 @@ describe('suscripciones en el panel', () => {
       documentsQuota: 15,
       companiesUsed: 1,
       companiesLimit: 1,
+      paymentStatus: 'FREE',
+      lastPayment: null,
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
   });

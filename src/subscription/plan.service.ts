@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { type Kysely, sql } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import { formatDecimal, parseDecimal } from '../common/decimals.js';
 import type { AuditLog } from '../compliance/audit-log.js';
@@ -236,4 +236,12 @@ function view(row: Row): PlanView {
     accounts: Number(row.accounts),
     updatedAt: row.updated_at.toISOString(),
   };
+}
+
+/** Solo se pasa a una cuenta a un plan que se ofrece; la que ya tiene otro lo conserva. */
+export async function requireOffered(trx: Transaction<DB>, code: string): Promise<void> {
+  const plan = await trx.selectFrom('plans').select('offered').where('code', '=', code).executeTakeFirst();
+  if (plan?.offered !== true) {
+    throw new ApiException(422, 'PLAN_NOT_AVAILABLE', 'Ese plan no existe o ya no se ofrece');
+  }
 }
