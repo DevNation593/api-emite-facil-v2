@@ -42,6 +42,16 @@ export function matchesWhole(pattern: string, value: string): boolean {
   return new RegExp(`^(?:${pattern})$`, 'u').test(value);
 }
 
+/**
+ * Si la identificación tiene el formato de su tipo. La reservada para consumidor final solo vale con ese tipo: si no,
+ * el monto máximo de consumidor final se evitaría registrando esos mismos dígitos como RUC.
+ */
+export function identificationFits(types: IdentificationType[], type: IdentificationType, idNumber: string): boolean {
+  const borrowsFinalConsumerNumber =
+    !type.finalConsumer && types.some((other) => other.finalConsumer && matchesWhole(other.idNumberPattern, idNumber));
+  return matchesWhole(type.idNumberPattern, idNumber) && !borrowsFinalConsumerNumber;
+}
+
 /** numeric de PostgreSQL llega como texto; se lee sin perder dígitos. */
 function decimal(value: string): Decimal {
   return parseDecimal(value, 1_000, 1_000);
@@ -72,14 +82,19 @@ export class CatalogRepository {
         };
   }
 
-  /** Indica si la identificación es la reservada para ventas a consumidor final. */
-  async isFinalConsumerNumber(db: Db, idNumber: string): Promise<boolean> {
-    const patterns = await db
+  /** Todos los tipos con su formato, para validar identificaciones con identificationFits. */
+  async identificationRules(db: Db): Promise<IdentificationType[]> {
+    const rows = await db
       .selectFrom('identification_types')
-      .select('id_number_pattern')
-      .where('final_consumer', '=', true)
+      .select(['code', 'name', 'id_number_pattern', 'final_consumer'])
+      .orderBy('code')
       .execute();
-    return patterns.some((row) => matchesWhole(row.id_number_pattern, idNumber));
+    return rows.map((row) => ({
+      code: row.code,
+      name: row.name,
+      idNumberPattern: row.id_number_pattern,
+      finalConsumer: row.final_consumer,
+    }));
   }
 
   async paymentMethods(db: Db): Promise<PaymentMethod[]> {

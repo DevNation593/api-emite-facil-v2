@@ -34,3 +34,15 @@ export function parseDecimal(value: string, maxIntegerDigits: number, maxFractio
 export function formatDecimal(value: Decimal.Value, scale: number): string {
   return new Exact(value).toFixed(scale, Decimal.ROUND_HALF_UP);
 }
+
+/** Un double tal como lo escribe una hoja de cálculo; el exponente de un double no pasa de tres cifras. */
+const SPREADSHEET_NUMBER = /^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]{1,3})?$/;
+
+/**
+ * El número de una celda en notación plana. Excel guarda el double con 17 cifras (1.1 es
+ * 1.1000000000000001) y muestra 15: con esas 15 se recupera lo que la persona escribió.
+ */
+export function plainSpreadsheetNumber(text: string): string {
+  if (!SPREADSHEET_NUMBER.test(text)) throw new Error('No es el número de una celda');
+  return new Exact(text).toSignificantDigits(15).toFixed();
+}

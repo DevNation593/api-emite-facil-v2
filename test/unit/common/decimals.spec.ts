@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js';
-import { AMOUNT, formatDecimal, parseDecimal, QUANTITY_OR_PRICE } from '../../../src/common/decimals.js';
+import { AMOUNT, formatDecimal, parseDecimal, plainSpreadsheetNumber, QUANTITY_OR_PRICE } from '../../../src/common/decimals.js';
 
 // Importes y cantidades como cadenas decimales.
 it('lee decimales planos', () => {
@@ -52,4 +52,19 @@ it('da formato con escala fija, HALF_UP y sin exponente', () => {
 it('las expresiones de validación son las del contrato', () => {
   expect(QUANTITY_OR_PRICE).toBe('[0-9]{1,12}(\\.[0-9]{1,6})?');
   expect(AMOUNT).toBe('[0-9]{1,12}(\\.[0-9]{1,2})?');
+});
+
+it.each([
+  ['1.1000000000000001', '1.1'],
+  ['0.30000000000000004', '0.3'],
+  ['1712345678001', '1712345678001'],
+  ['1.712345678001E12', '1712345678001'],
+  ['1E-6', '0.000001'],
+  ['-5', '-5'],
+])('plainSpreadsheetNumber(%s) es %s', (raw, plain) => {
+  expect(plainSpreadsheetNumber(raw)).toBe(plain);
+});
+
+it('plainSpreadsheetNumber rechaza lo que no es un número', () => {
+  for (const raw of ['', 'abc', 'NaN', 'Infinity', '0x10']) expect(() => plainSpreadsheetNumber(raw)).toThrow();
 });

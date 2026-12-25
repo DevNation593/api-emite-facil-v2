@@ -28,6 +28,7 @@ tags:
   - name: catalogs
   - name: customers
   - name: products
+  - name: catalog-imports
   - name: invoices
   - name: credit-notes
   - name: debit-notes
@@ -911,6 +912,128 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /catalog-imports:
+    get:
+      tags: [catalog-imports]
+      operationId: listCatalogImports
+      security:
+        - bearerAuth: []
+      summary: Historial de cargas desde Excel de la empresa activa, de la más reciente a la más antigua. Cualquier miembro; no admite API key.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Página de cargas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CatalogImport' } }
+                  page: { type: integer }
+                  size: { type: integer }
+                  total: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /catalog-imports/templates/{kind}:
+    get:
+      tags: [catalog-imports]
+      operationId: getCatalogImportTemplate
+      security:
+        - bearerAuth: []
+      summary: Plantilla de Excel para cargar clientes o productos, con las listas del catálogo. Cualquier miembro; no admite API key.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - { name: kind, in: path, required: true, schema: { $ref: '#/components/schemas/CatalogImportKindPath' } }
+      responses:
+        '200':
+          description: Archivo .xlsx, como adjunto.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /catalog-imports/{kind}/preview:
+    post:
+      tags: [catalog-imports]
+      operationId: previewCatalogImport
+      security:
+        - bearerAuth: []
+      summary: >
+        Revisa un Excel sin guardar nada: cuántos registros se crearían, se actualizarían o quedarían igual, y
+        qué filas tienen errores. Clientes: OWNER, ADMIN o BILLER. Productos: OWNER o ADMIN. No admite API key.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - { name: kind, in: path, required: true, schema: { $ref: '#/components/schemas/CatalogImportKindPath' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogImportFile' }
+      responses:
+        '200':
+          description: Resultado de la revisión, también cuando hay filas con errores.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogImportPreview' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422':
+          description: >
+            CATALOG_IMPORT_FILE_INVALID: no es un .xlsx legible, no sigue la plantilla, no tiene filas o pasa de
+            1.000 filas o de 700 KB.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /catalog-imports/{kind}:
+    post:
+      tags: [catalog-imports]
+      operationId: confirmCatalogImport
+      security:
+        - bearerAuth: []
+      summary: >
+        Guarda lo revisado, todo o nada, y lo anota en el historial. Un registro que ya existe se actualiza; una
+        celda opcional vacía conserva su dato. Mismos roles que la revisión. No admite API key.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - { name: kind, in: path, required: true, schema: { $ref: '#/components/schemas/CatalogImportKindPath' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmCatalogImport' }
+      responses:
+        '201':
+          description: Carga guardada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogImport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: >
+            CATALOG_IMPORT_STALE: algún registro cambió desde la revisión, o esa carga ya se confirmó. No se guarda
+            nada; hay que revisar de nuevo.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: >
+            CATALOG_IMPORT_FILE_INVALID, CATALOG_IMPORT_HAS_ERRORS (hay filas con errores) o
+            CATALOG_IMPORT_NO_CHANGES (todo está ya registrado igual).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /emission-points/{id}/sequence:
     put:
       tags: [emission-points]
@@ -2247,6 +2370,10 @@ components:
             - CUSTOMER_ALREADY_EXISTS
             - TAX_RATE_UNKNOWN
             - PRODUCT_SKU_TAKEN
+            - CATALOG_IMPORT_FILE_INVALID
+            - CATALOG_IMPORT_HAS_ERRORS
+            - CATALOG_IMPORT_NO_CHANGES
+            - CATALOG_IMPORT_STALE
             - SEQUENCE_ALREADY_USED
             - IDEMPOTENCY_KEY_REQUIRED
             - IDEMPOTENCY_KEY_INVALID
@@ -2380,6 +2507,53 @@ components:
         name: { type: string }
         unitPrice: { $ref: '#/components/schemas/Decimal' }
         ivaRateCode: { type: string }
+    CatalogImportKindPath:
+      type: string
+      enum: [customers, products]
+    CatalogImportFile:
+      type: object
+      required: [fileName, content]
+      properties:
+        fileName: { type: string, minLength: 1, maxLength: 255, description: Nombre del archivo, para el historial. }
+        content: { type: string, minLength: 1, maxLength: 960000, description: 'El .xlsx en Base64, de hasta 700 KB sin codificar. No se conserva.' }
+    ConfirmCatalogImport:
+      type: object
+      required: [fileName, content, review]
+      properties:
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        content: { type: string, minLength: 1, maxLength: 960000, description: El mismo archivo que se revisó. }
+        review: { type: string, pattern: '^[0-9a-f]{64}$', description: El que devolvió la revisión. }
+    CatalogImportRowError:
+      type: object
+      required: [row, column, message]
+      properties:
+        row: { type: integer, description: Fila de Excel. }
+        column: { type: string, description: Encabezado de la columna. }
+        message: { type: string, description: 'Qué corregir, en español. Nunca repite el valor de la celda.' }
+    CatalogImportPreview:
+      type: object
+      required: [rowCount, created, updated, unchanged, errorCount, errors, review]
+      properties:
+        rowCount: { type: integer, description: Filas con datos. }
+        created: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
+        errorCount: { type: integer, description: 'Errores en total. Si hay alguno, created, updated y unchanged son 0.' }
+        errors: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/CatalogImportRowError' } }
+        review: { type: [string, 'null'], description: 'Identifica lo revisado; hace falta para confirmar. Nulo si hay errores.' }
+    CatalogImport:
+      type: object
+      required: [id, kind, fileName, createdBy, createdAt, rowCount, created, updated, unchanged]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [CUSTOMERS, PRODUCTS] }
+        fileName: { type: string }
+        createdBy: { type: [string, 'null'], description: Correo de quien hizo la carga. }
+        createdAt: { type: string, format: date-time }
+        rowCount: { type: integer }
+        created: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
     SetSequenceRequest:
       type: object
       required: [environment, documentType, nextValue]

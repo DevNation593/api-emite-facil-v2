@@ -84,6 +84,20 @@ export interface AuthSessions {
   user_id: string;
 }
 
+export interface CatalogImports {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  created_count: number;
+  file_name: string;
+  file_sha256: string;
+  id: Generated<string>;
+  kind: string;
+  row_count: number;
+  tenant_id: string;
+  unchanged_count: number;
+  updated_count: number;
+}
+
 export interface Certificates {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -516,6 +530,7 @@ export interface DB {
   audit_events: AuditEvents;
   auth_refresh_tokens: AuthRefreshTokens;
   auth_sessions: AuthSessions;
+  catalog_imports: CatalogImports;
   certificates: Certificates;
   customers: Customers;
   deliveries: Deliveries;
