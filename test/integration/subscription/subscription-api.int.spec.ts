@@ -155,6 +155,7 @@ describe('suscripciones en el panel', () => {
       ruc: s.ruc,
       accountEmail: owner.rows[0].email,
       plan: 'FREE',
+      planName: 'Gratis',
       status: 'ACTIVE',
       validUntil: null,
       modules: ['INVOICE', 'DEBIT_NOTE', 'CREDIT_NOTE'],
@@ -311,12 +312,12 @@ describe('suscripciones en el panel', () => {
     expect(again.body).toMatchObject({ validUntil: null, modules: [] });
   });
 
-  it('rechaza un plan, un estado o un submódulo desconocidos y la falta de campos', async () => {
+  it('rechaza un estado o un submódulo desconocidos y la falta de campos', async () => {
     const admin = await adminToken();
     const { tenant, userId } = await newOwner(http());
     const valid = { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] };
     for (const [body, field] of [
-      [{ ...valid, plan: 'GOLD' }, 'plan'],
+      [{ ...valid, plan: 'X'.repeat(21) }, 'plan'],
       [{ ...valid, status: 'PAUSED' }, 'status'],
       [{ ...valid, modules: ['INVOICE', 'PAYROLL'] }, 'modules[1]'],
       [{ ...valid, modules: [null] }, 'modules[0]'],
@@ -399,6 +400,7 @@ describe('suscripción de la empresa activa', () => {
       ).body;
     expect(await read()).toEqual({
       plan: 'FREE',
+      planName: 'Gratis',
       status: 'ACTIVE',
       validUntil: null,
       active: true,

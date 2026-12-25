@@ -1,4 +1,4 @@
-import { type Kysely, sql } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import { escapeLike } from '../common/like-terms.js';
 import { type PageResponse, pageRequest } from '../common/pagination.js';
@@ -11,10 +11,7 @@ import {
   canonicalModules,
   COMPANIES_PER_ACCOUNT,
   isActive,
-  isPlan,
   isStatus,
-  type Plan,
-  PLAN_QUOTAS,
   type Submodule,
   type SubscriptionStatus,
 } from './subscription-rules.js';
@@ -30,7 +27,8 @@ export interface SubscriptionView {
   tenantName: string;
   ruc: string | null;
   accountEmail: string;
-  plan: Plan;
+  plan: string;
+  planName: string;
   status: SubscriptionStatus;
   validUntil: string | null;
   modules: Submodule[];
@@ -45,7 +43,8 @@ export interface SubscriptionView {
 
 /** La suscripción de la empresa activa, como la ven sus miembros. */
 export interface TenantSubscriptionView {
-  plan: Plan;
+  plan: string;
+  planName: string;
   status: SubscriptionStatus;
   validUntil: string | null;
   /** Si hoy puede emitir: en prueba o activa, y sin vencer. */
@@ -60,7 +59,7 @@ export interface TenantSubscriptionView {
 }
 
 export interface SubscriptionChange {
-  plan: Plan;
+  plan: string;
   status: SubscriptionStatus;
   validUntil: string | null;
   modules: string[];
@@ -72,6 +71,8 @@ interface Row {
   ruc: string | null;
   accountEmail: string;
   plan: string;
+  planName: string;
+  documentsQuota: number | null;
   status: string;
   validUntil: string | null;
   modules: string[];
@@ -161,6 +162,7 @@ export class SubscriptionService {
         .where('user_id', '=', account)
         .forUpdate()
         .executeTakeFirstOrThrow();
+      if (change.plan !== previous.plan) await requireOffered(trx, change.plan);
       await trx
         .updateTable('account_subscriptions')
         .set({
@@ -199,6 +201,7 @@ export class SubscriptionService {
     const subscription = await this.get(access.tenantId);
     return {
       plan: subscription.plan,
+      planName: subscription.planName,
       status: subscription.status,
       validUntil: subscription.validUntil,
       active: isActive(subscription.status, subscription.validUntil, this.today()),
@@ -220,6 +223,7 @@ export class SubscriptionService {
       .selectFrom('tenant_subscriptions as s')
       .innerJoin('tenants as t', 't.id', 's.tenant_id')
       .innerJoin('account_subscriptions as a', 'a.user_id', 's.account_user_id')
+      .innerJoin('plans as p', 'p.code', 'a.plan')
       .innerJoin('users as u', 'u.id', 'a.user_id');
   }
 
@@ -230,6 +234,8 @@ export class SubscriptionService {
       't.name as tenantName',
       'u.email as accountEmail',
       'a.plan as plan',
+      'p.name as planName',
+      'p.document_quota as documentsQuota',
       'a.status as status',
       'a.valid_until as validUntil',
       's.modules as modules',
@@ -245,10 +251,18 @@ export class SubscriptionService {
   }
 }
 
+/** Solo se pasa a una cuenta a un plan que se ofrece; la que ya tiene otro lo conserva. */
+async function requireOffered(trx: Transaction<DB>, code: string): Promise<void> {
+  const plan = await trx.selectFrom('plans').select('offered').where('code', '=', code).executeTakeFirst();
+  if (plan?.offered !== true) {
+    throw new ApiException(422, 'PLAN_NOT_AVAILABLE', 'Ese plan no existe o ya no se ofrece');
+  }
+}
+
 function view(row: Row): SubscriptionView {
   // La base lo restringe con CHECK; si no cuadra, es un dato corrupto.
-  if (!isPlan(row.plan) || !isStatus(row.status)) {
-    throw new Error(`Suscripción con plan o estado desconocido: ${row.plan} ${row.status}`);
+  if (!isStatus(row.status)) {
+    throw new Error(`Suscripción con estado desconocido: ${row.status}`);
   }
   return {
     tenantId: row.tenantId,
@@ -256,11 +270,12 @@ function view(row: Row): SubscriptionView {
     ruc: row.ruc,
     accountEmail: row.accountEmail,
     plan: row.plan,
+    planName: row.planName,
     status: row.status,
     validUntil: row.validUntil,
     modules: canonicalModules(row.modules),
     documentsUsed: Number(row.documentsUsed),
-    documentsQuota: PLAN_QUOTAS[row.plan],
+    documentsQuota: row.documentsQuota,
     testDocuments: Number(row.testDocuments),
     companiesUsed: Number(row.companiesUsed),
     companiesLimit: COMPANIES_PER_ACCOUNT,

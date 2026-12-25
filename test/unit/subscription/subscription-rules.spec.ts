@@ -2,7 +2,6 @@ import {
   canonicalModules,
   isActive,
   moduleOfDocumentType,
-  PLAN_QUOTAS,
   periodStart,
   withinQuota,
 } from '../../../src/subscription/subscription-rules.js';
@@ -44,15 +43,14 @@ it('los submódulos quedan en su orden, sin repetir ni colar desconocidos', () =
   ]);
 });
 
-it('los cupos de cada plan son los de la portada', () => {
-  expect(PLAN_QUOTAS).toEqual({ FREE: 15, ENTREPRENEUR: 80, SME: 250, ENTERPRISE: null });
+it('el mes del cupo empieza el día primero', () => {
   expect(periodStart('2026-12-16')).toBe('2026-12-01');
 });
 
-it('se emite mientras lo usado no llegue al cupo; Empresa no tiene límite', () => {
-  expect(withinQuota('FREE', 14)).toBe(true);
-  expect(withinQuota('FREE', 15)).toBe(false);
-  expect(withinQuota('SME', 249)).toBe(true);
-  expect(withinQuota('SME', 250)).toBe(false);
-  expect(withinQuota('ENTERPRISE', 1_000_000)).toBe(true);
+it('se emite mientras lo usado no llegue al cupo; sin cupo no hay límite', () => {
+  expect(withinQuota(15, 14)).toBe(true);
+  expect(withinQuota(15, 15)).toBe(false);
+  // El cupo del plan bajó con la cuenta ya por encima.
+  expect(withinQuota(10, 14)).toBe(false);
+  expect(withinQuota(null, 1_000_000)).toBe(true);
 });

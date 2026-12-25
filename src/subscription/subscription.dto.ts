@@ -1,19 +1,22 @@
 import {
   JsonEnum,
   JsonLocalDate,
+  JsonString,
   JsonStringList,
   NotNull,
   NotNullElements,
   PatternElements,
   Size,
 } from '../common/constraints.js';
-import { PLANS, STATUSES, SUBMODULES, type Plan, type SubscriptionStatus } from './subscription-rules.js';
+import { STATUSES, SUBMODULES, type SubscriptionStatus } from './subscription-rules.js';
 
 /** Cuerpo de PUT /admin/subscriptions/{tenantId}. Los submódulos repetidos cuentan una vez. */
 export class UpdateSubscriptionDto {
-  @JsonEnum(PLANS)
+  /** El código de un plan; que exista y se ofrezca lo comprueba el servicio. */
+  @JsonString()
   @NotNull()
-  plan!: Plan;
+  @Size({ max: 20 })
+  plan!: string;
 
   @JsonEnum(STATUSES)
   @NotNull()

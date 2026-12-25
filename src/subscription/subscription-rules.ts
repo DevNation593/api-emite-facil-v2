@@ -1,5 +1,5 @@
 /**
- * Reglas de la suscripción: planes, estados, submódulos y si se puede emitir. El plan, el estado y la
+ * Reglas de la suscripción: estados, submódulos, cupo y si se puede emitir. El plan, el estado y la
  * vigencia son de la cuenta del propietario y cubren todas sus empresas; los submódulos son de cada
  * empresa. Sin base ni Nest: las usan el servicio, el panel de administración, la emisión y el alta de
  * empresas.
@@ -16,24 +16,12 @@ export const SUBMODULES = [
 ] as const;
 export type Submodule = (typeof SUBMODULES)[number];
 
-export const PLANS = ['FREE', 'ENTREPRENEUR', 'SME', 'ENTERPRISE'] as const;
-export type Plan = (typeof PLANS)[number];
+/** El plan de las cuentas nuevas. Los demás, con sus cupos y precios, están en la tabla plans. */
+export const FREE_PLAN = 'FREE';
 
 /** TRIAL y ACTIVE emiten mientras estén vigentes; SUSPENDED y CANCELLED no. */
 export const STATUSES = ['TRIAL', 'ACTIVE', 'SUSPENDED', 'CANCELLED'] as const;
 export type SubscriptionStatus = (typeof STATUSES)[number];
-
-/**
- * Comprobantes autorizados en producción por mes de cada plan, sumando todas las empresas de la cuenta
- * (los de la portada); null, sin límite. Al llegar al cupo la cuenta no emite más en producción hasta el
- * mes siguiente o hasta subir de plan. El ambiente de pruebas no cuenta.
- */
-export const PLAN_QUOTAS: Readonly<Record<Plan, number | null>> = {
-  FREE: 15,
-  ENTREPRENEUR: 80,
-  SME: 250,
-  ENTERPRISE: null,
-};
 
 /**
  * Empresas por cuenta, con cualquier plan. Las cuentas que crearon varias cuando el plan lo admitía las
@@ -47,9 +35,8 @@ export const COMPANIES_PER_ACCOUNT = 1;
  */
 export const UNCOUNTED_FINAL_STATES = ['RETURNED', 'NOT_AUTHORIZED', 'XSD_INVALID'] as const;
 
-/** Si con `used` comprobantes (autorizados en el mes más en trámite) la cuenta puede emitir otro. */
-export function withinQuota(plan: Plan, used: number): boolean {
-  const quota = PLAN_QUOTAS[plan];
+/** Si con `used` comprobantes (autorizados en el mes más en trámite) cabe otro en el cupo; null, sin límite. */
+export function withinQuota(quota: number | null, used: number): boolean {
   return quota === null || used < quota;
 }
 
@@ -67,10 +54,6 @@ export function moduleOfDocumentType(code: string): Submodule {
   const module = MODULE_BY_DOCUMENT_TYPE[code];
   if (module === undefined) throw new Error(`Tipo de comprobante sin submódulo: ${code}`);
   return module;
-}
-
-export function isPlan(value: string): value is Plan {
-  return (PLANS as readonly string[]).includes(value);
 }
 
 export function isStatus(value: string): value is SubscriptionStatus {
