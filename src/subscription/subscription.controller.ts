@@ -26,8 +26,9 @@ export class AdminSubscriptionController {
     @Query('size', new IntQueryPipe(20)) size: number,
     @Query('q', new StringQueryPipe('')) q: string,
     @Query('status', new StringQueryPipe('')) status: string,
+    @Query('payment', new StringQueryPipe('')) payment: string,
   ): Promise<PageResponse<SubscriptionView>> {
-    return this.service.list(q, status.trim(), page, size);
+    return this.service.list(q, status.trim(), payment.trim(), page, size);
   }
 
   @Get(':tenantId')

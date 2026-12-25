@@ -388,6 +388,31 @@ export interface StateEvents {
   tenant_id: string;
 }
 
+export interface SubscriptionPayments {
+  account_user_id: string;
+  amount: Numeric;
+  covers_from: string;
+  covers_to: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  idempotency_key: string;
+  method: string;
+  note: string | null;
+  number: Generated<Int8>;
+  paid_on: string;
+  period: string;
+  plan: string;
+  previous_plan: string;
+  previous_status: string;
+  previous_valid_until: string | null;
+  reference: string | null;
+  request_hash: string;
+  void_reason: string | null;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
 export interface Taxpayers {
   accounting_required: Generated<boolean>;
   created_at: Generated<Timestamp>;
@@ -515,6 +540,7 @@ export interface DB {
   sri_attempts: SriAttempts;
   sri_messages: SriMessages;
   state_events: StateEvents;
+  subscription_payments: SubscriptionPayments;
   tax_rates: TaxRates;
   taxpayers: Taxpayers;
   tenant_subscriptions: TenantSubscriptions;

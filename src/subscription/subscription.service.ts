@@ -1,4 +1,4 @@
-import { type Kysely, sql, type Transaction } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import { escapeLike } from '../common/like-terms.js';
 import { type PageResponse, pageRequest } from '../common/pagination.js';
@@ -7,6 +7,8 @@ import type { DB } from '../database/schema.js';
 import type { UserIdentity } from '../identity/request-identity.js';
 import { fiscalDateOf } from '../sequence/fiscal-clock.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
+import { DUE_SOON_DAYS, isPaymentStatus, type PaymentStatus } from './payment-rules.js';
+import { requireOffered } from './plan.service.js';
 import {
   canonicalModules,
   COMPANIES_PER_ACCOUNT,
@@ -38,6 +40,10 @@ export interface SubscriptionView {
   testDocuments: number;
   companiesUsed: number;
   companiesLimit: number;
+  /** Cómo va el pago de la cuenta: sale del plan y la vigencia. */
+  paymentStatus: PaymentStatus;
+  /** El último pago sin anular de la cuenta. */
+  lastPayment: { paidOn: string; amount: string } | null;
   updatedAt: string;
 }
 
@@ -79,6 +85,8 @@ interface Row {
   documentsUsed: string | number;
   testDocuments: string | number;
   companiesUsed: string | number;
+  paymentStatus: PaymentStatus;
+  lastPayment: { paidOn: string; amount: string } | null;
   updatedAt: Date;
 }
 
@@ -98,16 +106,18 @@ export class SubscriptionService {
   async list(
     term: string,
     status: string,
+    payment: string,
     page: number,
     size: number,
   ): Promise<PageResponse<SubscriptionView>> {
     const request = pageRequest(page, size);
     const escaped = escapeLike(term);
-    if (status !== '' && !isStatus(status)) {
+    if ((status !== '' && !isStatus(status)) || (payment !== '' && !isPaymentStatus(payment))) {
       throw new ApiException(400, 'MALFORMED_REQUEST', 'La petición está mal formada');
     }
     let filtered = this.base();
     if (status !== '') filtered = filtered.where('a.status', '=', status);
+    if (payment !== '') filtered = filtered.where(paymentStatus(this.today()), '=', payment as PaymentStatus);
     if (escaped !== '') {
       filtered = filtered.where((eb) =>
         eb.or([
@@ -247,16 +257,25 @@ export class SubscriptionService {
       authorizedThisMonth(sql.ref('a.user_id'), today, PRODUCTION).as('documentsUsed'),
       authorizedThisMonth(sql.ref('a.user_id'), today, TESTING).as('testDocuments'),
       companiesOf(sql.ref('a.user_id')).as('companiesUsed'),
+      paymentStatus(today).as('paymentStatus'),
+      sql<Row['lastPayment']>`(SELECT json_build_object('paidOn', y.paid_on, 'amount', y.amount::text)
+        FROM subscription_payments y WHERE y.account_user_id = a.user_id AND y.voided_at IS NULL
+        ORDER BY y.number DESC LIMIT 1)`.as('lastPayment'),
     ]);
   }
 }
 
-/** Solo se pasa a una cuenta a un plan que se ofrece; la que ya tiene otro lo conserva. */
-async function requireOffered(trx: Transaction<DB>, code: string): Promise<void> {
-  const plan = await trx.selectFrom('plans').select('offered').where('code', '=', code).executeTakeFirst();
-  if (plan?.offered !== true) {
-    throw new ApiException(422, 'PLAN_NOT_AVAILABLE', 'Ese plan no existe o ya no se ofrece');
-  }
+/**
+ * La situación de pago de la cuenta `a` con el plan `p` el día `today` (Ecuador). Va en SQL porque la lista
+ * filtra por ella.
+ */
+function paymentStatus(today: string) {
+  return sql<PaymentStatus>`CASE
+    WHEN p.monthly_price = 0 AND coalesce(p.yearly_price, 0) = 0 THEN 'FREE'
+    WHEN a.valid_until IS NULL THEN 'NO_DATE'
+    WHEN a.valid_until < ${today}::date THEN 'OVERDUE'
+    WHEN a.valid_until <= ${today}::date + ${DUE_SOON_DAYS}::int THEN 'DUE_SOON'
+    ELSE 'CURRENT' END`;
 }
 
 function view(row: Row): SubscriptionView {
@@ -279,6 +298,8 @@ function view(row: Row): SubscriptionView {
     testDocuments: Number(row.testDocuments),
     companiesUsed: Number(row.companiesUsed),
     companiesLimit: COMPANIES_PER_ACCOUNT,
+    paymentStatus: row.paymentStatus,
+    lastPayment: row.lastPayment,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
