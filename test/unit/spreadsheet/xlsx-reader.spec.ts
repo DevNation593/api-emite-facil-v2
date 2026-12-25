@@ -111,3 +111,50 @@ it.each([
 ])('%s es ilegible', (_name, file) => {
   expect(() => readSheet(file(), 'Datos', LIMITS)).toThrow(XlsxUnreadableError);
 });
+
+it('una fecha no es un número: Excel convierte 10.5 en 10-may', () => {
+  const styles = (formats: string, ids: number[]) =>
+    `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts>${formats}</numFmts>` +
+    `<cellStyleXfs><xf numFmtId="14"/></cellStyleXfs><cellXfs>${ids.map((id) => `<xf numFmtId="${id}"/>`).join('')}</cellXfs></styleSheet>`;
+  const kinds = (formats: string, ids: number[]) => {
+    const row = `<row r="1">${ids.map((_, i) => `<c s="${i}"><v>46152</v></c>`).join('')}</row>`;
+    const file = zipOf({ ...workbookParts('Datos', row), 'xl/styles.xml': styles(formats, ids) });
+    return [...readSheet(file, 'Datos', LIMITS)![0]!.cells.values()].map((cell) => cell.kind);
+  };
+  // General, entero, moneda, porcentaje, texto; fecha corta, día y mes, hora, minutos.
+  expect(kinds('', [0, 1, 7, 9, 49, 14, 16, 20, 45])).toEqual([
+    'number', 'number', 'number', 'number', 'number', 'error', 'error', 'error', 'error',
+  ]);
+  const format = (id: number, code: string) => `<numFmt numFmtId="${id}" formatCode="${code}"/>`;
+  expect(
+    kinds(format(164, 'dd/mm/yyyy') + format(165, '[h]:mm') + format(166, '[Red]#,##0.00&quot; dólares&quot;') + format(167, '[$$-300A]\\ #,##0.00'), [164, 165, 166, 167]),
+  ).toEqual(['error', 'error', 'number', 'number']);
+});
+
+it('un texto con muchos espacios dentro no detiene el proceso', () => {
+  const text = `x${' '.repeat(30_000)}x`;
+  const started = performance.now();
+  const rows = Array.from({ length: 3 }, (_, i) => `<row r="${i + 1}"><c t="inlineStr"><is><t>${text}</t></is></c></row>`);
+  expect(readSheet(workbook('Datos', rows.join('')), 'Datos', LIMITS)).toHaveLength(3);
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
+it('un texto más largo de lo que admite Excel es un archivo ilegible', () => {
+  const cell = '<row r="1"><c r="A1" t="s"><v>0</v></c></row>';
+  expect(firstCell(cell, ['x'.repeat(32_767)])?.text).toHaveLength(32_767);
+  expect(() => firstCell(cell, ['x'.repeat(32_768)])).toThrow(XlsxUnreadableError);
+});
+
+it('rechaza un ZIP con entradas que comparten los mismos bytes', () => {
+  const zip = zipOf(workbookParts('Datos', '<row r="1"><c r="A1"><v>1</v></c></row>'));
+  const end = zip.length - 22;
+  const count = zip.readUInt16LE(end + 10);
+  const start = zip.readUInt32LE(end + 16);
+  const central = zip.subarray(start, end);
+  const tail = Buffer.from(zip.subarray(end));
+  tail.writeUInt16LE(count * 50, 8);
+  tail.writeUInt16LE(count * 50, 10);
+  tail.writeUInt32LE(central.length * 50, 12);
+  const file = Buffer.concat([zip.subarray(0, start), ...Array.from({ length: 50 }, () => central), tail]);
+  expect(() => readSheet(file, 'Datos', LIMITS)).toThrow(XlsxUnreadableError);
+});

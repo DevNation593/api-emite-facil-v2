@@ -46,7 +46,7 @@ const MAX_UNZIPPED_BYTES = 20_000_000;
 
 const REQUIRED = 'Es obligatoria';
 const NOT_AN_OPTION = 'Elija una opción de la lista';
-const BAD_CELL = 'La celda tiene un error o un valor que no es texto ni número';
+const BAD_CELL = 'La celda tiene una fecha, un error u otro valor que no es texto ni número';
 const BAD_IDENTIFICATION =
   'No tiene el formato de su tipo. Si empieza con cero, revise que Excel no lo haya quitado';
 const BAD_PRICE = 'Debe ser un número sin signo, con hasta 6 decimales';
@@ -167,7 +167,10 @@ function readRows(file: Buffer, kind: ImportKind): SheetRow[] {
 
 const useTemplate = (kind: ImportKind) => `use la plantilla de ${SHEET_NAMES[kind].toLowerCase()}`;
 
-/** En qué columna de la hoja está cada campo. La primera con ese nombre manda. */
+/**
+ * En qué columna de la hoja está cada campo. La primera con ese nombre manda. También han de estar las opcionales:
+ * con «Correo» renombrada, los clientes quedarían sin correo y nadie lo notaría.
+ */
 function locate<F extends string>(
   header: SheetRow,
   columns: ReadonlyArray<ImportColumn<F>>,
@@ -179,10 +182,10 @@ function locate<F extends string>(
     if (!positions.has(name)) positions.set(name, position);
   }
   const located = new Map<F, number>();
-  for (const { field, header: name, required } of columns) {
+  for (const { field, header: name } of columns) {
     const position = positions.get(fold(name));
-    if (position !== undefined) located.set(field, position);
-    else if (required) throw invalidFile(`Falta la columna «${name}»: ${useTemplate(kind)}`);
+    if (position === undefined) throw invalidFile(`Falta la columna «${name}»: ${useTemplate(kind)}`);
+    located.set(field, position);
   }
   return located;
 }

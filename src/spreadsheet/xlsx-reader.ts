@@ -10,7 +10,7 @@ import { readXml, type XmlHandler } from '../xml/secure-sax.js';
  */
 
 export interface SheetCell {
-  /** 'error' es una celda con #N/A y similares, o con un valor lógico. */
+  /** 'error' es una celda con #N/A y similares, con un valor lógico o con una fecha. */
   kind: 'text' | 'number' | 'error';
   text: string;
 }
@@ -37,10 +37,14 @@ export class XlsxTooLargeError extends Error {}
 const WORKBOOK = 'xl/workbook.xml';
 const WORKBOOK_RELATIONS = 'xl/_rels/workbook.xml.rels';
 const SHARED_STRINGS = 'xl/sharedStrings.xml';
+const STYLES = 'xl/styles.xml';
 const SHEET = /^xl\/worksheets\/[^/]+\.xml$/;
 
 /** Las columnas desde esta se ignoran: ninguna plantilla llega tan lejos. */
 const MAX_COLUMNS = 50;
+/** Lo que Excel admite en una celda, y en el código de un formato. */
+const MAX_CELL_TEXT = 32_767;
+const MAX_FORMAT_CODE = 255;
 
 /** null si el libro no tiene esa hoja. Omite las filas sin ninguna celda con contenido. */
 export function readSheet(file: Buffer, sheetName: string, limits: XlsxLimits): SheetRow[] | null {
@@ -49,7 +53,13 @@ export function readSheet(file: Buffer, sheetName: string, limits: XlsxLimits): 
     const path = sheetPath(parts, sheetName);
     if (path === null) return null;
     const shared = parts[SHARED_STRINGS];
-    return readRows(required(parts, path), shared === undefined ? [] : readSharedStrings(shared), limits.maxRows);
+    const styles = parts[STYLES];
+    return readRows(
+      required(parts, path),
+      shared === undefined ? [] : readSharedStrings(shared),
+      styles === undefined ? new Set() : readDateStyles(styles),
+      limits.maxRows,
+    );
   } catch (error) {
     if (error instanceof XlsxTooLargeError) throw error;
     // El motivo no lleva el contenido del archivo: solo el tipo de fallo.
@@ -59,11 +69,13 @@ export function readSheet(file: Buffer, sheetName: string, limits: XlsxLimits): 
 
 function unzip(file: Buffer, maxBytes: number): Record<string, Uint8Array> {
   let size = 0;
+  let compressed = 0;
   return unzipSync(file, {
     filter: (part) => {
-      if (part.name !== WORKBOOK && part.name !== WORKBOOK_RELATIONS && part.name !== SHARED_STRINGS && !SHEET.test(part.name)) {
-        return false;
-      }
+      if (![WORKBOOK, WORKBOOK_RELATIONS, SHARED_STRINGS, STYLES].includes(part.name) && !SHEET.test(part.name)) return false;
+      // Entre todas no pueden ocupar más que el archivo, salvo que compartan bytes para multiplicar el trabajo.
+      compressed += part.size;
+      if (compressed > file.length) throw new Error('Entradas solapadas');
       // fflate reserva justo lo declarado: quien declare de menos recibe un XML cortado, no más memoria.
       size += part.originalSize;
       if (size > maxBytes) throw new XlsxTooLargeError('El contenido descomprimido pasa del límite');
@@ -113,6 +125,13 @@ function unescape(text: string): string {
   return text.replace(/_x([0-9A-Fa-f]{4})_/g, (_match, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
 }
 
+/** El texto de una celda, o '' si está en blanco. */
+function cellText(raw: string): string {
+  const text = unescape(raw);
+  if (text.length > MAX_CELL_TEXT) throw new Error('Texto demasiado largo para una celda');
+  return strip(text.replaceAll('\u00a0', ' ')) === '' ? '' : text;
+}
+
 /** Junta el texto de los <t>, salvo los de la guía fonética (<rPh>). */
 class TextCollector {
   private text = '';
@@ -137,8 +156,9 @@ class TextCollector {
     if (local === 't') this.inText = false;
   }
 
+  /** '' si está en blanco. */
   result(): string {
-    return unescape(this.text);
+    return cellText(this.text);
   }
 }
 
@@ -173,32 +193,71 @@ function rowNumber(text: string): number {
   return Number(text);
 }
 
-const isBlank = (text: string) => strip(text.replaceAll('\u00a0', ' ')) === '';
+/** Los formatos de fecha y hora que Excel trae de serie, incluidos los de las versiones asiáticas. */
+const isBuiltInDate = (id: number) =>
+  (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58);
 
-function cellOf(type: string, raw: string, inline: string, shared: string[]): SheetCell | null {
+/** Si un formato propio enseña día, mes, año u hora, sin contar textos literales, colores ni monedas. */
+function isDateFormat(code: string): boolean {
+  if (code.length > MAX_FORMAT_CODE) throw new Error('Formato no válido');
+  if (/\[(h+|m+|s+)\]/i.test(code)) return true;
+  return /[dmyhs]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|[\\_*]./g, '').replace(/General/gi, ''));
+}
+
+/** Los estilos de celda (su posición en <cellXfs>) con formato de fecha u hora. */
+function readDateStyles(part: Uint8Array): ReadonlySet<number> {
+  const customDates = new Map<number, boolean>();
+  const dates = new Set<number>();
+  let inCellStyles = false;
+  let index = 0;
+  read(part, {
+    open: (_uri, local, attributes) => {
+      const id = Number(attribute(attributes, 'numFmtId') ?? 0);
+      if (local === 'cellXfs') inCellStyles = true;
+      else if (local === 'numFmt') customDates.set(id, isDateFormat(attribute(attributes, 'formatCode') ?? ''));
+      else if (local === 'xf' && inCellStyles) {
+        if (customDates.get(id) ?? isBuiltInDate(id)) dates.add(index);
+        index++;
+      }
+    },
+    close: (_uri, local) => {
+      if (local === 'cellXfs') inCellStyles = false;
+    },
+  });
+  return dates;
+}
+
+function cellOf(type: string, raw: string, inline: string, shared: string[], isDate: boolean): SheetCell | null {
   switch (type) {
     case 'inlineStr':
-      return isBlank(inline) ? null : { kind: 'text', text: inline };
+      return inline === '' ? null : { kind: 'text', text: inline };
     case 's': {
       if (raw === '') return null;
       const text = /^[0-9]+$/.test(raw) ? shared[Number(raw)] : undefined;
       if (text === undefined) throw new Error('Texto compartido inexistente');
-      return isBlank(text) ? null : { kind: 'text', text };
+      return text === '' ? null : { kind: 'text', text };
     }
-    case 'str':
-    case 'd': {
-      const text = unescape(raw);
-      return isBlank(text) ? null : { kind: 'text', text };
+    case 'str': {
+      const text = cellText(raw);
+      return text === '' ? null : { kind: 'text', text };
     }
     case 'e':
     case 'b':
+    case 'd':
       return raw === '' ? null : { kind: 'error', text: '' };
     default:
-      return raw === '' ? null : { kind: 'number', text: plainSpreadsheetNumber(raw) };
+      if (raw === '') return null;
+      // Excel convierte «10.5» o «3-5» en una fecha y guarda su número de serie: no es lo que se escribió.
+      return isDate ? { kind: 'error', text: '' } : { kind: 'number', text: plainSpreadsheetNumber(raw) };
   }
 }
 
-function readRows(part: Uint8Array, shared: string[], maxRows: number): SheetRow[] {
+function readRows(
+  part: Uint8Array,
+  shared: string[],
+  dateStyles: ReadonlySet<number>,
+  maxRows: number,
+): SheetRow[] {
   const rows: SheetRow[] = [];
   const inline = new TextCollector();
   let number = 0;
@@ -206,6 +265,7 @@ function readRows(part: Uint8Array, shared: string[], maxRows: number): SheetRow
   let cells = new Map<number, SheetCell>();
   let type = '';
   let raw = '';
+  let isDate = false;
   let inValue = false;
   read(part, {
     open: (_uri, local, attributes) => {
@@ -219,6 +279,7 @@ function readRows(part: Uint8Array, shared: string[], maxRows: number): SheetRow
         column = given === undefined ? column + 1 : columnOf(given);
         type = attribute(attributes, 't') ?? 'n';
         raw = '';
+        isDate = dateStyles.has(Number(attribute(attributes, 's') ?? 0));
         inline.reset();
       }
       inValue = local === 'v';
@@ -232,7 +293,7 @@ function readRows(part: Uint8Array, shared: string[], maxRows: number): SheetRow
       inline.close(local);
       if (local === 'v') inValue = false;
       else if (local === 'c' && column < MAX_COLUMNS) {
-        const cell = cellOf(type, raw, inline.result(), shared);
+        const cell = cellOf(type, raw, inline.result(), shared, isDate);
         if (cell !== null) cells.set(column, cell);
       } else if (local === 'row' && cells.size > 0) {
         if (rows.length === maxRows) throw new XlsxTooLargeError('Demasiadas filas');

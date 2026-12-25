@@ -5,14 +5,15 @@
 const WHITESPACE_CHARS =
   '\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000';
 const LEADING = new RegExp(`^[${WHITESPACE_CHARS}]+`);
-const TRAILING = new RegExp(`[${WHITESPACE_CHARS}]+$`);
+const ONE_WHITESPACE = new RegExp(`^[${WHITESPACE_CHARS}]$`);
 
 /** Quita los espacios (WHITESPACE_CHARS) de los extremos. */
 export function strip(value: string): string {
-  return value.replace(LEADING, '').replace(TRAILING, '');
+  // Desde el final y no con `[…]+$`, que tarda el cuadrado de los espacios interiores.
+  let end = value.length;
+  while (end > 0 && isWhitespaceChar(value[end - 1]!)) end--;
+  return value.slice(0, end).replace(LEADING, '');
 }
-
-const ONE_WHITESPACE = new RegExp(`^[${WHITESPACE_CHARS}]$`);
 
 /** Como `Character.isWhitespace` sobre un solo carácter. */
 export function isWhitespaceChar(character: string): boolean {

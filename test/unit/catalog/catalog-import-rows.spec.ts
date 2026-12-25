@@ -72,6 +72,7 @@ describe('un archivo que no sirve', () => {
   it.each<[string, () => Buffer, string]>([
     ['no es xlsx', () => Buffer.from('cédula;nombre'), 'El archivo no es un Excel (.xlsx) que se pueda leer'],
     ['es de productos', () => sheet('Productos', PRODUCT_HEADERS, [SERVICE]), 'El archivo no tiene la hoja «Clientes»: use la plantilla de clientes'],
+    ['le falta una columna opcional', () => sheet('Clientes', CUSTOMER_HEADERS.map((h) => (h === 'Correo' ? 'Correo electrónico' : h)), [ANA]), 'Falta la columna «Correo»: use la plantilla de clientes'],
     ['le falta una columna', () => sheet('Clientes', CUSTOMER_HEADERS.filter((h) => h !== 'Identificación'), [ANA]), 'Falta la columna «Identificación»: use la plantilla de clientes'],
     ['es la plantilla sin llenar', () => customerTemplate(TYPES), 'El archivo no tiene filas con datos'],
     ['tiene la hoja vacía', () => sheet('Clientes', [], []), 'El archivo no tiene filas con datos'],
@@ -154,7 +155,7 @@ it('el precio guardado como número se lee como se ve, y el de texto admite coma
 it('una celda con un error de Excel se señala, y la fila es la de Excel', () => {
   const parsed = rawProducts(`<row r="9">${text('A')}<c t="e"><v>#N/A</v></c><c><v>1</v></c>${text('15%')}</row>`);
   expect(parsed.errors).toEqual([
-    { row: 9, column: 'Nombre', message: 'La celda tiene un error o un valor que no es texto ni número' },
+    { row: 9, column: 'Nombre', message: 'La celda tiene una fecha, un error u otro valor que no es texto ni número' },
   ]);
 });
 

@@ -102,7 +102,7 @@ it('con un error no guarda ninguna fila', async () => {
 });
 
 it('devuelve los 100 primeros errores y cuántos hay', async () => {
-  const rows = Array.from({ length: 150 }, () => ['', 'x', 'X', '', '', '']);
+  const rows = Array.from({ length: 150 }, () => ['', '', 'X', '', '', '']);
   const res = await preview(owner, 'customers', file('customers', rows)).expect(200);
   expect(res.body.errors).toHaveLength(100);
   expect(res.body.errorCount).toBe(300);
