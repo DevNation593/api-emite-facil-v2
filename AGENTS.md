@@ -17,7 +17,7 @@ API y worker del SaaS de facturación electrónica para Ecuador, en Node 24, Typ
 - `db/migration/`: migraciones SQL `V1`, `V2`…, que aplica `npm run migrate` (`src/database/migrator.ts`) y, al llegar a `main`, el workflow `migrate.yml`; lo nuevo va como la siguiente versión. Una migración publicada no se edita: se añade otra (el migrador lo detecta por su huella).
 - `resources/xsd/`: XSD y XML de ejemplo del SRI, resueltos sin red.
 - `contracts/openapi.yaml`: contrato de la API.
-- `test/unit/`, `test/integration/` (Testcontainers), `test/golden/` (casos de referencia versionados).
+- `test/unit/`, `test/integration/` (Testcontainers), `test/golden/` (casos de referencia versionados), `test/load/` (carga con k6, contra una pila local desechable).
 - `infra/`, `docs/`, `scripts/`: infraestructura local, documentación y utilidades.
 
 ## Comandos

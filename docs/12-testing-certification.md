@@ -42,6 +42,8 @@ G1 compilación / cobertura crítica; G2 XSD + firma independiente; G3 SRI certi
 
 **Pruebas de esta API.** Unitarias (`test/unit`), casos de referencia versionados (`test/golden`: cálculos, XML, firma, RIDE, respuestas HTTP y del SRI) y de integración con PostgreSQL, RabbitMQ, Redis y un servidor S3 reales (`test/integration`, Testcontainers), con un SRI y un servidor SMTP simulados. Las pruebas con navegador del recorrido completo no están en este repositorio.
 
+**Pruebas de carga.** `test/load` (k6): lecturas, emisión repartida entre empresas y emisión concentrada en un punto, contra una pila local desechable y un SRI simulado; al final se comprueba que no haya secuenciales repetidos ni saltados. Sirven para comparar versiones, no para afirmar la capacidad de producción: el despliegue sin worker (tick, doc 13) y varias instancias no están cubiertos. Cómo correrlas, en [`test/load/README.md`](../test/load/README.md).
+
 ## Evidencias
 Guardar resultados sin datos personales sensibles, fecha, ambiente, versión de XSD/ficha, hash XML, captura de códigos SRI y reporte de fallos. Certificación es del proceso/ambiente habilitado por SRI; no prometer certificado de homologación universal si no existe como tal.
 
