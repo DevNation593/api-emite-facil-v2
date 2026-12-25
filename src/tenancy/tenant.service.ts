@@ -16,7 +16,7 @@ export class TenantService {
 
   /**
    * Crea la empresa y deja a quien la crea como su propietario, con su evento de auditoría. La empresa
-   * entra en la cuenta de quien la crea, si su plan admite otra (403 COMPANY_LIMIT_REACHED).
+   * entra en la cuenta de quien la crea, si no tiene ya una (403 COMPANY_LIMIT_REACHED).
    */
   create(user: UserIdentity, name: string): Promise<TenantView> {
     return this.db.transaction().execute(async (trx) => {

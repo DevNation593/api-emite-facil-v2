@@ -2,9 +2,7 @@ import type { Kysely, Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import type { DB } from '../database/schema.js';
 import { isActive, isPlan, moduleOfDocumentType, PLAN_QUOTAS, withinQuota } from './subscription-rules.js';
-import { quotaInUse } from './subscription-usage.js';
-
-const PRODUCTION = '2';
+import { PRODUCTION, quotaInUse } from './subscription-usage.js';
 
 /**
  * Comprueba, dentro de la transacción de la emisión y antes de reservar el secuencial, que la

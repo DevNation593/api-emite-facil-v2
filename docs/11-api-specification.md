@@ -14,14 +14,14 @@ Base `/api/v1`, JSON UTF-8, JWT de la API para personas o API key (`X-Api-Key`) 
 - **Roles por membresía:** `OWNER`, `ADMIN`, `BILLER`, `AUDITOR`. Todos leen; solo `OWNER` y `ADMIN` crean emisores, establecimientos y puntos (`403 ROLE_FORBIDDEN` en otro caso). Las API keys no tienen rol propio: usan el de `BILLER` y, además, crean productos.
 - **Suscripción y submódulos:** el plan, el estado y la vigencia son de la cuenta que crea las empresas y valen para todas ellas; los submódulos de comprobantes son de cada empresa. Una cuenta nueva queda en `FREE` y `ACTIVE`, sin vencimiento, y una empresa nueva con `INVOICE`, `CREDIT_NOTE` y `DEBIT_NOTE`. Los planes son los de la portada:
 
-  | Plan | Comprobantes al mes | Empresas |
-  |---|---|---|
-  | `FREE` | 15 | 1 |
-  | `ENTREPRENEUR` | 80 | 1 |
-  | `SME` | 250 | 3 |
-  | `ENTERPRISE` | sin límite | 10 |
+  | Plan | Comprobantes al mes |
+  |---|---|
+  | `FREE` | 15 |
+  | `ENTREPRENEUR` | 80 |
+  | `SME` | 250 |
+  | `ENTERPRISE` | sin límite |
 
-  Cuentan los comprobantes de producción de todas las empresas de la cuenta que el SRI autorizó desde la medianoche (Ecuador) del primero del mes; el ambiente de pruebas no cuenta. `POST /invoices`, `/credit-notes` y `/debit-notes` responden, antes de reservar el secuencial, `403 SUBSCRIPTION_INACTIVE` si la cuenta está suspendida, cancelada o pasó su `validUntil` (fecha de Ecuador) o si la empresa no tiene cuenta, `403 MODULE_NOT_ENABLED` si la empresa no tiene el submódulo del tipo, y en producción `403 DOCUMENT_QUOTA_REACHED` si los autorizados del mes más los que siguen en trámite ya llegan al cupo. Uno que el SRI no autoriza libera su lugar. `POST /tenants` responde `403 COMPANY_LIMIT_REACHED` si el plan no admite otra empresa; bajar de plan no quita las que ya tenía. Repetir la clave de idempotencia de un comprobante ya emitido lo sigue devolviendo.
+  Cuentan los comprobantes de producción de todas las empresas de la cuenta que el SRI autorizó desde la medianoche (Ecuador) del primero del mes; el ambiente de pruebas no cuenta y se informa aparte en `testDocuments`. `POST /invoices`, `/credit-notes` y `/debit-notes` responden, antes de reservar el secuencial, `403 SUBSCRIPTION_INACTIVE` si la cuenta está suspendida, cancelada o pasó su `validUntil` (fecha de Ecuador) o si la empresa no tiene cuenta, `403 MODULE_NOT_ENABLED` si la empresa no tiene el submódulo del tipo, y en producción `403 DOCUMENT_QUOTA_REACHED` si los autorizados del mes más los que siguen en trámite ya llegan al cupo. Uno que el SRI no autoriza libera su lugar. Cada cuenta lleva una sola empresa, con cualquier plan: `POST /tenants` responde `403 COMPANY_LIMIT_REACHED` si ya tiene una. Las cuentas que crearon varias cuando el plan lo admitía las conservan y emiten con todas. Repetir la clave de idempotencia de un comprobante ya emitido lo sigue devolviendo.
 - **Administración de la plataforma:** las rutas `/admin/*` son de las cuentas con `users.platform_admin`, que no se concede por la API (esas cuentas se crean con `npm run admin:create`). A cualquier otra persona responden `403 FORBIDDEN`, y a una API key `403 API_KEY_NOT_ALLOWED`. `GET /auth/me` dice si la cuenta lo es (`platformAdmin`).
 - **Aislamiento:** un recurso de otra empresa responde `404 NOT_FOUND` igual que uno inexistente.
 - **Correlación:** toda respuesta lleva `X-Correlation-ID`; se respeta el enviado por el cliente si cumple `[A-Za-z0-9._-]{1,64}`. El mismo valor aparece en cada línea de log de la petición y en el cuerpo de los errores.

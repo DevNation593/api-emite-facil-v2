@@ -9,16 +9,16 @@ import { fiscalDateOf } from '../sequence/fiscal-clock.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
 import {
   canonicalModules,
+  COMPANIES_PER_ACCOUNT,
   isActive,
   isPlan,
   isStatus,
   type Plan,
-  PLAN_COMPANIES,
   PLAN_QUOTAS,
   type Submodule,
   type SubscriptionStatus,
 } from './subscription-rules.js';
-import { authorizedThisMonth, companiesOf } from './subscription-usage.js';
+import { authorizedThisMonth, companiesOf, PRODUCTION, TESTING } from './subscription-usage.js';
 
 /**
  * La suscripción de una empresa tal como la ve el panel de administración: el plan, el estado, la
@@ -36,6 +36,8 @@ export interface SubscriptionView {
   modules: Submodule[];
   documentsUsed: number;
   documentsQuota: number | null;
+  /** Autorizados en el ambiente de pruebas este mes: informativo, no cuentan para el cupo. */
+  testDocuments: number;
   companiesUsed: number;
   companiesLimit: number;
   updatedAt: string;
@@ -51,6 +53,8 @@ export interface TenantSubscriptionView {
   modules: Submodule[];
   documentsUsed: number;
   documentsQuota: number | null;
+  /** Autorizados en el ambiente de pruebas este mes: informativo, no cuentan para el cupo. */
+  testDocuments: number;
   companiesUsed: number;
   companiesLimit: number;
 }
@@ -72,6 +76,7 @@ interface Row {
   validUntil: string | null;
   modules: string[];
   documentsUsed: string | number;
+  testDocuments: string | number;
   companiesUsed: string | number;
   updatedAt: Date;
 }
@@ -200,6 +205,7 @@ export class SubscriptionService {
       modules: subscription.modules,
       documentsUsed: subscription.documentsUsed,
       documentsQuota: subscription.documentsQuota,
+      testDocuments: subscription.testDocuments,
       companiesUsed: subscription.companiesUsed,
       companiesLimit: subscription.companiesLimit,
     };
@@ -232,7 +238,8 @@ export class SubscriptionService {
       // El RUC del primer emisor que registró la empresa.
       sql<string | null>`(SELECT x.ruc FROM taxpayers x WHERE x.tenant_id = t.id
         ORDER BY x.created_at, x.id LIMIT 1)`.as('ruc'),
-      authorizedThisMonth(sql.ref('a.user_id'), today).as('documentsUsed'),
+      authorizedThisMonth(sql.ref('a.user_id'), today, PRODUCTION).as('documentsUsed'),
+      authorizedThisMonth(sql.ref('a.user_id'), today, TESTING).as('testDocuments'),
       companiesOf(sql.ref('a.user_id')).as('companiesUsed'),
     ]);
   }
@@ -254,8 +261,9 @@ function view(row: Row): SubscriptionView {
     modules: canonicalModules(row.modules),
     documentsUsed: Number(row.documentsUsed),
     documentsQuota: PLAN_QUOTAS[row.plan],
+    testDocuments: Number(row.testDocuments),
     companiesUsed: Number(row.companiesUsed),
-    companiesLimit: PLAN_COMPANIES[row.plan],
+    companiesLimit: COMPANIES_PER_ACCOUNT,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
