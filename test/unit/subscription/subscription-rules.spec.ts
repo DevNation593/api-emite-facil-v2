@@ -2,7 +2,6 @@ import {
   canonicalModules,
   isActive,
   moduleOfDocumentType,
-  PLAN_COMPANIES,
   PLAN_QUOTAS,
   periodStart,
   withinQuota,
@@ -45,9 +44,8 @@ it('los submódulos quedan en su orden, sin repetir ni colar desconocidos', () =
   ]);
 });
 
-it('los cupos y las empresas de cada plan son los de la portada', () => {
+it('los cupos de cada plan son los de la portada', () => {
   expect(PLAN_QUOTAS).toEqual({ FREE: 15, ENTREPRENEUR: 80, SME: 250, ENTERPRISE: null });
-  expect(PLAN_COMPANIES).toEqual({ FREE: 1, ENTREPRENEUR: 1, SME: 3, ENTERPRISE: 10 });
   expect(periodStart('2026-12-16')).toBe('2026-12-01');
 });
 

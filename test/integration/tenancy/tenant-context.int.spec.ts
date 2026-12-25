@@ -40,12 +40,8 @@ async function createTenant(token: string): Promise<string> {
     .send({ name: 'Empresa' })
     .expect(201);
   const id = (res.body as { id: string }).id;
-  // Plan Empresa para la cuenta: estas pruebas crean varias empresas con la misma persona.
-  await db.query(
-    `UPDATE account_subscriptions SET plan = 'ENTERPRISE'
-      WHERE user_id = (SELECT account_user_id FROM tenant_subscriptions WHERE tenant_id = $1)`,
-    [id],
-  );
+  // Fuera de la cuenta: cada una lleva una sola empresa y estas pruebas crean varias con la misma persona.
+  await db.query('UPDATE tenant_subscriptions SET account_user_id = NULL WHERE tenant_id = $1', [id]);
   return id;
 }
 

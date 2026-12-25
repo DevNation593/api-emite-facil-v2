@@ -66,6 +66,19 @@ function createTenant(token: string, name = 'Otra empresa') {
   return http().post('/api/v1/tenants').set('Authorization', bearer(token)).send({ name });
 }
 
+/** Otra empresa en la cuenta de esa persona, por SQL: como las que se crearon cuando el plan admitía varias. */
+async function earlierCompany(userId: string): Promise<string> {
+  const id = (await db.query(`INSERT INTO tenants (name) VALUES ('Empresa anterior') RETURNING id`)).rows[0].id as string;
+  await db.query(`INSERT INTO memberships (user_id, tenant_id, role) VALUES ($1, $2, 'OWNER')`, [userId, id]);
+  await db.query('UPDATE tenant_subscriptions SET account_user_id = $1 WHERE tenant_id = $2', [userId, id]);
+  return id;
+}
+
+async function ownerOf(tenant: string): Promise<string> {
+  const row = await db.query('SELECT account_user_id AS id FROM tenant_subscriptions WHERE tenant_id = $1', [tenant]);
+  return row.rows[0].id as string;
+}
+
 function change(
   admin: string,
   tenant: string,
@@ -146,6 +159,7 @@ describe('suscripciones en el panel', () => {
       validUntil: null,
       modules: ['INVOICE', 'DEBIT_NOTE', 'CREDIT_NOTE'],
       documentsUsed: 0,
+      testDocuments: 0,
       documentsQuota: 15,
       companiesUsed: 1,
       companiesLimit: 1,
@@ -153,14 +167,14 @@ describe('suscripciones en el panel', () => {
     });
   });
 
-  it('cuenta los autorizados en producción del mes en todas las empresas de la cuenta', async () => {
+  it('cuenta los autorizados del mes en todas las empresas de la cuenta: producción en el cupo y pruebas aparte', async () => {
     const admin = await adminToken();
     const s = await billingScenario(http(), db);
     const ids = [];
-    for (let i = 0; i < 6; i++) ids.push(await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50')));
+    for (let i = 0; i < 7; i++) ids.push(await issueInvoice(http(), s.owner, invoiceJson(s, '1', '11.50')));
     await change(admin, s.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
-    const second = (await createTenant(s.owner).expect(201)).body.id as string;
-    const [authorized, alsoAuthorized, lastMonth, inProgress, rejected, testing] = ids;
+    const second = await earlierCompany(await ownerOf(s.tenant));
+    const [authorized, alsoAuthorized, lastMonth, inProgress, rejected, testing, oldTesting] = ids;
     await db.query(
       `UPDATE fiscal_documents SET environment = '2', state = 'AUTHORIZED', authorized_at = now() WHERE id = ANY($1)`,
       [[authorized, alsoAuthorized, lastMonth]],
@@ -169,6 +183,10 @@ describe('suscripciones en el panel', () => {
     await db.query(`UPDATE fiscal_documents SET environment = '2' WHERE id = ANY($1)`, [[inProgress, rejected]]);
     await setState(db, rejected, 'NOT_AUTHORIZED');
     await db.query(`UPDATE fiscal_documents SET state = 'AUTHORIZED', authorized_at = now() WHERE id = $1`, [testing]);
+    await db.query(
+      `UPDATE fiscal_documents SET state = 'AUTHORIZED', authorized_at = now() - interval '40 days' WHERE id = $1`,
+      [oldTesting],
+    );
 
     // Lo usado es de la cuenta: la otra empresa, sin comprobantes, ve lo mismo.
     for (const tenant of [s.tenant, second]) {
@@ -176,7 +194,13 @@ describe('suscripciones en el panel', () => {
         .get(`/api/v1/admin/subscriptions/${tenant}`)
         .set('Authorization', bearer(admin))
         .expect(200);
-      expect(res.body).toMatchObject({ documentsUsed: 2, documentsQuota: 250, companiesUsed: 2, companiesLimit: 3 });
+      expect(res.body).toMatchObject({
+        documentsUsed: 2,
+        testDocuments: 1,
+        documentsQuota: 250,
+        companiesUsed: 2,
+        companiesLimit: 1,
+      });
     }
   });
 
@@ -258,7 +282,7 @@ describe('suscripciones en el panel', () => {
       validUntil,
       modules: ['INVOICE', 'DELIVERY_GUIDE', 'WITHHOLDING'],
       documentsQuota: 250,
-      companiesLimit: 3,
+      companiesLimit: 1,
     });
     const adminId = await db.query(`SELECT updated_by FROM account_subscriptions WHERE user_id = $1`, [userId]);
     const audit = await db.query(
@@ -314,7 +338,7 @@ describe('suscripciones en el panel', () => {
     const admin = await adminToken();
     const owner = await newOwner(http());
     await change(admin, owner.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
-    const second = (await createTenant(owner.token).expect(201)).body.id as string;
+    const second = await earlierCompany(owner.userId);
     await change(admin, second, { plan: 'ENTERPRISE', status: 'ACTIVE', modules: ['WITHHOLDING'] }).expect(200);
     const first = await http()
       .get(`/api/v1/admin/subscriptions/${owner.tenant}`)
@@ -324,43 +348,40 @@ describe('suscripciones en el panel', () => {
       plan: 'ENTERPRISE',
       documentsQuota: null,
       companiesUsed: 2,
-      companiesLimit: 10,
+      companiesLimit: 1,
       modules: ['INVOICE'],
     });
   });
 });
 
 describe('empresas de la cuenta', () => {
-  it('Gratis y Emprendedor llevan una empresa, Pyme tres; bajar de plan no quita las que ya tiene', async () => {
+  it('cada cuenta lleva una sola empresa, con cualquier plan', async () => {
     const admin = await adminToken();
     const owner = await newOwner(http());
-    const refused = await createTenant(owner.token).expect(403);
-    expect(refused.body.errorCode).toBe('COMPANY_LIMIT_REACHED');
-    await change(admin, owner.tenant, { plan: 'ENTREPRENEUR', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
-    await createTenant(owner.token).expect(403);
-
-    await change(admin, owner.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
-    await createTenant(owner.token).expect(201);
-    await createTenant(owner.token).expect(201);
-    expect((await createTenant(owner.token).expect(403)).body.errorCode).toBe('COMPANY_LIMIT_REACHED');
-
-    await change(admin, owner.tenant, { plan: 'FREE', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+    for (const plan of ['FREE', 'ENTREPRENEUR', 'SME', 'ENTERPRISE']) {
+      await change(admin, owner.tenant, { plan, status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
+      const refused = await createTenant(owner.token).expect(403);
+      expect(refused.body.errorCode).toBe('COMPANY_LIMIT_REACHED');
+    }
     const tenants = await http().get('/api/v1/tenants').set('Authorization', bearer(owner.token)).expect(200);
-    expect(tenants.body).toHaveLength(3);
-    const companies = await db.query('SELECT count(*) AS n FROM tenant_subscriptions WHERE account_user_id = $1', [
-      owner.userId,
-    ]);
-    expect(Number(companies.rows[0].n)).toBe(3);
+    expect(tenants.body.map((t: { id: string }) => t.id)).toEqual([owner.tenant]);
   });
 
-  it('dos altas a la vez no pasan el límite', async () => {
-    const owner = await newOwner(http());
-    const results = await Promise.all([createTenant(owner.token), createTenant(owner.token)]);
-    expect(results.map((r) => r.status)).toEqual([403, 403]);
-    const admin = await adminToken();
-    await change(admin, owner.tenant, { plan: 'SME', status: 'ACTIVE', modules: ['INVOICE'] }).expect(200);
-    const burst = await Promise.all([1, 2, 3].map(() => createTenant(owner.token)));
-    expect(burst.map((r) => r.status).sort()).toEqual([201, 201, 403]);
+  it('dos primeras altas a la vez dejan una sola empresa', async () => {
+    const user = await registerAndLogin(http());
+    const results = await Promise.all([1, 2, 3].map(() => createTenant(user.accessToken)));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 403, 403]);
+  });
+
+  it('una cuenta que ya tenía varias las conserva y sigue emitiendo', async () => {
+    const s = await billingScenario(http(), db);
+    const second = await earlierCompany(await ownerOf(s.tenant));
+    const tenants = await http().get('/api/v1/tenants').set('Authorization', bearer(s.owner)).expect(200);
+    expect(tenants.body.map((t: { id: string }) => t.id).sort()).toEqual([s.tenant, second].sort());
+    await invoiceRequest(http(), s.owner, invoiceJson(s, '1', '11.50'), randomUUID())
+      .set('X-Tenant-Id', s.tenant)
+      .expect(202);
+    await createTenant(s.owner).expect(403);
   });
 });
 
@@ -383,6 +404,7 @@ describe('suscripción de la empresa activa', () => {
       active: true,
       modules: ['INVOICE', 'DEBIT_NOTE', 'CREDIT_NOTE'],
       documentsUsed: 0,
+      testDocuments: 0,
       documentsQuota: 15,
       companiesUsed: 1,
       companiesLimit: 1,
@@ -501,7 +523,7 @@ describe('la emisión respeta la suscripción', () => {
       .get('/api/v1/tenants/current/subscription')
       .set('Authorization', bearer(s.owner))
       .expect(200);
-    expect(res.body.documentsUsed).toBe(0);
+    expect(res.body).toMatchObject({ documentsUsed: 0, testDocuments: 15 });
   });
 
   it('repetir la clave de una factura ya emitida la devuelve aunque luego se suspenda la empresa', async () => {
