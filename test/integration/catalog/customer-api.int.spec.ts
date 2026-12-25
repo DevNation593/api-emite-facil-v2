@@ -267,10 +267,10 @@ it('otra empresa no edita ni borra el cliente', async () => {
 it('una edición obsoleta no revive un cliente que otra petición acaba de borrar', async () => {
   const id = await createCustomer(http(), owner, '05', '1712345678');
   // El borrado se confirma entre la lectura del cliente y su escritura, como dos peticiones a la vez.
-  const original = Object.getOwnPropertyDescriptor(CatalogRepository.prototype, 'identificationType')!
-    .value as CatalogRepository['identificationType'];
+  const original = Object.getOwnPropertyDescriptor(CatalogRepository.prototype, 'identificationRules')!
+    .value as CatalogRepository['identificationRules'];
   const spy = vi
-    .spyOn(CatalogRepository.prototype, 'identificationType')
+    .spyOn(CatalogRepository.prototype, 'identificationRules')
     .mockImplementationOnce(async function (this: CatalogRepository, ...args) {
       await db.query('UPDATE customers SET deleted_at = now(), version = version + 1 WHERE id = $1', [id]);
       return Reflect.apply(original, this, args);
