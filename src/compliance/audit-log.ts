@@ -42,9 +42,21 @@ export class AuditLog {
     await this.insert(trx, tenantId, actorId, null, action, entityType, entityId, metadata);
   }
 
+  /** Registra lo que hace la administración de la plataforma sobre algo que no es de ninguna empresa. */
+  async recordPlatform(
+    trx: Transaction<DB>,
+    actorId: string,
+    action: string,
+    entityType: string,
+    entityId: string,
+    metadata: Record<string, unknown>,
+  ): Promise<void> {
+    await this.insert(trx, null, actorId, null, action, entityType, entityId, metadata);
+  }
+
   private async insert(
     trx: Transaction<DB>,
-    tenantId: string,
+    tenantId: string | null,
     actorId: string,
     apiKeyId: string | null,
     action: string,

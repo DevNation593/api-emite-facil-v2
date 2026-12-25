@@ -308,6 +308,22 @@ export interface PaymentMethods {
   valid_to: string | null;
 }
 
+export interface Plans {
+  code: string;
+  created_at: Generated<Timestamp>;
+  description: Generated<string>;
+  document_quota: number | null;
+  featured: Generated<boolean>;
+  id: Generated<string>;
+  monthly_price: Numeric;
+  name: string;
+  offered: Generated<boolean>;
+  position: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  yearly_price: Numeric | null;
+}
+
 export interface Products {
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
@@ -492,6 +508,7 @@ export interface DB {
   memberships: Memberships;
   outbox_events: OutboxEvents;
   payment_methods: PaymentMethods;
+  plans: Plans;
   products: Products;
   scheduled_task_runs: ScheduledTaskRuns;
   schema_registry: SchemaRegistry;

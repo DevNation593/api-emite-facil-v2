@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Facturación electrónica Ecuador — API
-  version: 0.15.0
+  version: 0.16.0
   description: >
     Contrato de la API REST. Un test (OpenApiContractIT) falla si las rutas de este archivo y las
     de los controladores dejan de coincidir. El tenant activo nunca se envía en el cuerpo: se
@@ -37,9 +37,11 @@ tags:
   - name: api-keys
   - name: admin
     description: >
-      Panel de la plataforma: suscripción de cada empresa (plan, estado, vigencia) y los submódulos
-      de comprobantes que tiene habilitados. Solo para cuentas con platformAdmin (se concede en la
+      Panel de la plataforma: los planes que se ofrecen, la suscripción de cada empresa (plan, estado,
+      vigencia) y los submódulos de comprobantes que tiene habilitados. Solo para cuentas con platformAdmin (se concede en la
       base, no por la API); a cualquier otra persona o a una API key responde 403.
+  - name: plans
+    description: Planes que se ofrecen, públicos.
   - name: internal
     description: Rutas de operación de la plataforma, no para integradores.
 paths:
@@ -1656,6 +1658,82 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /plans:
+    get:
+      tags: [plans]
+      operationId: listOfferedPlans
+      security: []
+      summary: Planes que se ofrecen, en el orden de la portada. Sin credenciales.
+      responses:
+        '200':
+          description: Planes ofrecidos.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PublicPlan' } }
+  /admin/plans:
+    get:
+      tags: [admin]
+      operationId: listPlans
+      summary: >
+        Todos los planes, también los que ya no se ofrecen, con las cuentas que tienen cada uno. Solo
+        platformAdmin.
+      responses:
+        '200':
+          description: Planes.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Plan' } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin]
+      operationId: createPlan
+      summary: >
+        Crea un plan; su code lo genera la API y no cambia. Un nombre ya usado, sin distinguir mayúsculas,
+        responde 409 PLAN_NAME_TAKEN. Solo platformAdmin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanInput' }
+      responses:
+        '201':
+          description: Plan creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/plans/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [admin]
+      operationId: updatePlan
+      summary: >
+        Cambia un plan. El cupo nuevo vale desde ese momento para todas las cuentas que lo tienen. Un plan
+        no se borra: con offered en false sale de la portada y no se asigna a otras cuentas, y quien ya lo
+        tiene lo conserva. FREE, el de las cuentas nuevas, siempre se ofrece y no lleva precio (422
+        FREE_PLAN_FIXED). Un nombre ya usado responde 409 PLAN_NAME_TAKEN. Solo platformAdmin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanInput' }
+      responses:
+        '200':
+          description: Plan actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /admin/subscriptions:
     get:
       tags: [admin]
@@ -1709,7 +1787,8 @@ paths:
         empresas) y los submódulos de la empresa, con su evento de auditoría en la empresa. Desde ese
         momento una cuenta suspendida, cancelada o vencida no emite (403 SUBSCRIPTION_INACTIVE), ni una
         empresa un tipo de comprobante cuyo submódulo no tiene (403 MODULE_NOT_ENABLED). Los submódulos
-        repetidos cuentan una vez. Solo platformAdmin.
+        repetidos cuentan una vez. Pasar la cuenta a un plan que no existe o que ya no se ofrece responde
+        422 PLAN_NOT_AVAILABLE; conservar el que ya tiene, no. Solo platformAdmin.
       requestBody:
         required: true
         content:
@@ -1725,6 +1804,7 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /internal/tick:
     post:
       tags: [internal]
@@ -1853,12 +1933,61 @@ components:
       enum: [INVOICE, DEBIT_NOTE, CREDIT_NOTE, DELIVERY_GUIDE, PURCHASE_SETTLEMENT, WITHHOLDING]
     SubscriptionPlan:
       type: string
+      maxLength: 20
       description: >
-        Plan de la cuenta. Fija cuántos comprobantes autorizados en producción entran al mes, sumando
-        todas sus empresas (FREE 15, ENTREPRENEUR 80, SME 250, ENTERPRISE sin límite). Al llegar al cupo, emitir
-        en producción responde 403 DOCUMENT_QUOTA_REACHED hasta el mes siguiente o hasta subir de plan;
-        los que siguen en trámite apartan su lugar. El ambiente de pruebas no cuenta.
-      enum: [FREE, ENTREPRENEUR, SME, ENTERPRISE]
+        Código del plan de la cuenta. No es una lista cerrada: la administración crea planes (GET
+        /admin/plans). El plan fija cuántos comprobantes autorizados en producción entran al mes, sumando
+        todas las empresas de la cuenta (documentsQuota). Al llegar al cupo, emitir en producción responde
+        403 DOCUMENT_QUOTA_REACHED hasta el mes siguiente o hasta subir de plan; los que siguen en trámite
+        apartan su lugar. El ambiente de pruebas no cuenta. FREE es el de una cuenta nueva.
+    PlanPrice:
+      type: string
+      pattern: '^[0-9]{1,8}(\.[0-9]{1,2})?$'
+      description: Precio en dólares, sin IVA, como cadena decimal con hasta 8 enteros y 2 decimales.
+    PublicPlan:
+      type: object
+      required: [code, name, description, monthlyPrice, yearlyPrice, documentsQuota, featured]
+      properties:
+        code: { $ref: '#/components/schemas/SubscriptionPlan' }
+        name: { type: string }
+        description: { type: string }
+        monthlyPrice: { $ref: '#/components/schemas/PlanPrice' }
+        yearlyPrice:
+          oneOf: [{ $ref: '#/components/schemas/PlanPrice' }, { type: 'null' }]
+          description: Precio del año completo; null si solo se paga por mes.
+        documentsQuota: { type: [integer, 'null'], minimum: 1, description: Comprobantes autorizados en producción al mes; null sin límite. }
+        featured: { type: boolean, description: Si la portada lo recomienda. }
+    Plan:
+      type: object
+      required: [code, name, description, monthlyPrice, yearlyPrice, documentsQuota, featured, offered, position, accounts, updatedAt]
+      properties:
+        code: { $ref: '#/components/schemas/SubscriptionPlan' }
+        name: { type: string }
+        description: { type: string }
+        monthlyPrice: { $ref: '#/components/schemas/PlanPrice' }
+        yearlyPrice:
+          oneOf: [{ $ref: '#/components/schemas/PlanPrice' }, { type: 'null' }]
+          description: Precio del año completo; null si solo se paga por mes.
+        documentsQuota: { type: [integer, 'null'], minimum: 1, description: Comprobantes autorizados en producción al mes; null sin límite. }
+        featured: { type: boolean, description: Si la portada lo recomienda. }
+        offered: { type: boolean, description: Si sale en la portada y se puede asignar a una cuenta. }
+        position: { type: integer, description: Orden en la portada, de menor a mayor. }
+        accounts: { type: integer, minimum: 0, description: Cuentas que lo tienen ahora. }
+        updatedAt: { type: string, format: date-time }
+    PlanInput:
+      type: object
+      required: [name, monthlyPrice, documentsQuota, offered, featured, position]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        description: { type: string, maxLength: 200, default: '' }
+        monthlyPrice: { $ref: '#/components/schemas/PlanPrice' }
+        yearlyPrice:
+          oneOf: [{ $ref: '#/components/schemas/PlanPrice' }, { type: 'null' }]
+          description: Precio del año completo; null u omitido si solo se paga por mes.
+        documentsQuota: { type: [integer, 'null'], minimum: 1, maximum: 1000000, description: Cupo del mes; null sin límite. Hay que enviarlo. }
+        offered: { type: boolean }
+        featured: { type: boolean }
+        position: { type: integer, minimum: 0, maximum: 999 }
     SubscriptionStatus:
       type: string
       description: >
@@ -1867,13 +1996,14 @@ components:
       enum: [TRIAL, ACTIVE, SUSPENDED, CANCELLED]
     Subscription:
       type: object
-      required: [tenantId, tenantName, ruc, accountEmail, plan, status, validUntil, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit, updatedAt]
+      required: [tenantId, tenantName, ruc, accountEmail, plan, planName, status, validUntil, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit, updatedAt]
       properties:
         tenantId: { type: string, format: uuid }
         tenantName: { type: string }
         ruc: { type: [string, 'null'], description: RUC del primer emisor de la empresa, si ya lo registró. }
         accountEmail: { type: string, description: Correo de la cuenta que paga la empresa (quien la creó). }
         plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        planName: { type: string, description: Nombre del plan, para mostrarlo. }
         status: { $ref: '#/components/schemas/SubscriptionStatus' }
         validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que la cuenta puede emitir; null sin vencimiento. }
         modules:
@@ -1888,9 +2018,10 @@ components:
         updatedAt: { type: string, format: date-time }
     TenantSubscription:
       type: object
-      required: [plan, status, validUntil, active, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit]
+      required: [plan, planName, status, validUntil, active, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit]
       properties:
         plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        planName: { type: string, description: Nombre del plan, para mostrarlo. }
         status: { $ref: '#/components/schemas/SubscriptionStatus' }
         validUntil: { type: [string, 'null'], format: date, description: Último día (fecha de Ecuador) en que la cuenta puede emitir; null sin vencimiento. }
         active: { type: boolean, description: Si hoy puede emitir; en prueba o activa, y sin vencer. }
@@ -1941,6 +2072,9 @@ components:
             - MODULE_NOT_ENABLED
             - DOCUMENT_QUOTA_REACHED
             - COMPANY_LIMIT_REACHED
+            - PLAN_NAME_TAKEN
+            - PLAN_NOT_AVAILABLE
+            - FREE_PLAN_FIXED
             - NOT_FOUND
             - VALIDATION_FAILED
             - MALFORMED_REQUEST

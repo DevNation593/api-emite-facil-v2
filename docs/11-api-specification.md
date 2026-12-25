@@ -12,7 +12,7 @@ Base `/api/v1`, JSON UTF-8, JWT de la API para personas o API key (`X-Api-Key`) 
   - Tiene su propio cupo de peticiones por minuto, aparte del de su creador.
 - **Tenant activo:** se resuelve con las membresías del usuario. Si pertenece a una sola empresa no envía nada; si pertenece a varias envía la cabecera `X-Tenant-Id` (`400 TENANT_REQUIRED` si falta, `400 TENANT_HEADER_INVALID` si no es un UUID). Una empresa ajena, inexistente o suspendida responde `403 TENANT_FORBIDDEN` con el mismo cuerpo. El `tenantId` nunca se lee del cuerpo.
 - **Roles por membresía:** `OWNER`, `ADMIN`, `BILLER`, `AUDITOR`. Todos leen; solo `OWNER` y `ADMIN` crean emisores, establecimientos y puntos (`403 ROLE_FORBIDDEN` en otro caso). Las API keys no tienen rol propio: usan el de `BILLER` y, además, crean productos.
-- **Suscripción y submódulos:** el plan, el estado y la vigencia son de la cuenta que crea las empresas y valen para todas ellas; los submódulos de comprobantes son de cada empresa. Una cuenta nueva queda en `FREE` y `ACTIVE`, sin vencimiento, y una empresa nueva con `INVOICE`, `CREDIT_NOTE` y `DEBIT_NOTE`. Los planes son los de la portada:
+- **Suscripción y submódulos:** el plan, el estado y la vigencia son de la cuenta que crea las empresas y valen para todas ellas; los submódulos de comprobantes son de cada empresa. Una cuenta nueva queda en `FREE` y `ACTIVE`, sin vencimiento, y una empresa nueva con `INVOICE`, `CREDIT_NOTE` y `DEBIT_NOTE`. Los planes los administra el panel (`/admin/plans`) y la portada muestra los que se ofrecen (`GET /plans`, sin credenciales). Los que deja la instalación:
 
   | Plan | Comprobantes al mes |
   |---|---|
@@ -20,6 +20,8 @@ Base `/api/v1`, JSON UTF-8, JWT de la API para personas o API key (`X-Api-Key`) 
   | `ENTREPRENEUR` | 80 |
   | `SME` | 250 |
   | `ENTERPRISE` | sin límite |
+
+  Un cupo nuevo vale al momento para todas las cuentas con ese plan. Un plan no se borra: al dejar de ofrecerse, quien lo tiene lo conserva y no se asigna a otras cuentas (`422 PLAN_NOT_AVAILABLE`). `FREE` siempre se ofrece y no lleva precio (`422 FREE_PLAN_FIXED`).
 
   Cuentan los comprobantes de producción de todas las empresas de la cuenta que el SRI autorizó desde la medianoche (Ecuador) del primero del mes; el ambiente de pruebas no cuenta y se informa aparte en `testDocuments`. `POST /invoices`, `/credit-notes` y `/debit-notes` responden, antes de reservar el secuencial, `403 SUBSCRIPTION_INACTIVE` si la cuenta está suspendida, cancelada o pasó su `validUntil` (fecha de Ecuador) o si la empresa no tiene cuenta, `403 MODULE_NOT_ENABLED` si la empresa no tiene el submódulo del tipo, y en producción `403 DOCUMENT_QUOTA_REACHED` si los autorizados del mes más los que siguen en trámite ya llegan al cupo. Uno que el SRI no autoriza libera su lugar. Cada cuenta lleva una sola empresa, con cualquier plan: `POST /tenants` responde `403 COMPANY_LIMIT_REACHED` si ya tiene una. Las cuentas que crearon varias cuando el plan lo admitía las conservan y emiten con todas. Repetir la clave de idempotencia de un comprobante ya emitido lo sigue devolviendo.
 - **Administración de la plataforma:** las rutas `/admin/*` son de las cuentas con `users.platform_admin`, que no se concede por la API (esas cuentas se crean con `npm run admin:create`). A cualquier otra persona responden `403 FORBIDDEN`, y a una API key `403 API_KEY_NOT_ALLOWED`. `GET /auth/me` dice si la cuenta lo es (`platformAdmin`).
@@ -36,9 +38,13 @@ El contrato vigente es [`contracts/openapi.yaml`](../contracts/openapi.yaml); un
 | GET | `/tenants` | cualquier usuario autenticado | empresas donde tiene membresía activa |
 | GET | `/tenants/current` | miembro o API key | empresa activa y rol |
 | GET | `/tenants/current/subscription` | miembro o API key | plan, estado y vigencia de la cuenta, si hoy puede emitir (`active`), submódulos de la empresa, autorizados del mes frente al cupo (`documentsQuota` nulo sin límite) y empresas frente al límite; 404 si la empresa no tiene cuenta |
+| GET | `/plans` | cualquiera, sin credenciales | planes que se ofrecen, en el orden de la portada; precios en dólares sin IVA y `documentsQuota` nulo sin límite |
+| GET | `/admin/plans` | `platformAdmin` | todos los planes, con las cuentas que tienen cada uno |
+| POST | `/admin/plans` | `platformAdmin` | 201; el `code` lo genera la API; auditoría `PLAN_CREATED`; `409 PLAN_NAME_TAKEN` |
+| PUT | `/admin/plans/{code}` | `platformAdmin` | cambia el plan, con auditoría `PLAN_UPDATED` (lo nuevo y lo anterior); `409 PLAN_NAME_TAKEN`, `422 FREE_PLAN_FIXED` |
 | GET | `/admin/subscriptions?page=&size=&q=&status=` | `platformAdmin` | suscripciones de las empresas con cuenta, por nombre, paginadas; `q` busca por nombre, comienzo del RUC o correo de la cuenta; `status` filtra por el estado de la cuenta |
 | GET | `/admin/subscriptions/{tenantId}` | `platformAdmin` | la suscripción de una empresa; 404 si no existe o no tiene cuenta |
-| PUT | `/admin/subscriptions/{tenantId}` | `platformAdmin` | cambia plan, estado y vigencia de la cuenta (para todas sus empresas) y los submódulos de la empresa, con auditoría `SUBSCRIPTION_UPDATED` en la empresa (lo nuevo y lo anterior) |
+| PUT | `/admin/subscriptions/{tenantId}` | `platformAdmin` | cambia plan, estado y vigencia de la cuenta (para todas sus empresas) y los submódulos de la empresa, con auditoría `SUBSCRIPTION_UPDATED` en la empresa (lo nuevo y lo anterior); `422 PLAN_NOT_AVAILABLE` |
 | POST | `/webhooks/subscriptions` | `OWNER`, `ADMIN` | 201 con el secreto de firma, que solo aparece aquí; `422 WEBHOOK_URL_NOT_ALLOWED`, `409 WEBHOOK_LIMIT_REACHED`, `409 WEBHOOKS_DISABLED` |
 | GET | `/webhooks/subscriptions` | `OWNER`, `ADMIN` | suscripciones de la empresa, sin su secreto |
 | PUT | `/webhooks/subscriptions/{id}` | `OWNER`, `ADMIN` | cambia dirección, eventos y descripción; apaga o enciende (`enabled`) |
