@@ -1,0 +1,59 @@
+name: carga
+
+# Prueba de carga con k6 contra una pila desechable en el propio runner (test/load/README.md). A mano se elige qué
+# correr; en un pull request que la toca corre la versión corta, para que no se rompa sin que nadie lo vea.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Qué se carga'
+        type: choice
+        options: [todos, lecturas, repartida, concentrada]
+        default: todos
+      profile:
+        description: 'smoke: corta y con tasa fija; carga: rampa hasta que se degrade'
+        type: choice
+        options: [smoke, carga]
+        default: smoke
+  pull_request:
+    paths:
+      - 'test/load/**'
+      - '.github/workflows/load.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Solo si existe, no el token, como en ci.yml.
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Carga
+        env:
+          SCENARIO: ${{ inputs.scenario || 'todos' }}
+          PROFILE: ${{ inputs.profile || 'smoke' }}
+        run: test/load/run.sh "$SCENARIO" "$PROFILE"
+      - name: Resultados
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: carga
+          path: test/load/.salida/
+          # La carpeta empieza por punto. seed.json lleva las API keys de la prueba, que ya no existen.
+          include-hidden-files: true
+          if-no-files-found: ignore

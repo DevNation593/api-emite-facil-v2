@@ -39,3 +39,10 @@ describe('codePointLength', () => {
     expect(codePointLength('')).toBe(0);
   });
 });
+
+it('strip tarda lo mismo con muchos espacios interiores', () => {
+  const text = `x${' '.repeat(100_000)}x`;
+  const started = performance.now();
+  expect(strip(`  ${text}\t `)).toBe(text);
+  expect(performance.now() - started).toBeLessThan(500);
+});
