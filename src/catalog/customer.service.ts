@@ -8,7 +8,7 @@ import type { DB } from '../database/schema.js';
 import { isUniqueViolation } from '../database/unique-violation.js';
 import { blankToNull } from '../taxpayer/taxpayer.service.js';
 import type { TenantAccess } from '../tenancy/tenant-access.js';
-import { type CatalogRepository, matchesWhole } from './catalog.repository.js';
+import { type CatalogRepository, identificationFits } from './catalog.repository.js';
 
 /** Cliente (adquirente) de un tenant, identificado por tipo y número según la tabla 6 de la ficha. */
 export interface CustomerView {
@@ -202,17 +202,16 @@ export class CustomerService {
   }
 
   private async validateIdentification(db: Db, idType: string, idNumber: string): Promise<void> {
-    const type = await this.catalogs.identificationType(db, idType);
-    if (type === null) {
+    const types = await this.catalogs.identificationRules(db);
+    const type = types.find((candidate) => candidate.code === idType);
+    if (type === undefined) {
       throw new ApiException(
         422,
         'IDENTIFICATION_TYPE_UNKNOWN',
         'El tipo de identificación no existe en el catálogo',
       );
     }
-    // Si no, el monto máximo de consumidor final se evitaría registrando esos mismos dígitos como RUC.
-    const borrowsFinalConsumerNumber = !type.finalConsumer && (await this.catalogs.isFinalConsumerNumber(db, idNumber));
-    if (!matchesWhole(type.idNumberPattern, idNumber) || borrowsFinalConsumerNumber) {
+    if (!identificationFits(types, type, idNumber)) {
       throw new ApiException(422, 'IDENTIFICATION_INVALID', 'La identificación no tiene el formato de su tipo');
     }
   }

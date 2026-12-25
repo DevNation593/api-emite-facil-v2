@@ -1,5 +1,5 @@
 import type { Kysely } from 'kysely';
-import { CatalogRepository } from '../../../src/catalog/catalog.repository.js';
+import { CatalogRepository, identificationFits } from '../../../src/catalog/catalog.repository.js';
 import { DATABASE } from '../../../src/database/database.module.js';
 import type { DB } from '../../../src/database/schema.js';
 import { startStack, type StackHandle } from '../../support/containers.js';
@@ -84,9 +84,14 @@ it('la vigencia de una forma de pago sigue sus fechas', async () => {
 });
 
 it('solo el número de consumidor final completo es de consumidor final', async () => {
-  expect(await catalogs.isFinalConsumerNumber(db, '9999999999999')).toBe(true);
-  expect(await catalogs.isFinalConsumerNumber(db, '99999999999990')).toBe(false);
-  expect(await catalogs.isFinalConsumerNumber(db, '999999999999')).toBe(false);
+  const types = await catalogs.identificationRules(db);
+  const fits = (code: string, idNumber: string) =>
+    identificationFits(types, types.find((type) => type.code === code)!, idNumber);
+  expect(types.map((type) => type.code)).toEqual(['04', '05', '06', '07', '08']);
+  expect(fits('07', '9999999999999')).toBe(true);
+  expect(fits('04', '9999999999999')).toBe(false);
+  expect(fits('06', '99999999999990')).toBe(true);
+  expect(fits('06', '999999999999')).toBe(true);
 });
 
 it('una API key también lee los catálogos: no dependen de la empresa', async () => {
