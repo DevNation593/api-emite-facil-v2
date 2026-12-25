@@ -271,8 +271,8 @@ paths:
       operationId: createTenant
       summary: >
         Crea una empresa; quien la crea queda como OWNER y la empresa entra en su cuenta (Gratis y
-        activa si es la primera). Si el plan de la cuenta no admite otra empresa, 403
-        COMPANY_LIMIT_REACHED.
+        activa si es la primera). Cada cuenta lleva una sola empresa, con cualquier plan: si ya
+        tiene una, 403 COMPANY_LIMIT_REACHED.
       requestBody:
         required: true
         content:
@@ -1855,8 +1855,7 @@ components:
       type: string
       description: >
         Plan de la cuenta. Fija cuántos comprobantes autorizados en producción entran al mes, sumando
-        todas sus empresas (FREE 15, ENTREPRENEUR 80, SME 250, ENTERPRISE sin límite), y cuántas
-        empresas puede crear (FREE 1, ENTREPRENEUR 1, SME 3, ENTERPRISE 10). Al llegar al cupo, emitir
+        todas sus empresas (FREE 15, ENTREPRENEUR 80, SME 250, ENTERPRISE sin límite). Al llegar al cupo, emitir
         en producción responde 403 DOCUMENT_QUOTA_REACHED hasta el mes siguiente o hasta subir de plan;
         los que siguen en trámite apartan su lugar. El ambiente de pruebas no cuenta.
       enum: [FREE, ENTREPRENEUR, SME, ENTERPRISE]
@@ -1868,7 +1867,7 @@ components:
       enum: [TRIAL, ACTIVE, SUSPENDED, CANCELLED]
     Subscription:
       type: object
-      required: [tenantId, tenantName, ruc, accountEmail, plan, status, validUntil, modules, documentsUsed, documentsQuota, companiesUsed, companiesLimit, updatedAt]
+      required: [tenantId, tenantName, ruc, accountEmail, plan, status, validUntil, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit, updatedAt]
       properties:
         tenantId: { type: string, format: uuid }
         tenantName: { type: string }
@@ -1883,12 +1882,13 @@ components:
           items: { $ref: '#/components/schemas/Submodule' }
         documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción de todas las empresas de la cuenta autorizados desde el primero del mes (Ecuador). }
         documentsQuota: { type: [integer, 'null'], minimum: 0, description: Cupo del plan para el mes; null sin límite. }
-        companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. }
-        companiesLimit: { type: integer, minimum: 1, description: Empresas que admite el plan. }
+        testDocuments: { type: integer, minimum: 0, description: Autorizados en el ambiente de pruebas en el mismo periodo. Informativo; no cuentan para el cupo. }
+        companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. Puede pasar del límite si las creó cuando el plan admitía varias. }
+        companiesLimit: { type: integer, minimum: 1, description: Empresas que puede crear la cuenta; una, con cualquier plan. }
         updatedAt: { type: string, format: date-time }
     TenantSubscription:
       type: object
-      required: [plan, status, validUntil, active, modules, documentsUsed, documentsQuota, companiesUsed, companiesLimit]
+      required: [plan, status, validUntil, active, modules, documentsUsed, documentsQuota, testDocuments, companiesUsed, companiesLimit]
       properties:
         plan: { $ref: '#/components/schemas/SubscriptionPlan' }
         status: { $ref: '#/components/schemas/SubscriptionStatus' }
@@ -1900,8 +1900,9 @@ components:
           items: { $ref: '#/components/schemas/Submodule' }
         documentsUsed: { type: integer, minimum: 0, description: Comprobantes de producción de todas las empresas de la cuenta autorizados desde el primero del mes (Ecuador). }
         documentsQuota: { type: [integer, 'null'], minimum: 0, description: Cupo del plan para el mes; null sin límite. }
-        companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. }
-        companiesLimit: { type: integer, minimum: 1, description: Empresas que admite el plan. }
+        testDocuments: { type: integer, minimum: 0, description: Autorizados en el ambiente de pruebas en el mismo periodo. Informativo; no cuentan para el cupo. }
+        companiesUsed: { type: integer, minimum: 0, description: Empresas de la cuenta. Puede pasar del límite si las creó cuando el plan admitía varias. }
+        companiesLimit: { type: integer, minimum: 1, description: Empresas que puede crear la cuenta; una, con cualquier plan. }
     UpdateSubscriptionRequest:
       type: object
       required: [plan, status, modules]

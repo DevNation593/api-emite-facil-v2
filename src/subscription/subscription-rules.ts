@@ -36,15 +36,10 @@ export const PLAN_QUOTAS: Readonly<Record<Plan, number | null>> = {
 };
 
 /**
- * Empresas que puede crear la cuenta con cada plan. Si baja de plan, las que ya tenía siguen emitiendo;
- * solo no puede crear otra.
+ * Empresas por cuenta, con cualquier plan. Las cuentas que crearon varias cuando el plan lo admitía las
+ * conservan y siguen emitiendo con todas; solo no pueden crear otra.
  */
-export const PLAN_COMPANIES: Readonly<Record<Plan, number>> = {
-  FREE: 1,
-  ENTREPRENEUR: 1,
-  SME: 3,
-  ENTERPRISE: 10,
-};
+export const COMPANIES_PER_ACCOUNT = 1;
 
 /**
  * Estados finales de un comprobante que no cuentan para el cupo: el SRI no lo autorizó o no pasó el
