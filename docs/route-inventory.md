@@ -50,6 +50,10 @@ Rutas de los controladores de la API (`@Controller` más `@Get`, `@Post`, `@Put`
 | DELETE | `/api/v1/products/{id}` | sí | `catalog` (`ProductController`) | E2 |
 | GET | `/api/v1/products/{id}` | sí | `catalog` (`ProductController`) | E2 |
 | PUT | `/api/v1/products/{id}` | sí | `catalog` (`ProductController`) | E2 |
+| GET | `/api/v1/catalog-imports` | sí | `catalog` (`CatalogImportController`) | Carga masiva |
+| GET | `/api/v1/catalog-imports/templates/{kind}` | sí | `catalog` (`CatalogImportController`) | Carga masiva |
+| POST | `/api/v1/catalog-imports/{kind}/preview` | sí | `catalog` (`CatalogImportController`) | Carga masiva |
+| POST | `/api/v1/catalog-imports/{kind}` | sí | `catalog` (`CatalogImportController`) | Carga masiva |
 | GET | `/api/v1/taxpayers` | sí | `taxpayer` (`TaxpayerController`) | E2 |
 | POST | `/api/v1/taxpayers` | sí | `taxpayer` (`TaxpayerController`) | E2 |
 | GET | `/api/v1/taxpayers/{id}` | sí | `taxpayer` (`TaxpayerController`) | E2 |
