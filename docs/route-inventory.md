@@ -22,6 +22,10 @@ Rutas de los controladores de la API (`@Controller` más `@Get`, `@Post`, `@Put`
 | POST | `/api/v1/tenants` | sí | `tenancy` (`TenantController`) | E1 |
 | GET | `/api/v1/tenants/current` | sí | `tenancy` (`TenantController`) | E1 |
 | GET | `/api/v1/tenants/current/subscription` | sí | `subscription` (`TenantSubscriptionController`) | F6 |
+| GET | `/api/v1/plans` | sí | `subscription` (`PlanController`) | F6 |
+| GET | `/api/v1/admin/plans` | sí | `subscription` (`AdminPlanController`) | F6 |
+| POST | `/api/v1/admin/plans` | sí | `subscription` (`AdminPlanController`) | F6 |
+| PUT | `/api/v1/admin/plans/{code}` | sí | `subscription` (`AdminPlanController`) | F6 |
 | GET | `/api/v1/admin/subscriptions` | sí | `subscription` (`AdminSubscriptionController`) | F6 |
 | GET | `/api/v1/admin/subscriptions/{tenantId}` | sí | `subscription` (`AdminSubscriptionController`) | F6 |
 | PUT | `/api/v1/admin/subscriptions/{tenantId}` | sí | `subscription` (`AdminSubscriptionController`) | F6 |

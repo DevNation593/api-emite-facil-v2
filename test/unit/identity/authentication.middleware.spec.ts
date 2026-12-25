@@ -87,6 +87,8 @@ describe('sin credenciales', () => {
     ['GET', '/actuator/health'],
     ['POST', '/actuator/health'],
     ['GET', '/actuator/health/liveness'],
+    ['GET', '/api/v1/plans'],
+    ['HEAD', '/api/v1/plans'],
   ])('%s %s es pública', async (method, path) => {
     const { all } = deps();
     expect(await run(all, fakeRequest(method, path))).toBeUndefined();
@@ -100,6 +102,9 @@ describe('sin credenciales', () => {
     ['POST', '/api/v1/auth/password'],
     ['GET', '/actuator/healthx'],
     ['GET', '/actuator/prometheus'],
+    ['POST', '/api/v1/plans'],
+    ['GET', '/api/v1/plans/'],
+    ['GET', '/api/v1/admin/plans'],
     ['GET', '/nada'],
     ['GET', '/'],
   ])('%s %s no lo es', async (method, path) => {

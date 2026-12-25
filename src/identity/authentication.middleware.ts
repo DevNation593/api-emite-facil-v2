@@ -21,6 +21,9 @@ export const PUBLIC_AUTH: ReadonlySet<string> = new Set([
   '/api/v1/auth/password-reset',
 ]);
 
+/** Lo que cualquiera puede leer sin credenciales: los planes de la portada. */
+export const PUBLIC_READ: ReadonlySet<string> = new Set(['/api/v1/plans']);
+
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 // Token Bearer: el esquema sin distinguir mayúsculas y un
@@ -42,6 +45,7 @@ export interface AuthenticationDeps {
 function isPublic(req: Request): boolean {
   const path = req.path;
   if (path === '/actuator/health' || path.startsWith('/actuator/health/')) return true;
+  if (req.method === 'GET' || req.method === 'HEAD') return PUBLIC_READ.has(path);
   return req.method === 'POST' && PUBLIC_AUTH.has(path);
 }
 

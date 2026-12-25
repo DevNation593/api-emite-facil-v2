@@ -1,7 +1,7 @@
 import type { Kysely, Transaction } from 'kysely';
 import { ApiException } from '../common/api-exception.js';
 import type { DB } from '../database/schema.js';
-import { isActive, isPlan, moduleOfDocumentType, PLAN_QUOTAS, withinQuota } from './subscription-rules.js';
+import { isActive, moduleOfDocumentType, withinQuota } from './subscription-rules.js';
 import { PRODUCTION, quotaInUse } from './subscription-usage.js';
 
 /**
@@ -25,7 +25,8 @@ export async function requireEnabledModule(
   const subscription = await db
     .selectFrom('tenant_subscriptions as s')
     .leftJoin('account_subscriptions as a', 'a.user_id', 's.account_user_id')
-    .select(['s.modules', 's.account_user_id', 'a.plan', 'a.status', 'a.valid_until'])
+    .leftJoin('plans as p', 'p.code', 'a.plan')
+    .select(['s.modules', 's.account_user_id', 'p.document_quota', 'a.status', 'a.valid_until'])
     .where('s.tenant_id', '=', tenantId)
     .executeTakeFirst();
   const account = subscription?.account_user_id ?? null;
@@ -48,17 +49,21 @@ export async function requireEnabledModule(
       'La suscripción de la empresa no incluye este tipo de comprobante',
     );
   }
-  const plan = subscription.plan !== null && isPlan(subscription.plan) ? subscription.plan : 'FREE';
-  if (environment !== PRODUCTION || PLAN_QUOTAS[plan] === null) return;
-  // Vuelve a leer el plan con la cuenta bloqueada: un cambio del panel a la vez no se pierde.
+  if (environment !== PRODUCTION || subscription.document_quota === null) return;
+  // Vuelve a leer el plan con la cuenta bloqueada: un cambio del panel a la vez no se pierde. El cupo va en
+  // otra consulta: unido a la fila bloqueada se leería el del plan anterior.
   const locked = await db
     .selectFrom('account_subscriptions')
     .select('plan')
     .where('user_id', '=', account)
     .forUpdate()
     .executeTakeFirstOrThrow();
-  const lockedPlan = isPlan(locked.plan) ? locked.plan : 'FREE';
-  if (!withinQuota(lockedPlan, await quotaInUse(db, account, today))) {
+  const plan = await db
+    .selectFrom('plans')
+    .select('document_quota')
+    .where('code', '=', locked.plan)
+    .executeTakeFirstOrThrow();
+  if (!withinQuota(plan.document_quota, await quotaInUse(db, account, today))) {
     throw new ApiException(
       403,
       'DOCUMENT_QUOTA_REACHED',
