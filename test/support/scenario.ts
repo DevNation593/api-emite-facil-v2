@@ -1,8 +1,9 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type request from 'supertest';
 import type { INestApplicationContext } from '@nestjs/common';
 import { DocumentProcessor } from '../../src/orchestration/document-processor.js';
+import { customerJson, productJson, randomRuc, taxpayerJson } from './scenario-data.js';
 import { TEST_P12_PASSWORD, testP12, type TestP12 } from './test-certificates.js';
 import { registerAndLogin } from './test-app.js';
 
@@ -11,24 +12,11 @@ import { registerAndLogin } from './test-app.js';
  * la API lo que cada prueba necesita y siembran por SQL lo que la API no ofrece (miembros con rol).
  */
 
+export { customerJson, productJson, randomRuc, taxpayerJson };
+
 type Http = ReturnType<typeof request>;
 
 export const bearer = (token: string) => `Bearer ${token}`;
-
-/** Un RUC al azar con el sufijo 001 del establecimiento principal (TestData.ruc). */
-export function randomRuc(): string {
-  return `${String(randomInt(1_000_000_000, 9_999_999_999)).padStart(10, '0')}001`;
-}
-
-export function taxpayerJson(ruc: string): Record<string, unknown> {
-  return {
-    ruc,
-    legalName: 'Comercial Andina S.A.',
-    tradeName: 'Andina',
-    headOfficeAddress: 'Av. Amazonas N34-12, Quito',
-    defaultEnvironment: '1',
-  };
-}
 
 /** Una persona nueva con su empresa; devuelve su token y la empresa. */
 export async function newOwner(http: Http): Promise<{ token: string; userId: string; tenant: string }> {
@@ -89,25 +77,10 @@ export function sameProblem(first: Record<string, unknown>, second: Record<strin
   if (first.errorCode !== 'NOT_FOUND') throw new Error(`errorCode ${String(first.errorCode)}`);
 }
 
-export function customerJson(idType: string, idNumber: string, name: string): Record<string, unknown> {
-  return {
-    idType,
-    idNumber,
-    name,
-    email: 'cliente@example.test',
-    address: 'Av. República, Quito',
-    phone: '022345678',
-  };
-}
-
 export function createCustomer(http: Http, token: string, idType: string, idNumber: string): Promise<string> {
   return created(
     http.post('/api/v1/customers').set('Authorization', bearer(token)).send(customerJson(idType, idNumber, 'María Pérez')),
   );
-}
-
-export function productJson(sku: string, unitPrice: string, ivaRateCode: string): Record<string, unknown> {
-  return { sku, name: 'Servicio de consultoría', unitPrice, ivaRateCode };
 }
 
 export function createProduct(
